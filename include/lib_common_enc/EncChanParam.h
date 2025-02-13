@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -57,9 +57,9 @@ typedef enum AL_EGdrMode
 {
   AL_GDR_OFF = 0x00,/*!< No GDR */
   AL_GDR_ON = 0x02,/*!< GDR is selected */
-  AL_GDR_VERTICAL = AL_GDR_ON | 0x00,/*!< GDR is selected and the vertical intra refresh bar will move from left to right */
-  AL_GDR_HORIZONTAL = AL_GDR_ON | 0x01,/*!< GDR is selected and the horizontal intra refresh bar will move from top to bottom */
-  AL_GDR_MAX_ENUM, /* sentinel */
+  AL_GDR_VERTICAL = AL_GDR_ON | 0x00, /*!< GDR is selected and the vertical intra refresh bar will move from left to right */
+  AL_GDR_HORIZONTAL = AL_GDR_ON | 0x01, /*!< GDR is selected and the horizontal intra refresh bar will move from top to bottom */
+  AL_GDR_MAX_ENUM, /*!< sentinel */
 }AL_EGdrMode;
 
 /*****************************************************************************
@@ -106,17 +106,17 @@ typedef enum AL_EPicFormat
   AL_444_12BITS = 0x03CC,
 }AL_EPicFormat;
 
-static inline int AL_GET_BITDEPTH_LUMA(AL_EPicFormat ePicFormat)
+static inline int32_t AL_GET_BITDEPTH_LUMA(AL_EPicFormat ePicFormat)
 {
   return ePicFormat & 0x000F;
 }
 
-static inline int AL_GET_BITDEPTH_CHROMA(AL_EPicFormat ePicFormat)
+static inline int32_t AL_GET_BITDEPTH_CHROMA(AL_EPicFormat ePicFormat)
 {
   return (ePicFormat & 0x00F0) >> 4;
 }
 
-static inline int AL_GET_BITDEPTH(AL_EPicFormat ePicFormat)
+static inline int32_t AL_GET_BITDEPTH(AL_EPicFormat ePicFormat)
 {
   return AL_GET_BITDEPTH_LUMA(ePicFormat) > AL_GET_BITDEPTH_CHROMA(ePicFormat) ? AL_GET_BITDEPTH_LUMA(ePicFormat) : AL_GET_BITDEPTH_CHROMA(ePicFormat);
 }
@@ -126,21 +126,21 @@ static inline AL_EChromaMode AL_GET_CHROMA_MODE(AL_EPicFormat ePicFormat)
   return (AL_EChromaMode)((ePicFormat & 0x0F00) >> 8);
 }
 
-static inline void AL_SET_BITDEPTH_LUMA(AL_EPicFormat* pPicFormat, int iLumaBitDepth)
+static inline void AL_SET_BITDEPTH_LUMA(AL_EPicFormat* pPicFormat, int32_t iLumaBitDepth)
 {
   Rtos_Assert(pPicFormat);
   Rtos_Assert(iLumaBitDepth <= 0xF);
   *pPicFormat = (AL_EPicFormat)((*pPicFormat & 0xFFF0) | (iLumaBitDepth & 0x000F));
 }
 
-static inline void AL_SET_BITDEPTH_CHROMA(AL_EPicFormat* pPicFormat, int iChromaBitDepth)
+static inline void AL_SET_BITDEPTH_CHROMA(AL_EPicFormat* pPicFormat, int32_t iChromaBitDepth)
 {
   Rtos_Assert(pPicFormat);
   Rtos_Assert(iChromaBitDepth <= 0xF);
   *pPicFormat = (AL_EPicFormat)((*pPicFormat & 0xFF0F) | ((iChromaBitDepth << 4) & 0x00F0));
 }
 
-static inline void AL_SET_BITDEPTH(AL_EPicFormat* pPicFormat, int iBitDepth)
+static inline void AL_SET_BITDEPTH(AL_EPicFormat* pPicFormat, int32_t iBitDepth)
 {
   Rtos_Assert(pPicFormat);
   Rtos_Assert(iBitDepth <= 0xF);
@@ -183,7 +183,7 @@ static inline uint32_t AL_GET_SPS_LOG2_MAX_POC(uint32_t uHlsParam)
   return (uHlsParam & AL_SPS_LOG2_MAX_POC_MASK) + 1;
 }
 
-static inline void AL_SET_SPS_LOG2_MAX_POC(uint32_t* pHlsParam, int iLog2MaxPoc)
+static inline void AL_SET_SPS_LOG2_MAX_POC(uint32_t* pHlsParam, int32_t iLog2MaxPoc)
 {
   Rtos_Assert(pHlsParam);
   Rtos_Assert(iLog2MaxPoc <= 16);
@@ -195,7 +195,7 @@ static inline uint32_t AL_GET_SPS_LOG2_MAX_FRAME_NUM(uint32_t uHlsParam)
   return (uHlsParam & AL_SPS_LOG2_MAX_FRAME_NUM_MASK) >> 4;
 }
 
-static inline void AL_SET_SPS_LOG2_MAX_FRAME_NUM(uint32_t* pHlsParam, int iLog2MaxFrameNum)
+static inline void AL_SET_SPS_LOG2_MAX_FRAME_NUM(uint32_t* pHlsParam, int32_t iLog2MaxFrameNum)
 {
   Rtos_Assert(pHlsParam);
   Rtos_Assert(iLog2MaxFrameNum < 0xF);
@@ -207,7 +207,7 @@ static inline uint32_t AL_GET_SPS_LOG2_NUM_SHORT_TERM_RPS(uint32_t uHlsParam)
   return (uHlsParam & AL_SPS_LOG2_NUM_SHORT_TERM_RPS_MASK) >> 8;
 }
 
-static inline void AL_SET_SPS_LOG2_NUM_SHORT_TERM_RPS(uint32_t* pHlsParam, int iLog2NumShortTermRps)
+static inline void AL_SET_SPS_LOG2_NUM_SHORT_TERM_RPS(uint32_t* pHlsParam, int32_t iLog2NumShortTermRps)
 {
   Rtos_Assert(pHlsParam);
   Rtos_Assert(iLog2NumShortTermRps < 0x3F);
@@ -219,7 +219,7 @@ static inline uint32_t AL_GET_SPS_LOG2_NUM_LONG_TERM_RPS(uint32_t uHlsParam)
   return (uHlsParam & AL_SPS_LOG2_NUM_LONG_TERM_RPS_MASK) >> 14;
 }
 
-static inline void AL_SET_SPS_LOG2_NUM_LONG_TERM_RPS(uint32_t* pHlsParam, int iLog2NumLongTermRps)
+static inline void AL_SET_SPS_LOG2_NUM_LONG_TERM_RPS(uint32_t* pHlsParam, int32_t iLog2NumLongTermRps)
 {
   Rtos_Assert(pHlsParam);
   Rtos_Assert(iLog2NumLongTermRps < 0xFC);
@@ -301,6 +301,7 @@ typedef enum AL_EChEncTool
   AL_OPT_LF_X_TILE = 0x00000010, /*!< Enables loop filter across tiles */
   AL_OPT_SCL_LST = 0x00000020, /*!< INTERNAL PARAMETER - Do not tune */
   AL_OPT_CONST_INTRA_PRED = 0x00000040, /*!< Specifies the value of constrained_intra_pred_flag syntax element */
+  AL_OPT_SAO_PRESENT = 0x00000100, /*!< Allow to enable or disable the Sample Adaptive Offset filter */
   AL_OPT_SAO_Y = 0x00000200, /*!< Enable the Sample Adaptive Offset filter for luma only */
   AL_OPT_SAO_C = 0x00000400, /*!< Enable the Sample Adaptive Offset filter for chroma only */
   AL_OPT_SAO = 0x00000200, /*!< Enable the Sample Adaptive Offset filter */
@@ -351,17 +352,17 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TRCParam
   uint32_t uCPBSize; /*!< Size of the Codec Picture Buffer */
   uint16_t uFrameRate; /*!< Number of frame per second */
   uint16_t uClkRatio; /*!< Clock ratio (1000 or 1001). Typical formula to obtain the final framerate is uFrameRate * 1000 / uClkRatio */
-  uint32_t uTargetBitRate; /*!< The bitrate targeted by the user */
-  uint32_t uMaxBitRate; /*!< The maximum bitrate allowed by the user */
+  uint32_t uTargetBitRate; /*!< The bitrate in bit per seconds targeted by the user */
+  uint32_t uMaxBitRate; /*!< The maximum bitrate in bit per seconds allowed by the user */
   uint32_t uMaxConsecSkip; /*!< The maximum number of consecutive skip picture allowed */
   int16_t iInitialQP; /*!< Quality parameter of the first frame (in the absence of more information) */
   int16_t iMinQP[AL_MAX_FRAME_TYPE]; /*!< Minimum QP that can be used by the rate control implementation */
   int16_t iMaxQP[AL_MAX_FRAME_TYPE]; /*!< Maximum QP that can be used by the rate control implementation */
-  int16_t uIPDelta; /*!< QP Delta that should be applied between I and P frames */
-  int16_t uPBDelta; /*!< QP Delta that should be applied between P and B frames */
+  int16_t iIPDelta; /*!< QP Delta that should be applied between I and P frames */
+  int16_t iPBDelta; /*!< QP Delta that should be applied between P and B frames */
   bool bUseGoldenRef;
-  int16_t uPGoldenDelta;
-  int16_t uGoldenRefFrequency;
+  int16_t iPGoldenDelta;
+  int16_t iGoldenRefFrequency;
   AL_ERateCtrlOption eOptions; /*!< Options bitfield. \see AL_ERateCtrlOption for the available flags*/
   uint32_t uNumPel;
   uint16_t uMaxPSNR;
@@ -369,7 +370,7 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TRCParam
   uint32_t pMaxPictureSize[AL_MAX_FRAME_TYPE];
 } AL_TRCParam;
 
-static inline bool AL_IS_ENC_HW_RATE_CTRL_ENABLED(AL_TRCParam const* pRCParam)
+static inline bool AL_IsEncHwRateCtrlEnabled(AL_TRCParam const* pRCParam)
 {
   return (pRCParam->eRCMode == AL_RC_LOW_LATENCY)
          || (pRCParam->pMaxPictureSize[AL_SLICE_I] > 0)
@@ -418,6 +419,7 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TGopPara
   uint32_t uFreqLT;
   AL_EGdrMode eGdrMode;
   uint32_t uFreqRP;
+  int32_t iGdrDuration;
   int8_t tempDQP[4];
 } AL_TGopParam;
 
@@ -493,11 +495,21 @@ typedef struct AL_TAutoQPCtrl
 }AL_TAutoQPCtrl;
 
 /*****************************************************************************
+   \brief Motion vector direction
+*****************************************************************************/
+typedef enum AL_EMotionVectorDirection
+{
+  AL_MV_DIRECTION_HORIZONTAL = 0,
+  AL_MV_DIRECTION_VERTICAL = 1,
+  AL_MV_DIRECTION_MAX_ENUM
+}AL_EMotionVectorDirection;
+
+/*****************************************************************************
    \brief Channel parameters structure
 *****************************************************************************/
 typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TEncChanParam
 {
-  int iLayerID;
+  int32_t iLayerID;
 
   /* Encoding resolution */
   uint16_t uEncWidth;
@@ -514,11 +526,15 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TEncChan
   uint16_t uSrcCropPosY;
 
   AL_EVideoMode eVideoMode;
+
   /* Encoding picture format */
   AL_EPicFormat ePicFormat;
+  AL_EFbStorageMode eRecStorageMode;
+
   bool bVideoFullRange;
+
+  /* Input picture format */
   AL_ESrcMode eSrcMode;
-  /* Input picture bitdepth */
   uint8_t uSrcBitDepth;
 
   /* encoding profile/level */
@@ -558,10 +574,10 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TEncChan
 
   AL_TMultiChipParam tMCParam;
 
-  int iQPTableDepth;
+  int32_t iQPTableDepth;
 
   /* MV range */
-  int16_t pMeRange[2][2];  /*!< Allowed range for motion estimation */
+  int16_t pMeRange[AL_MAX_INTER_FRAME_TYPE][AL_MV_DIRECTION_MAX_ENUM];  /*!< Allowed range for motion estimation */
 
   /* encoding block size */
   uint8_t uLog2MaxCuSize;
@@ -583,7 +599,7 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TEncChan
   bool bNonRealtime; /*!< Specify non-realtime encoding */
   bool bSubframeLatency;
   AL_ELdaCtrlMode eLdaCtrlMode;
-  int LdaFactors[6];
+  int32_t LdaFactors[6];
 
   uint16_t uMVVRange;
 
@@ -604,6 +620,7 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TEncChan
 
   AL_TAutoQPCtrl sUserAutoQPValues;
   bool bUserAutoQP;
+
 } AL_TEncChanParam;
 
 /***************************************************************************/

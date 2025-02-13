@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "RiscvProxyAllocator.h"
@@ -23,10 +23,10 @@ typedef struct
 typedef struct
 {
   AL_TAllocator dmaAllocator;
-  int fd;
+  int32_t fd;
 }AL_TRiscvProxyAllocator;
 
-static int RiscvProxyAllocToFd(AL_TAllocator* pAllocator)
+static int32_t RiscvProxyAllocToFd(AL_TAllocator* pAllocator)
 {
   AL_TRiscvProxyAllocator* pRiscvAllocator;
 
@@ -106,7 +106,7 @@ static AL_TAllocatorVTable const s_RiscvProxyAllocatorVtable =
   .pfnAllocNamed = RiscvProxyAllocNamed,
 };
 
-AL_TAllocator* AL_RiscvGetProxyAllocator(int fd)
+AL_TAllocator* AL_RiscvGetProxyAllocator(int32_t fd)
 {
   AL_TRiscvProxyAllocator* pAllocator;
 

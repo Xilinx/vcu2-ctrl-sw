@@ -1,11 +1,6 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-/******************************************************************************
-   \addtogroup lib_base
-   !@{
-   \file
- *****************************************************************************/
 #pragma once
 
 #include "lib_common_enc/EncChanParam.h"
@@ -88,5 +83,3 @@ typedef struct AL_TPictureInfo
 
   AL_TLookAheadParam tLAParam;
 }AL_TPictureInfo;
-
-/*!@}*/

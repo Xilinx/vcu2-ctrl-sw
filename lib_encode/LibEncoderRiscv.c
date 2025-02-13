@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <alloca.h>
@@ -69,7 +69,7 @@
 
 typedef struct
 {
-  int fd;
+  int32_t fd;
   AL_THREAD poller;
   volatile bool is_shutdown;
   AL_TAllocator* proxyAllocator;
@@ -89,7 +89,7 @@ typedef struct
 struct rd_wr_ctx
 {
   char* buffer;
-  int pos;
+  int32_t pos;
 };
 
 typedef struct AL_TRiscvMetaData
@@ -99,7 +99,7 @@ typedef struct AL_TRiscvMetaData
   AL_TReconstructedInfo recInfo;
 }AL_TRiscvMetaData;
 
-static void write_cb(int len, void* in, void* args)
+static void write_cb(int32_t len, void* in, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
@@ -107,7 +107,7 @@ static void write_cb(int len, void* in, void* args)
   ctx->pos += len;
 }
 
-static void read_cb(int len, void* out, void* args)
+static void read_cb(int32_t len, void* out, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
@@ -156,9 +156,9 @@ static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void)
   return pMeta;
 }
 
-static int getMaxEventSize(void)
+static int32_t getMaxEventSize(void)
 {
-  int max = 0;
+  int32_t max = 0;
 
   max = MAX(max, enc_msg_interface_evt_buffer_refcount_get_size());
   max = MAX(max, enc_msg_interface_evt_end_encoding_get_size());
@@ -183,8 +183,8 @@ static void copyStreamSections(struct msg_interface_evt_end_encoding* event)
   AL_HEncoderWrapper* pWrapper;
   AL_TStreamMetaData* pMeta;
   AL_TBuffer* pStream;
-  int i;
-  int j;
+  int32_t i;
+  int32_t j;
 
   pWrapper = (void*)(intptr_t)event->hWrapper;
   pStream = (AL_TBuffer*)(intptr_t)event->pStream;
@@ -277,10 +277,12 @@ static void handleEvtEndEncodingCopyStats(struct msg_interface_evt_end_encoding_
   Rtos_Assert(pStream);
 
   pMeta = (AL_TRateCtrlMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_RATECTRL);
-  Rtos_Assert(pMeta);
 
-  pMeta->bFilled = event->bFilled;
-  pMeta->tRateCtrlStats = event->stats;
+  if(pMeta)
+  {
+    pMeta->bFilled = event->bFilled;
+    pMeta->tRateCtrlStats = event->stats;
+  }
 }
 
 static void handleEvtEndEncodingWithStat(void* buffer)
@@ -308,7 +310,7 @@ static void* pollerThread(void* arg)
 {
   AL_RiscvEncoderCtx* pCtx = arg;
   struct codec_event event;
-  int ret;
+  int32_t ret;
 
   (void)arg;
 
@@ -366,7 +368,7 @@ static AL_ERR AL_Encoder_CreateWithCtx_Riscv(AL_HEncoder* hEnc, AL_RiscV_Ctx ctx
   struct codec_cmd_reply cmd_reply;
   AL_RiscvEncoderCtx* pCtx = ctx;
   AL_HEncoderWrapper* pWrapper;
-  int ret;
+  int32_t ret;
 
   (void)pAlloc;
 
@@ -439,7 +441,7 @@ static bool AL_Encoder_GetInfo_Riscv(AL_HEncoder hEnc, AL_TEncoderInfo* pEncInfo
   struct msg_interface_get_info_req_full req;
   struct msg_interface_get_info_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_INFO_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -455,12 +457,12 @@ static bool AL_Encoder_GetInfo_Riscv(AL_HEncoder hEnc, AL_TEncoderInfo* pEncInfo
   return true;
 }
 
-static int AL_Encoder_NotifyCommon(AL_HEncoder hEnc, struct msg_interface_notify_req_full* req)
+static int32_t AL_Encoder_NotifyCommon(AL_HEncoder hEnc, struct msg_interface_notify_req_full* req)
 {
   AL_HEncoderWrapper* pWrapper = hEnc;
   struct msg_interface_notify_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req->hdr.type = MSG_INTERFACE_TYPE_NOTIFY_REQ;
   req->req.hEnc = pWrapper->hEnc;
@@ -472,7 +474,7 @@ static int AL_Encoder_NotifyCommon(AL_HEncoder hEnc, struct msg_interface_notify
   return ret ? AL_ERROR : reply.res;
 }
 
-static void AL_Encoder_NotifySceneChange_Riscv(AL_HEncoder hEnc, int iAhead)
+static void AL_Encoder_NotifySceneChange_Riscv(AL_HEncoder hEnc, int32_t iAhead)
 {
   struct msg_interface_notify_req_full req;
 
@@ -509,7 +511,7 @@ static void AL_Encoder_NotifyIsSkip_Riscv(AL_HEncoder hEnc)
   AL_Encoder_NotifyCommon(hEnc, &req);
 }
 
-static void AL_Encoder_NotifyGMV_Riscv(AL_HEncoder hEnc, int iNumFrame, int GMV_x, int GMV_y)
+static void AL_Encoder_NotifyGMV_Riscv(AL_HEncoder hEnc, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
 {
   struct msg_interface_notify_req_full req;
 
@@ -543,7 +545,7 @@ static AL_TRiscvMetaData* getOrAllocRiscvMetaData(AL_TBuffer* pBuf)
   return NULL;
 }
 
-static void AL_Encoder_ReleaseRecPicture_Common(AL_HEncoderWrapper* pWrapper, uint64_t pRec, AL_TReconstructedInfo* pRecInfo, int iLayerID)
+static void AL_Encoder_ReleaseRecPicture_Common(AL_HEncoderWrapper* pWrapper, uint64_t pRec, AL_TReconstructedInfo* pRecInfo, int32_t iLayerID)
 {
   struct msg_interface_release_rec_req_full req;
   struct msg_interface_release_rec_reply reply;
@@ -560,7 +562,7 @@ static void AL_Encoder_ReleaseRecPicture_Common(AL_HEncoderWrapper* pWrapper, ui
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_release_rec);
 }
 
-static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic, int iLayerID)
+static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic, int32_t iLayerID)
 {
   struct msg_interface_get_rec_req_full req;
   struct msg_interface_get_rec_reply reply;
@@ -569,7 +571,7 @@ static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic
   AL_TRiscvMetaData* pMeta;
   AL_HANDLE hRecBuf;
   bool res;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_REC_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -614,7 +616,7 @@ static bool AL_Encoder_GetRecPicture_Riscv(AL_HEncoder hEnc, AL_TRecPic* pRecPic
   return AL_Encoder_GetRecPicture_Layer(hEnc, pRecPic, 0);
 }
 
-static void AL_Encoder_ReleaseRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic, int iLayerID)
+static void AL_Encoder_ReleaseRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic, int32_t iLayerID)
 {
   AL_HEncoderWrapper* pWrapper = hEnc;
   AL_TRiscvMetaData* pMeta;
@@ -630,7 +632,7 @@ static void AL_Encoder_ReleaseRecPicture_Riscv(AL_HEncoder hEnc, AL_TRecPic* pRe
   AL_Encoder_ReleaseRecPicture_Layer(hEnc, pRecPic, 0);
 }
 
-static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStream, int iLayerID)
+static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStream, int32_t iLayerID)
 {
   struct msg_interface_push_stream_buffer_req_full req;
   struct msg_interface_push_stream_buffer_reply reply;
@@ -638,7 +640,7 @@ static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStre
   struct codec_cmd_reply cmd_reply;
   AL_TRateCtrlMetaData* pMeta;
   bool res;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_PUSH_STREAM_BUFFER_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -651,7 +653,7 @@ static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStre
 
   pMeta = (AL_TRateCtrlMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_RATECTRL);
 
-  if(pMeta)
+  if(pMeta && pMeta->pMVBuf)
   {
     req.req.pAddrStats = AL_Buffer_GetPhysicalAddress(pMeta->pMVBuf);
     req.req.uSizeStats = AL_Buffer_GetSize(pMeta->pMVBuf);
@@ -675,7 +677,7 @@ static bool AL_Encoder_PutStreamBuffer_Riscv(AL_HEncoder hEnc, AL_TBuffer* pStre
   return AL_Encoder_PutStreamBuffer_Layer(hEnc, pStream, 0);
 }
 
-static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int iLayerID)
+static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int32_t iLayerID)
 {
   AL_HEncoderWrapper* pWrapper = hEnc;
   struct msg_interface_process_req_full req;
@@ -683,8 +685,8 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
   struct codec_cmd_reply cmd_reply;
   AL_TPixMapMetaData* pMeta;
   bool res;
-  int ret;
-  int i;
+  int32_t ret;
+  int32_t i;
 
   (void)pQpTable;
 
@@ -737,13 +739,13 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
   return res;
 }
 
-static bool AL_Encoder_Process_Flush_Layer(AL_HEncoder hEnc, int iLayerID)
+static bool AL_Encoder_Process_Flush_Layer(AL_HEncoder hEnc, int32_t iLayerID)
 {
   AL_HEncoderWrapper* pWrapper = hEnc;
   struct msg_interface_process_req_full req;
   struct msg_interface_process_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_PROCESS_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -757,7 +759,7 @@ static bool AL_Encoder_Process_Flush_Layer(AL_HEncoder hEnc, int iLayerID)
   return ret ? false : reply.res;
 }
 
-static bool AL_Encoder_Process_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int iLayerID)
+static bool AL_Encoder_Process_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int32_t iLayerID)
 {
   if(pFrame)
     return AL_Encoder_Process_Frame_Layer(hEnc, pFrame, pQpTable, iLayerID);
@@ -770,7 +772,7 @@ static bool AL_Encoder_Process_Riscv(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TB
   return AL_Encoder_Process_Layer(hEnc, pFrame, pQpTable, 0);
 }
 
-static int AL_Encoder_AddSei_Riscv(AL_HEncoder hEnc, AL_TBuffer* pStream, bool isPrefix, int iPayloadType, uint8_t* pPayload, int iPayloadSize, int iTempId)
+static int32_t AL_Encoder_AddSei_Riscv(AL_HEncoder hEnc, AL_TBuffer* pStream, bool isPrefix, int32_t iPayloadType, uint8_t* pPayload, int32_t iPayloadSize, int32_t iTempId)
 {
   AL_HEncoderWrapper* pWrapper = hEnc;
   AL_TNuts nuts;
@@ -791,7 +793,7 @@ static AL_ERR AL_Encoder_GetLastError_Riscv(AL_HEncoder hEnc)
   struct msg_interface_get_last_error_reply reply;
   AL_HEncoderWrapper* pWrapper = hEnc;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_LAST_ERROR_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -808,7 +810,7 @@ static bool AL_Encoder_SmartCommon(AL_HEncoder hEnc, struct msg_interface_smart_
   AL_HEncoderWrapper* pWrapper = hEnc;
   struct msg_interface_smart_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req->hdr.type = MSG_INTERFACE_TYPE_SMART_REQ;
   req->req.hEnc = pWrapper->hEnc;
@@ -826,6 +828,29 @@ static bool AL_Encoder_SetCostMode_Riscv(AL_HEncoder hEnc, bool costMode)
 
   req.req.cmd = SMART_CMD_SET_COST_MODE;
   req.req.costMode = costMode;
+
+  return AL_Encoder_SmartCommon(hEnc, &req);
+}
+
+/****************************************************************************/
+static bool AL_Encoder_SetMaxPictureSize_Riscv(AL_HEncoder hEnc, uint32_t uMaxPictureSize)
+{
+  struct msg_interface_smart_req_full req;
+
+  req.req.cmd = SMART_CMD_SET_MAX_PICTURE_SIZE;
+  req.req.uMaxPictureSize = uMaxPictureSize;
+
+  return AL_Encoder_SmartCommon(hEnc, &req);
+}
+
+/****************************************************************************/
+static bool AL_Encoder_SetMaxPictureSizePerFrameType_Riscv(AL_HEncoder hEnc, uint32_t uMaxPictureSize, AL_ESliceType sliceType)
+{
+  struct msg_interface_smart_req_full req;
+
+  req.req.cmd = SMART_CMD_SET_MAX_PICTURE_SIZE_PER_FRAME_TYPE;
+  req.req.uMaxPictureSize = uMaxPictureSize;
+  req.req.sliceType = sliceType;
 
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
@@ -859,7 +884,7 @@ static bool AL_Encoder_RestartGopRecoveryPoint_Riscv(AL_HEncoder hEnc)
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetGopLength_Riscv(AL_HEncoder hEnc, int iGopLength)
+static bool AL_Encoder_SetGopLength_Riscv(AL_HEncoder hEnc, int32_t iGopLength)
 {
   struct msg_interface_smart_req_full req;
 
@@ -869,7 +894,7 @@ static bool AL_Encoder_SetGopLength_Riscv(AL_HEncoder hEnc, int iGopLength)
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetGopNumB_Riscv(AL_HEncoder hEnc, int iNumB)
+static bool AL_Encoder_SetGopNumB_Riscv(AL_HEncoder hEnc, int32_t iNumB)
 {
   struct msg_interface_smart_req_full req;
 
@@ -879,7 +904,7 @@ static bool AL_Encoder_SetGopNumB_Riscv(AL_HEncoder hEnc, int iNumB)
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetFreqIDR_Riscv(AL_HEncoder hEnc, int iFreqIDR)
+static bool AL_Encoder_SetFreqIDR_Riscv(AL_HEncoder hEnc, int32_t iFreqIDR)
 {
   struct msg_interface_smart_req_full req;
 
@@ -889,7 +914,7 @@ static bool AL_Encoder_SetFreqIDR_Riscv(AL_HEncoder hEnc, int iFreqIDR)
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetBitRate_Riscv(AL_HEncoder hEnc, int iBitRate)
+static bool AL_Encoder_SetBitRate_Riscv(AL_HEncoder hEnc, int32_t iBitRate)
 {
   struct msg_interface_smart_req_full req;
 
@@ -899,7 +924,7 @@ static bool AL_Encoder_SetBitRate_Riscv(AL_HEncoder hEnc, int iBitRate)
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetMaxBitRate_Riscv(AL_HEncoder hEnc, int iTargetBitRate, int iMaxBitRate)
+static bool AL_Encoder_SetMaxBitRate_Riscv(AL_HEncoder hEnc, int32_t iTargetBitRate, int32_t iMaxBitRate)
 {
   struct msg_interface_smart_req_full req;
 
@@ -964,22 +989,22 @@ static bool AL_Encoder_SetQPBoundsPerFrameType_Riscv(AL_HEncoder hEnc, int16_t i
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetQPIPDelta_Riscv(AL_HEncoder hEnc, int16_t uIPDelta)
+static bool AL_Encoder_SetQPIPDelta_Riscv(AL_HEncoder hEnc, int16_t iIPDelta)
 {
   struct msg_interface_smart_req_full req;
 
   req.req.cmd = SMART_CMD_SET_QPIP_DELTA;
-  req.req.uIPDelta = uIPDelta;
+  req.req.iIPDelta = iIPDelta;
 
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
-static bool AL_Encoder_SetQPPBDelta_Riscv(AL_HEncoder hEnc, int16_t uPBDelta)
+static bool AL_Encoder_SetQPPBDelta_Riscv(AL_HEncoder hEnc, int16_t iPBDelta)
 {
   struct msg_interface_smart_req_full req;
 
   req.req.cmd = SMART_CMD_SET_QPPB_DELTA;
-  req.req.uPBDelta = uPBDelta;
+  req.req.iPBDelta = iPBDelta;
 
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
@@ -1041,7 +1066,7 @@ static bool AL_Encoder_SetHDRSEIs_Riscv(AL_HEncoder hEnc, AL_THDRSEIs* pHDRSEIs)
   struct msg_interface_hdr_req_full req;
   struct msg_interface_hdr_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_HDR_REQ;
   req.req.hEnc = pWrapper->hEnc;
@@ -1078,6 +1103,8 @@ static AL_IEncArchVtable vtable =
   .EncoderAddSei = AL_Encoder_AddSei_Riscv,
   .EncoderGetLastError = AL_Encoder_GetLastError_Riscv,
   .EncoderSetCostMode = AL_Encoder_SetCostMode_Riscv,
+  .EncoderSetMaxPictureSize = AL_Encoder_SetMaxPictureSize_Riscv,
+  .EncoderSetMaxPictureSizePerFrameType = AL_Encoder_SetMaxPictureSizePerFrameType_Riscv,
   .EncoderSetAutoQPThresholdAndDelta = AL_Encoder_SetAutoQPThresholdAndDelta_Riscv,
   .EncoderRestartGop = AL_Encoder_RestartGop_Riscv,
   .EncoderRestartGopRecoveryPoint = AL_Encoder_RestartGopRecoveryPoint_Riscv,

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -62,7 +62,7 @@ public:
   void ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, bool bChroma);
 
   void SeekA(uint32_t uFrameIdx); // seek to Absolution position from the beginning
-  void SeekR(int iFrameDlt);      // seek to Relative position from the current position (both direction allowed)
+  void SeekR(int32_t iFrameDlt);      // seek to Relative position from the current position (both direction allowed)
 
 private:
   struct TResolutionInfos

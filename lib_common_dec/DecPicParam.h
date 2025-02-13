@@ -1,11 +1,6 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-/******************************************************************************
-   \addtogroup lib_base
-   !@{
-   \file
- *****************************************************************************/
 #pragma once
 
 #include "lib_rtos/types.h"
@@ -133,15 +128,49 @@ typedef struct AL_TDecBuffers
   TBuffer tMV;
   TBuffer tWP;
 
+  uint32_t uBitdepth;
   uint32_t uPitch;
 
   TBuffer tRecSecondOutputY;
   TBuffer tRecSecondOutputC1;
   TBuffer tRecSecondOutputC2;
+  uint8_t uBitdepthSecondOutput;
   uint32_t uPitchSecondOutput;
 
 }AL_TDecBuffers;
 
+/****************************************************************************/
+typedef struct AL_TMvdTraceBufs
+{
+  AL_PADDR uDfeStreamStartPos;
+  AL_PADDR uDfeStreamEndPos;
+  uint32_t uDcpOffset;
+  uint32_t uDcpWrBinPos;
+  uint32_t uDcpUsedSize;
+  uint32_t uDcpTotalSize;
+  AL_PADDR uDcpBaseAddrForDbe[2];
+
+  uint32_t uSegBaseOffset;
+  uint32_t uSegSize;
+
+  TBuffer* ptMBI_rd0_buf;
+  TBuffer* ptMBI_rd1_buf;
+  TBuffer* ptMBI_rd2_buf;
+  TBuffer* ptMBI_wr_buf;
+
+  TBuffer* ptSeg_Src_buf;
+  TBuffer* ptSeg_Dst_buf;
+
+  AL_TAddress tSrcCoeffProbs;
+  AL_TAddress tSrcModeProbs;
+  AL_TAddress tDstCoeffProbs;
+  AL_TAddress tDstModeProbs;
+  uint32_t uCoeffProbSize;
+  uint32_t uModeProbSize;
+
+  /* ref frames */
+  AL_TBuffer* ptRefFrames[10]; /* 8 should actually be enough*/
+}AL_TMvdTraceBufs;
 /****************************************************************************/
 typedef struct AL_TDecPictBufferAddrs
 {
@@ -151,10 +180,12 @@ typedef struct AL_TDecPictBufferAddrs
   AL_PADDR pRecFbcMapY;
   AL_PADDR pRecFbcMapC1;
   AL_PADDR pRecFbcMapC2;
+  uint32_t uBitdepth;
   uint32_t uPitch;
   AL_PADDR pRecSecondOutputY;
   AL_PADDR pRecSecondOutputC1;
   AL_PADDR pRecSecondOutputC2;
+  uint32_t uBitdepthSecondOutput;
   uint32_t uPitchSecondOutput;
 }AL_TDecPictBufferAddrs;
 
@@ -211,7 +242,3 @@ typedef struct AL_TDecPicStatus
   uint32_t uCRC;
   AL_TDecPicState tDecPicState;
 }AL_TDecPicStatus;
-
-/*****************************************************************************/
-
-/*!@}*/

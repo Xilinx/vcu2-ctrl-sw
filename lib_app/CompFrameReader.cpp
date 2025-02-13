@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <fstream>
@@ -251,7 +251,7 @@ uint32_t CompFrameReader::GetCurrentFrameIdx(void)
 {
   uint32_t uFrameCnt = m_uCurrentResFrameIdx;
 
-  for(int i = m_uCurrentResIdx - 1; i >= 0; --i)
+  for(int32_t i = m_uCurrentResIdx - 1; i >= 0; --i)
     uFrameCnt += m_vResolutions[m_uCurrentResIdx].uResFrameCnt;
 
   return uFrameCnt;
@@ -401,9 +401,9 @@ void CompFrameReader::SeekA(uint32_t uFrameIdx)
   GoTo(uFrameIdx);
 }
 
-void CompFrameReader::SeekR(int iFrameDlt)
+void CompFrameReader::SeekR(int32_t iFrameDlt)
 {
-  int iFrameIdx = int(GetCurrentFrameIdx()) + iFrameDlt;
+  int32_t iFrameIdx = int(GetCurrentFrameIdx()) + iFrameDlt;
 
   if(iFrameIdx < 0)
     iFrameIdx = 0;

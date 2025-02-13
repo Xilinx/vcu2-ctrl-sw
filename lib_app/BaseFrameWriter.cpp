@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_app/BaseFrameWriter.h"
@@ -36,8 +36,8 @@ void BaseFrameWriter::DimInTileCalculus(void)
 {
   static const uint32_t MIN_HEIGHT_ROUNDING = 8;
 
-  int iTileWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
-  int iTileHeight = GetTileHeight(m_tPicFormat.eStorageMode);
+  int32_t iTileWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
+  int32_t iTileHeight = GetTileHeight(m_tPicFormat.eStorageMode);
 
   FactorsCalculus();
 
@@ -66,7 +66,7 @@ void BaseFrameWriter::WritePix(const uint8_t* pPix, uint32_t iPitchInPix, uint16
 {
   CheckNotNull(pPix);
 
-  for(int r = 0; r < uHeightInTile; ++r)
+  for(int32_t r = 0; r < uHeightInTile; ++r)
   {
     WriteBuffer(m_recFile, pPix, uPitchFile);
     pPix += iPitchInPix;

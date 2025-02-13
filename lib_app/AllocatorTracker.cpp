@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 extern "C"
@@ -13,8 +13,11 @@ extern "C"
 
 using namespace std;
 
-constexpr int summaryMode = 0;
-constexpr int detailedMode = 1;
+typedef enum
+{
+  AL_SUMMARY_MODE,
+  AL_DETAILED_MODE
+}AL_ETrackerMode;
 
 struct AllocatorTracker
 {
@@ -22,12 +25,12 @@ struct AllocatorTracker
   AL_TAllocator* realAllocator;
   map<string, vector<size_t>> allocs;
   uint64_t size = 0;
-  int mode = summaryMode;
+  AL_ETrackerMode mode = AL_SUMMARY_MODE;
 };
 
-static int bytes_to_megabytes(uint64_t bytes)
+static inline int32_t bytes_to_megabytes(uint64_t bytes)
 {
-  return bytes / (1024 * 1024);
+  return bytes >> 20;
 }
 
 static void destroy(AL_TAllocator* handle)
@@ -36,7 +39,7 @@ static void destroy(AL_TAllocator* handle)
   AL_Allocator_Destroy(self->realAllocator);
   cout << "total dma used : " << self->size << " bytes, " << bytes_to_megabytes(self->size) << "MB" << endl;
 
-  if(self->mode == detailedMode)
+  if(self->mode == AL_DETAILED_MODE)
   {
     for(auto& alloc : self->allocs)
     {
@@ -143,6 +146,6 @@ AL_TAllocator* createAllocatorTracker(AL_TAllocator* pAllocator)
   auto tracker = new AllocatorTracker;
   tracker->vtable = &trackerVtable;
   tracker->realAllocator = pAllocator;
-  tracker->mode = detailedMode;
+  tracker->mode = AL_DETAILED_MODE;
   return (AL_TAllocator*)tracker;
 }

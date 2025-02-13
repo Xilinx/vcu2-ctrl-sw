@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "Patchworker.h"
@@ -135,7 +135,7 @@ bool AL_Patchworker_Init(AL_TPatchworker* this, AL_TBuffer* stream, AL_TFifo* pI
 
   if(!AL_Buffer_AddMetaData(this->outputCirc, pMeta))
   {
-    Rtos_Free(pMeta);
+    AL_MetaData_Destroy(pMeta);
     goto cleanup;
   }
   return true;

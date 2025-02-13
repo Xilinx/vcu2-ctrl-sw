@@ -14,7 +14,6 @@ LIB_COMMON_SRC:=\
   lib_common/PixMapBuffer.c\
   lib_common/IntVector.c\
   lib_common/Planes.c\
-  lib_common/HardwareConfig.c\
   lib_common/Error.c\
   lib_common/DisplayInfoMeta.c\
   lib_common/PicFormat.c\
@@ -38,17 +37,18 @@ endif
 
 
 
+
 ifneq ($(ENABLE_CODEC),0)
   LIB_COMMON_SRC+=lib_common/LevelLimit.c
   LIB_COMMON_SRC+=lib_common/StreamBuffer.c
   LIB_COMMON_SRC+=lib_common/ChannelResources.c
-  LIB_COMMON_SRC+=lib_common/HwScalingList.c
   LIB_COMMON_SRC+=lib_common/SyntaxConversion.c
   LIB_COMMON_SRC+=lib_common/BufferCircMeta.c
   LIB_COMMON_SRC+=lib_common/BufferStreamMeta.c
   LIB_COMMON_SRC+=lib_common/BufferPictureMeta.c
   LIB_COMMON_SRC+=lib_common/BufferPictureDecMeta.c
   LIB_COMMON_SRC+=lib_common/BufferSeiMeta.c
+
 
 ifneq ($(ENABLE_RISCV),0)
   LIB_COMMON_SRC+=\
@@ -66,6 +66,13 @@ endif
 
 ifneq ($(ENABLE_FBC),0)
   LIB_COMMON_SRC+=lib_common/FbcMapSize.c
+endif
+
+
+BUILD_IP_STATE=0
+
+ifneq ($(BUILD_IP_STATE),0)
+  LIB_COMMON_SRC+=lib_common/IpState.c
 endif
 
 

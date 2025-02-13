@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -14,7 +14,7 @@ inline uint64_t GetPerfTime(void)
   return std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
 }
 
-inline void Sleep(int ms)
+inline void Sleep(int32_t ms)
 {
   std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }

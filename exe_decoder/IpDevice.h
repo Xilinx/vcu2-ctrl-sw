@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -37,7 +37,7 @@ private:
   std::string m_tSelectedDevice;
   AL_EDeviceType m_eDeviceType;
   AL_IDecScheduler* m_pScheduler = nullptr;
-  AL_TAllocator* m_pAllocator = nullptr;
+  std::shared_ptr<AL_TAllocator> m_pAllocator = nullptr;
   AL_RiscV_Ctx m_ctx = nullptr;
   AL_ITimer* m_pTimer = nullptr;
 
@@ -56,7 +56,7 @@ inline AL_RiscV_Ctx CIpDevice::GetCtx(void)
 
 inline AL_TAllocator* CIpDevice::GetAllocator(void)
 {
-  return m_pAllocator;
+  return m_pAllocator.get();
 }
 
 inline AL_ITimer* CIpDevice::GetTimer(void)

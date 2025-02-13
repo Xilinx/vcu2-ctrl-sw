@@ -7,15 +7,20 @@ EXE_ENCODER_SRCS:=\
   $(THIS_EXE_ENCODER)/main.cpp\
   $(THIS_EXE_ENCODER)/sink_bitstream_writer.cpp\
   $(THIS_EXE_ENCODER)/sink_bitrate.cpp\
+  $(THIS_EXE_ENCODER)/sink_ratectrl_meta.cpp\
   $(THIS_EXE_ENCODER)/sink_yuv_md5.cpp\
   $(THIS_EXE_ENCODER)/EncCmdMngr.cpp\
   $(THIS_EXE_ENCODER)/QPGenerator.cpp\
   $(THIS_EXE_ENCODER)/CommandsSender.cpp\
   $(THIS_EXE_ENCODER)/CfgParser.cpp\
 
+ifneq ($(ENABLE_SMART_FEATURES),0)
+endif
+
 ifneq ($(ENABLE_ROI),0)
   EXE_ENCODER_SRCS+=$(THIS_EXE_ENCODER)/ROIMngr.cpp
 endif
+
 
 
 ifneq ($(ENABLE_ENC_SW_MULTIPASS),0)
@@ -25,7 +30,6 @@ endif
 ifneq ($(ENABLE_HIGH_DYNAMIC_RANGE),0)
   EXE_ENCODER_SRCS+=$(THIS_EXE_ENCODER)/HDRParser.cpp
 endif
-
 
 
 EXE_ENCODER_OBJ:=$(EXE_ENCODER_SRCS:%=$(BIN)/%.o)
@@ -40,7 +44,13 @@ $(BIN)/$(THIS_EXE_ENCODER)/main.cpp.o: INTROSPECT_FLAGS=-DAL_COMPIL_FLAGS='"$(CF
 $(BIN)/$(THIS_EXE_ENCODER)/main.cpp.o: INTROSPECT_FLAGS+=-DHAS_COMPIL_FLAGS=1
 
 
-$(BIN)/AL_Encoder.exe: $(EXE_ENCODER_OBJ) $(LIB_REFENC_A) $(LIB_REFALLOC_A) $(LIB_ENCODER_A) $(LIB_APP_A) $(LIB_CONV_YUV_A)
+
+ifneq ($(ENABLE_SH_TESTS),0)
+AL_Encoder.test: AL_Encoder.exe
+	$(TEST)/run.sh -b $(BIN) -h $(THIS_EXE_ENCODER)/tests.sh
+endif
+
+$(BIN)/AL_Encoder.exe: $(EXE_ENCODER_OBJ) $(LIB_REFENC_A) $(LIB_REFALLOC_A) $(LIB_ENCODER_A) $(LIB_APP_A) $(LIB_REFFBC_A)
 AL_Encoder.exe: $(BIN)/AL_Encoder.exe
 TARGETS+=AL_Encoder.exe
 
@@ -53,20 +63,9 @@ AL_Encoder.sh: $(BIN)/AL_Encoder.sh
 TARGETS+=AL_Encoder.sh
 endif
 
-EXE_CFG_PARSER_SRCS:=\
-  $(THIS_EXE_ENCODER)/ParserMain.cpp\
-  $(THIS_EXE_ENCODER)/CfgParser.cpp\
-
-EXE_CFG_PARSER_OBJ:=$(EXE_CFG_PARSER_SRCS:%=$(BIN)/%.o)
-
-$(BIN)/AL_CfgParser.exe: $(EXE_CFG_PARSER_OBJ) $(LIB_ENCODER_A) $(LIB_APP_A)
-AL_CfgParser.exe: $(BIN)/AL_CfgParser.exe
-TARGETS+=AL_CfgParser.exe
-
-exe_encoder_src: $(EXE_ENCODER_SRCS) $(EXE_CFG_PARSER_SRCS)
-	@echo $(EXE_ENCODER_SRCS) $(EXE_CFG_PARSER_SRCS)
+exe_encoder_src: $(EXE_ENCODER_SRCS)
+	@echo $(EXE_ENCODER_SRCS)
 
 $(BIN)/$(THIS_EXE_ENCODER)/unittests/commandsparser.cpp.o: CFLAGS+=-Wno-missing-field-initializers
-
 
 .PHONY: exe_encoder_src

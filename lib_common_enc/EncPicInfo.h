@@ -1,11 +1,5 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
-
-/******************************************************************************
-   \addtogroup lib_base
-   !@{
-   \file
- *****************************************************************************/
 
 #pragma once
 
@@ -67,6 +61,7 @@ typedef enum
   AL_OPT_IS_LONG_TERM = 0x00002,
   AL_OPT_USE_LONG_TERM = 0x00004,
   AL_OPT_RESTART_GOP = 0x00008,
+  AL_OPT_SET_SAO_ENABLE = 0x80000,
   AL_OPT_UPDATE_RC_GOP_PARAMS = 0x00010,
   AL_OPT_UPDATE_COST_MODE = 0x01000,
   AL_OPT_SET_QP = 0x00100,
@@ -82,7 +77,7 @@ typedef enum
 
 typedef struct
 {
-  int iFrameNum;
+  int32_t iFrameNum;
   int16_t GMV_x;
   int16_t GMV_y;
 }AL_TGmvParam;
@@ -102,6 +97,7 @@ typedef struct
   int8_t iLFTcOffset;
   bool costMode;
   bool useAutoQP;
+  bool bSAO;
   AL_TAutoQPCtrl userAutoQPValues;
   bool bUserAutoQP;
 }AL_TEncSmartParams;
@@ -217,5 +213,3 @@ typedef struct
   AL_PADDR pEP2;
   AL_PTR64 pEP2_v;
 }AL_TEncPicBufAddrs;
-
-/*!@}*/

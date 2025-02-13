@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <string.h>
@@ -17,7 +17,7 @@ typedef struct AL_TDefaultLogger
 
 static void store(AL_TDefaultLogger* logger, const char* label, AL_64U timestamp)
 {
-  int count = logger->events->count;
+  int32_t count = logger->events->count;
   strcpy(logger->events->samples[count].label, label);
   logger->events->samples[count].timestamp = timestamp;
   logger->events->count++;
@@ -25,7 +25,7 @@ static void store(AL_TDefaultLogger* logger, const char* label, AL_64U timestamp
 
 static bool hasLooped(AL_TDefaultLogger* logger, AL_64U time)
 {
-  int count = logger->events->count;
+  int32_t count = logger->events->count;
   return (count > 0) && (logger->events->samples[count - 1].timestamp > time);
 }
 

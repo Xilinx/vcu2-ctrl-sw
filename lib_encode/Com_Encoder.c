@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "Com_Encoder.h"
@@ -56,7 +56,7 @@ static void RemoveSourceSent(AL_TEncCtx* pCtx, AL_TBuffer const* pSrc)
 {
   Rtos_GetMutex(pCtx->Mutex);
 
-  for(int i = 0; i < AL_MAX_SOURCE_BUFFER; i++)
+  for(int32_t i = 0; i < AL_MAX_SOURCE_BUFFER; i++)
   {
     if(pCtx->SourceSent[i].pSrc == pSrc)
     {
@@ -102,7 +102,7 @@ static bool init(AL_TEncCtx* pCtx, AL_TEncChanParam* pChParam, AL_TAllocator* pA
 
   AL_SrcBuffersChecker_Init(&pCtx->tLayerCtx[0].srcBufferChecker, pChParam);
 
-  for(int iLayer = 0; iLayer < MAX_NUM_LAYER; iLayer++)
+  for(int32_t iLayer = 0; iLayer < MAX_NUM_LAYER; iLayer++)
     pCtx->bEndOfStreamReceived[iLayer] = false;
 
   pCtx->initialCpbRemovalDelay = pChParam->tRCParam.uInitialRemDelay;
@@ -129,7 +129,7 @@ static AL_TEncRequestInfo* getCurrentCommands(AL_TLayerCtx* pCtx)
 }
 
 /***************************************************************************/
-void AL_Common_Encoder_NotifySceneChange(AL_TEncCtx* pCtx, int iAhead)
+void AL_Common_Encoder_NotifySceneChange(AL_TEncCtx* pCtx, int32_t iAhead)
 {
   AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[0]);
   pReqInfo->eReqOptions |= AL_OPT_SCENE_CHANGE;
@@ -162,7 +162,7 @@ void AL_Common_Encoder_NotifyIsSkip(AL_TEncCtx* pCtx)
 }
 
 /***************************************************************************/
-void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int iNumFrame, int GMV_x, int GMV_y)
+void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
 {
   AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[0]);
   pReqInfo->eReqOptions |= AL_OPT_USE_GMV;
@@ -172,7 +172,7 @@ void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int iNumFrame, int GMV_x, int
 }
 
 /***************************************************************************/
-bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, int iLayerID)
+bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, int32_t iLayerID)
 {
   if(iLayerID >= MAX_NUM_LAYER)
     return false;
@@ -183,9 +183,9 @@ bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, in
 
   AL_StreamMetaData_ClearAllSections(pMetaData);
   Rtos_GetMutex(pCtx->Mutex);
-  int iOffset = AL_ENC_MAX_HEADER_SIZE;
 
-  size_t iMinSize = AL_ENC_MAX_HEADER_SIZE;
+  int32_t iOffset = AL_ENC_MAX_HEADER_SIZE;
+  size_t iMinSize = iOffset;
 
   if(AL_Buffer_GetSize(pStream) < iMinSize)
   {
@@ -194,7 +194,7 @@ bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, in
   }
 
   pCtx->tLayerCtx[iLayerID].StreamSent[pCtx->tLayerCtx[iLayerID].iCurStreamSent] = pStream;
-  int curStreamSent = pCtx->tLayerCtx[iLayerID].iCurStreamSent;
+  int32_t curStreamSent = pCtx->tLayerCtx[iLayerID].iCurStreamSent;
   pCtx->tLayerCtx[iLayerID].iCurStreamSent = (pCtx->tLayerCtx[iLayerID].iCurStreamSent + 1) % AL_MAX_STREAM_BUFFER;
   Rtos_ReleaseMutex(pCtx->Mutex);
   AL_Buffer_Ref(pStream);
@@ -205,7 +205,7 @@ bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, in
 }
 
 /***************************************************************************/
-bool AL_Common_Encoder_GetRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, int iLayerID)
+bool AL_Common_Encoder_GetRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, int32_t iLayerID)
 {
   Rtos_Assert(pCtx);
 
@@ -216,7 +216,7 @@ bool AL_Common_Encoder_GetRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, int 
 }
 
 /***************************************************************************/
-bool AL_Common_Encoder_ReleaseRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, int iLayerID)
+bool AL_Common_Encoder_ReleaseRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, int32_t iLayerID)
 {
   Rtos_Assert(pCtx);
 
@@ -225,7 +225,7 @@ bool AL_Common_Encoder_ReleaseRecPicture(AL_TEncCtx* pCtx, AL_TRecPic* pRecPic, 
 
   AL_IEncScheduler_ReleaseRecPicture(pCtx->pScheduler, pCtx->tLayerCtx[iLayerID].hChannel, pRecPic);
 
-  for(int i = 0; i < pRecPic->pBuf->iChunkCnt; i++)
+  for(int32_t i = 0; i < pRecPic->pBuf->iChunkCnt; i++)
     pRecPic->pBuf->hBufs[i] = 0;
 
   AL_Buffer_Destroy(pRecPic->pBuf);
@@ -242,7 +242,7 @@ static bool GetNextPoolId(AL_TIDPool* pPool)
   return pPool->iCurID != INVALID_POOL_ID;
 }
 
-static void GiveIdBackToPool(AL_TIDPool* pPool, int iPoolID)
+static void GiveIdBackToPool(AL_TIDPool* pPool, int32_t iPoolID)
 {
   AL_Fifo_Queue(&pPool->tFreeIDs, (void*)((intptr_t)(iPoolID + 1)), AL_NO_WAIT);
 }
@@ -253,14 +253,14 @@ static void DeinitIDPool(AL_TIDPool* pPool)
   AL_Fifo_Deinit(&pPool->tFreeIDs);
 }
 
-static bool InitIDPool(AL_TIDPool* pPool, int iPoolSize)
+static bool InitIDPool(AL_TIDPool* pPool, int32_t iPoolSize)
 {
   pPool->iCurID = INVALID_POOL_ID;
 
   if(!AL_Fifo_Init(&pPool->tFreeIDs, iPoolSize))
     return false;
 
-  for(int i = 0; i < iPoolSize; ++i)
+  for(int32_t i = 0; i < iPoolSize; ++i)
     GiveIdBackToPool(pPool, i);
 
   return true;
@@ -285,7 +285,7 @@ static void IncrCurrentRefCount(AL_THDRPool* pHDRPool)
   pHDRPool->uRefCount[pHDRPool->tIDPool.iCurID]++;
 }
 
-static void DecrRefCount(AL_THDRPool* pHDRPool, int iID)
+static void DecrRefCount(AL_THDRPool* pHDRPool, int32_t iID)
 {
   Rtos_Assert(iID != INVALID_POOL_ID);
   pHDRPool->uRefCount[iID]--;
@@ -294,7 +294,7 @@ static void DecrRefCount(AL_THDRPool* pHDRPool, int iID)
     GiveIdBackToPool(&pHDRPool->tIDPool, iID);
 }
 
-static AL_THDRSEIs* GetHDRSEIs(AL_THDRPool* pHDRPool, int iID)
+static AL_THDRSEIs* GetHDRSEIs(AL_THDRPool* pHDRPool, int32_t iID)
 {
   if(iID == INVALID_POOL_ID)
     return NULL;
@@ -319,7 +319,7 @@ static AL_THDRSEIs* GetNextHDRSEIs(AL_THDRPool* pHDRPool)
 }
 
 /***************************************************************************/
-static bool EndOfStream(AL_TEncCtx* pCtx, int iLayerID)
+static bool EndOfStream(AL_TEncCtx* pCtx, int32_t iLayerID)
 {
   return AL_IEncScheduler_EncodeOneFrame(pCtx->pScheduler, pCtx->tLayerCtx[iLayerID].hChannel, NULL, NULL, NULL);
 }
@@ -329,7 +329,7 @@ static void AddSourceSent(AL_TEncCtx* pCtx, AL_TBuffer* pSrc, AL_TFrameInfo* pFI
 {
   Rtos_GetMutex(pCtx->Mutex);
 
-  for(int i = 0; i < AL_MAX_SOURCE_BUFFER; i++)
+  for(int32_t i = 0; i < AL_MAX_SOURCE_BUFFER; i++)
   {
     if(pCtx->SourceSent[i].pSrc == NULL)
     {
@@ -345,7 +345,7 @@ static void AddSourceSent(AL_TEncCtx* pCtx, AL_TBuffer* pSrc, AL_TFrameInfo* pFI
 }
 
 /****************************************************************************/
-void AL_Common_Encoder_SetEncodingOptions(AL_TEncCtx* pCtx, AL_TFrameInfo* pFI, int iLayerID)
+void AL_Common_Encoder_SetEncodingOptions(AL_TEncCtx* pCtx, AL_TFrameInfo* pFI, int32_t iLayerID)
 {
   (void)iLayerID;
   AL_TEncInfo* pEncInfo = &pFI->tEncInfo;
@@ -385,14 +385,14 @@ void AL_Common_Encoder_ProcessLookAheadParam(AL_TEncCtx* pCtx, AL_TEncInfo* pEI,
 }
 
 /***************************************************************************/
-static uint8_t UpdateEncoderInfos(AL_TEncCtx* pCtx, AL_TEncInfo* pEI, AL_TEncChanParam* pChParam, int iLayerID)
+static uint8_t UpdateEncoderInfos(AL_TEncCtx* pCtx, AL_TEncInfo* pEI, AL_TEncChanParam* pChParam, int32_t iLayerID)
 {
   uint8_t uSpsId = 0;
 
   if(!AL_IS_AOM(pChParam->eProfile))
   {
     Rtos_GetMutex(pCtx->Mutex);
-    uSpsId = AL_GetSps(&pCtx->tHeadersCtx[iLayerID], pChParam->uEncWidth, pChParam->uEncHeight);
+    uSpsId = AL_GetSps(&pCtx->tHeadersCtx[iLayerID], pChParam->uEncWidth, pChParam->uEncHeight, pChParam->eProfile);
     pEI->uPpsId = AL_GetPps(&pCtx->tHeadersCtx[iLayerID], uSpsId, pChParam->iCbPicQpOffset, pChParam->iCrPicQpOffset);
     Rtos_ReleaseMutex(pCtx->Mutex);
   }
@@ -467,7 +467,7 @@ void AL_Common_SetError(AL_TEncCtx* pCtx, AL_ERR eErrorCode)
 }
 
 /***************************************************************************/
-bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int iLayerID)
+bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int32_t iLayerID)
 {
   if(iLayerID >= MAX_NUM_LAYER)
     return false;
@@ -479,7 +479,7 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
   {
     bool bRes = true;
 
-    for(int i = 0; i <= iLayerID; ++i)
+    for(int32_t i = 0; i <= iLayerID; ++i)
     {
       if(pCtx->bEndOfStreamReceived[i] == false)
       {
@@ -499,7 +499,7 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
     AL_TDimension tEncDim = { pCtx->pSettings->tChParam[iLayerID].uEncWidth, pCtx->pSettings->tChParam[iLayerID].uEncHeight };
     AL_ECodec eCodec = AL_GET_CODEC(pCtx->pSettings->tChParam[iLayerID].eProfile);
 
-    int iQPTableDepth = 0;
+    int32_t iQPTableDepth = 0;
     iQPTableDepth = pCtx->pSettings->tChParam[iLayerID].iQPTableDepth;
     uint32_t uExpectedSize = AL_GetAllocSizeEP2(tEncDim, eCodec, pCtx->pSettings->tChParam[iLayerID].uLog2MaxCuSize);
     uint32_t uRealSize = AL_Buffer_GetSize(pQpTable);
@@ -523,7 +523,7 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
 
   AL_Common_Encoder_WaitReadiness(pCtx);
 
-  const int AL_DEFAULT_PPS_QP_26 = 26;
+  const int32_t AL_DEFAULT_PPS_QP_26 = 26;
   AL_TFrameInfo* pFI = GetNextFrameInfo(&pCtx->tFrameInfoPool);
   AL_TEncInfo* pEI = &pFI->tEncInfo;
   AL_TEncPicBufAddrs addresses = { 0 };
@@ -581,8 +581,8 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
 
   if(pChParam->bEnableSrcCrop)
   {
-    int iPosX = pChParam->uSrcCropPosX;
-    int iPosY = pChParam->uSrcCropPosY;
+    int32_t iPosX = pChParam->uSrcCropPosX;
+    int32_t iPosY = pChParam->uSrcCropPosY;
 
     if(AL_GET_BITDEPTH(pChParam->ePicFormat) > 8)
     {
@@ -626,7 +626,8 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
 
   }
 
-  addresses.tSrcInfo.uBitDepth = tPicFormat.uBitDepth;
+  // In the encoder IP, MSB format is seen as a 16-bit format
+  addresses.tSrcInfo.uBitDepth = tPicFormat.bMSB ? 16 : tPicFormat.uBitDepth;
   addresses.tSrcInfo.bIsTiled = tPicFormat.eStorageMode != AL_FB_RASTER;
   addresses.tSrcInfo.uTileWidth = GetTileWidth(tPicFormat.eStorageMode, tPicFormat.uBitDepth);
 
@@ -653,12 +654,11 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
   return bRet;
 }
 
-static void setMaxNumRef(AL_TEncCtx* pCtx, AL_TEncChanParam* pChParam)
+static int32_t getMaxNumRef(AL_TEncChanParam* pChParam)
 {
-  if(AL_IS_AVC(pChParam->eProfile))
-    pCtx->iMaxNumRef = AL_IS_INTRA_PROFILE(pChParam->eProfile) ? 0 : AL_DPBConstraint_GetMaxDPBSize(pChParam);
-  else
-    pCtx->iMaxNumRef = AL_GetNumberOfRef(pChParam->uPpsParam);
+  if(AL_IS_AVC(pChParam->eProfile) && AL_IS_INTRA_PROFILE(pChParam->eProfile))
+    return 0;
+  return AL_DPBConstraint_GetMaxDPBSize(pChParam);
 }
 
 void AL_Common_Encoder_SetHlsParam(AL_TEncChanParam* pChParam)
@@ -677,10 +677,10 @@ void AL_Common_Encoder_SetWatchdogCB(AL_TEncCtx* pCtx, const AL_TEncSettings* pS
 /***************************************************************************/
 uint8_t AL_Common_Encoder_GetInitialQP(uint32_t iBitPerPixel, AL_EProfile eProfile)
 {
-  int iTableIdx = AL_IS_AVC(eProfile) ? 0 : 1;
+  int32_t iTableIdx = AL_IS_AVC(eProfile) ? 0 : 1;
   uint8_t InitQP = AL_BitPerPixelQP[iTableIdx][MAX_IDX_BIT_PER_PEL][1];
 
-  for(int i = 0; i < MAX_IDX_BIT_PER_PEL; i++)
+  for(int32_t i = 0; i < MAX_IDX_BIT_PER_PEL; i++)
   {
     if(iBitPerPixel <= (uint32_t)AL_BitPerPixelQP[iTableIdx][i][0])
     {
@@ -726,17 +726,17 @@ static void SetGoldenRefFrequency(AL_TEncChanParam* pChParam)
       return;
     }
 
-    if(pChParam->tRCParam.uGoldenRefFrequency < -1)
+    if(pChParam->tRCParam.iGoldenRefFrequency < -1)
       pChParam->tGopParam.uFreqGoldenRef = 4;
     else
-      pChParam->tGopParam.uFreqGoldenRef = pChParam->tRCParam.uGoldenRefFrequency;
+      pChParam->tGopParam.uFreqGoldenRef = pChParam->tRCParam.iGoldenRefFrequency;
   }
   else if(pChParam->tGopParam.eMode == AL_GOP_MODE_LOW_DELAY_P)
   {
-    if(pChParam->tRCParam.uGoldenRefFrequency < -1)
+    if(pChParam->tRCParam.iGoldenRefFrequency < -1)
       pChParam->tGopParam.uFreqGoldenRef = 5;
     else
-      pChParam->tGopParam.uFreqGoldenRef = pChParam->tRCParam.uGoldenRefFrequency;
+      pChParam->tGopParam.uFreqGoldenRef = pChParam->tRCParam.iGoldenRefFrequency;
   }
 }
 
@@ -774,19 +774,19 @@ static AL_TEncChanParam* initChannelParam(AL_TEncCtx* pCtx, AL_TEncSettings cons
 }
 
 /****************************************************************************/
-void AL_Common_Encoder_SetME(int iHrzRange_P, int iVrtRange_P, int iHrzRange_B, int iVrtRange_B, AL_TEncChanParam* pChParam)
+void AL_Common_Encoder_SetME(int32_t iHrzRange_P, int32_t iVrtRange_P, int32_t iHrzRange_B, int32_t iVrtRange_B, AL_TEncChanParam* pChParam)
 {
-  if(pChParam->pMeRange[AL_SLICE_P][0] < 0)
-    pChParam->pMeRange[AL_SLICE_P][0] = iHrzRange_P;
+  if(pChParam->pMeRange[AL_SLICE_P][AL_MV_DIRECTION_HORIZONTAL] < 0)
+    pChParam->pMeRange[AL_SLICE_P][AL_MV_DIRECTION_HORIZONTAL] = iHrzRange_P;
 
-  if(pChParam->pMeRange[AL_SLICE_P][1] < 0)
-    pChParam->pMeRange[AL_SLICE_P][1] = iVrtRange_P;
+  if(pChParam->pMeRange[AL_SLICE_P][AL_MV_DIRECTION_VERTICAL] < 0)
+    pChParam->pMeRange[AL_SLICE_P][AL_MV_DIRECTION_VERTICAL] = iVrtRange_P;
 
-  if(pChParam->pMeRange[AL_SLICE_B][0] < 0)
-    pChParam->pMeRange[AL_SLICE_B][0] = iHrzRange_B;
+  if(pChParam->pMeRange[AL_SLICE_B][AL_MV_DIRECTION_HORIZONTAL] < 0)
+    pChParam->pMeRange[AL_SLICE_B][AL_MV_DIRECTION_HORIZONTAL] = iHrzRange_B;
 
-  if(pChParam->pMeRange[AL_SLICE_B][1] < 0)
-    pChParam->pMeRange[AL_SLICE_B][1] = iVrtRange_B;
+  if(pChParam->pMeRange[AL_SLICE_B][AL_MV_DIRECTION_VERTICAL] < 0)
+    pChParam->pMeRange[AL_SLICE_B][AL_MV_DIRECTION_VERTICAL] = iVrtRange_B;
 }
 
 static void DeinitBuffers(AL_TLayerCtx* pCtx)
@@ -795,13 +795,13 @@ static void DeinitBuffers(AL_TLayerCtx* pCtx)
 }
 
 /****************************************************************************/
-void AL_Common_Encoder_ComputeRCParam(int iCbOffset, int iCrOffset, int iIntraOnlyOff, AL_TEncChanParam* pChParam)
+void AL_Common_Encoder_ComputeRCParam(int32_t iCbOffset, int32_t iCrOffset, int32_t iIntraOnlyOff, AL_TEncChanParam* pChParam)
 {
   // Calculate Initial QP if not provided ----------------------------------
   if(!AL_Common_Encoder_IsInitialQpProvided(pChParam))
   {
     uint32_t iBitPerPixel = ComputeBitPerPixel(pChParam);
-    int iInitQP = AL_Common_Encoder_GetInitialQP(iBitPerPixel, pChParam->eProfile);
+    int32_t iInitQP = AL_Common_Encoder_GetInitialQP(iBitPerPixel, pChParam->eProfile);
 
     if(pChParam->tGopParam.uGopLength <= 1)
       iInitQP += iIntraOnlyOff;
@@ -813,23 +813,23 @@ void AL_Common_Encoder_ComputeRCParam(int iCbOffset, int iCrOffset, int iIntraOn
   if(pChParam->tRCParam.eRCMode != AL_RC_CONST_QP // && pChParam->tRCParam.iMinQP < 10
      )
   {
-    for(int i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMinQP); i++)
+    for(int32_t i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMinQP); i++)
     {
       if(pChParam->tRCParam.iMinQP[i] < 10)
         pChParam->tRCParam.iMinQP[i] = 10;
     }
   }
 
-  for(int i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMaxQP); i++)
+  for(int32_t i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMaxQP); i++)
   {
     if(pChParam->tRCParam.iMaxQP[i] < pChParam->tRCParam.iMinQP[i])
       pChParam->tRCParam.iMaxQP[i] = pChParam->tRCParam.iMinQP[i];
   }
 
-  int iMinQP = 0;
-  int iMaxQP = AL_IS_HEVC(pChParam->eProfile) ? 63 : 51;
+  int32_t iMinQP = 0;
+  int32_t iMaxQP = AL_IS_HEVC(pChParam->eProfile) ? 63 : 51;
 
-  for(int i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMaxQP); i++)
+  for(int32_t i = 0; i < ARRAY_SIZE(pChParam->tRCParam.iMaxQP); i++)
   {
     pChParam->tRCParam.iMinQP[i] = Max(pChParam->tRCParam.iMinQP[i], (iMinQP - Min(iCbOffset, iCrOffset)));
     pChParam->tRCParam.iMaxQP[i] = Min(pChParam->tRCParam.iMaxQP[i], (iMaxQP - Max(iCbOffset, iCrOffset)));
@@ -848,7 +848,7 @@ void AL_Common_Encoder_ComputeRCParam(int iCbOffset, int iCrOffset, int iIntraOn
 }
 
 /****************************************************************************/
-static bool PreprocessEncoderParam(AL_TEncCtx* pCtx, TBufferEP* pEP1, TBufferEP* pEP4, int iLayerID)
+static bool PreprocessEncoderParam(AL_TEncCtx* pCtx, TBufferEP* pEP1, TBufferEP* pEP4, int32_t iLayerID)
 {
   (void)pEP4;
   AL_TEncSettings* pSettings = pCtx->pSettings;
@@ -878,9 +878,9 @@ static bool PreprocessEncoderParam(AL_TEncCtx* pCtx, TBufferEP* pEP1, TBufferEP*
   return true;
 }
 
-static void releaseStreams(AL_TEncCtx* pCtx, int iLayerID)
+static void releaseStreams(AL_TEncCtx* pCtx, int32_t iLayerID)
 {
-  for(int streamId = pCtx->tLayerCtx[iLayerID].iCurStreamRecv; streamId != pCtx->tLayerCtx[iLayerID].iCurStreamSent; streamId = (streamId + 1) % AL_MAX_STREAM_BUFFER)
+  for(int32_t streamId = pCtx->tLayerCtx[iLayerID].iCurStreamRecv; streamId != pCtx->tLayerCtx[iLayerID].iCurStreamSent; streamId = (streamId + 1) % AL_MAX_STREAM_BUFFER)
   {
     AL_TBuffer* pStream = pCtx->tLayerCtx[iLayerID].StreamSent[streamId];
     pCtx->tLayerCtx[iLayerID].tEndEncodingCallback.func(pCtx->tLayerCtx[iLayerID].tEndEncodingCallback.userParam, pStream, NULL, iLayerID);
@@ -888,9 +888,9 @@ static void releaseStreams(AL_TEncCtx* pCtx, int iLayerID)
   }
 }
 
-static void releaseSources(AL_TEncCtx* pCtx, int iLayerID)
+static void releaseSources(AL_TEncCtx* pCtx, int32_t iLayerID)
 {
-  for(int sourceId = 0; sourceId < AL_MAX_SOURCE_BUFFER; sourceId++)
+  for(int32_t sourceId = 0; sourceId < AL_MAX_SOURCE_BUFFER; sourceId++)
   {
     AL_TFrameCtx* pFrameCtx = &pCtx->SourceSent[sourceId];
     AL_TBuffer* pSource = pFrameCtx->pSrc;
@@ -907,7 +907,7 @@ static void FillSettingsPointers(AL_TEncCtx* pCtx)
 {
   pCtx->pSettings = (AL_TEncSettings*)pCtx->tMDSettings.pVirtualAddr;
 
-  for(int i = 0; i < MAX_NUM_LAYER; i++)
+  for(int32_t i = 0; i < MAX_NUM_LAYER; i++)
   {
     uint32_t uOffset = ((AL_VADDR)&pCtx->pSettings->tChParam[i]) - ((AL_VADDR)pCtx->pSettings);
     pCtx->tLayerCtx[i].tMDChParam.pAllocator = pCtx->tMDSettings.pAllocator;
@@ -922,20 +922,33 @@ static void ResetSettings(AL_TEncCtx* pCtx)
   Rtos_Memset(pCtx->tMDSettings.pVirtualAddr, 0, pCtx->tMDSettings.uSize);
 }
 
-static void SetupHeaders(AL_TEncCtx* pCtx)
+static void SetupHeaders(AL_TEncCtx* pCtx, AL_TEncSettings const* pSettings)
 {
-  int i;
+  (void)pSettings;
+  int32_t i;
+
+  int32_t iMaxSpsId = MAX_SPS_IDS;
+
+  if(AL_GET_CODEC(pSettings->tChParam[0].eProfile) == AL_CODEC_HEVC)
+  {
+    iMaxSpsId = AL_HEVC_MAX_SPS;
+  }
+
+  if(AL_GET_CODEC(pSettings->tChParam[0].eProfile) == AL_CODEC_AVC)
+  {
+    iMaxSpsId = AL_AVC_MAX_SPS;
+  }
 
   for(i = 0; i < MAX_NUM_LAYER; i++)
   {
-    pCtx->tHeadersCtx[i].iPrevSps = (MAX_SPS_IDS - 1 + i) % MAX_SPS_IDS;
+    pCtx->tHeadersCtx[i].iPrevSps = (iMaxSpsId - 1 + i) % iMaxSpsId;
     pCtx->tHeadersCtx[i].iPrevPps = (MAX_PPS_IDS - 1 + i) % MAX_PPS_IDS;
     pCtx->tHeadersCtx[i].ppsCtx[(MAX_PPS_IDS - 1 + i) % MAX_PPS_IDS].uSpsId = ~0;
   }
 }
 
 /***************************************************************************/
-AL_TEncCtx* AL_Common_Encoder_Create(AL_TAllocator* pAlloc)
+AL_TEncCtx* AL_Common_Encoder_Create(AL_TAllocator* pAlloc, AL_TEncSettings const* pSettings)
 {
   AL_TEncCtx* pCtx = Rtos_Malloc(sizeof(AL_TEncCtx));
 
@@ -949,7 +962,7 @@ AL_TEncCtx* AL_Common_Encoder_Create(AL_TAllocator* pAlloc)
 
   FillSettingsPointers(pCtx);
   ResetSettings(pCtx);
-  SetupHeaders(pCtx);
+  SetupHeaders(pCtx, pSettings);
 
   return pCtx;
 
@@ -964,7 +977,7 @@ static void destroyChannels(AL_TEncCtx* pCtx)
   if(!pCtx->pSettings || pCtx->pSettings->NumLayer == 0)
     return;
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_IEncScheduler_DestroyChannel(pCtx->pScheduler, pCtx->tLayerCtx[i].hChannel);
     releaseStreams(pCtx, i);
@@ -974,7 +987,7 @@ static void destroyChannels(AL_TEncCtx* pCtx)
   Rtos_DeleteMutex(pCtx->Mutex);
   Rtos_DeleteSemaphore(pCtx->PendingEncodings);
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
     DeinitBuffers(&pCtx->tLayerCtx[i]);
 
   DeinitIDPool(&pCtx->tFrameInfoPool.tIDPool);
@@ -1009,7 +1022,7 @@ bool AL_Common_Encoder_GetInfo(AL_TEncCtx* pCtx, AL_TEncoderInfo* pEncInfo)
 bool AL_Common_Encoder_SetCostMode(AL_TEncCtx* pCtx, bool costMode)
 {
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
     pReqInfo->eReqOptions |= AL_OPT_UPDATE_COST_MODE;
@@ -1026,7 +1039,7 @@ bool AL_Common_Encoder_SetCostMode(AL_TEncCtx* pCtx, bool costMode)
 }
 
 /****************************************************************************/
-static void setRcGopParams(AL_TEncCtx* pCtx, int iLayerID)
+static void setRcGopParams(AL_TEncCtx* pCtx, int32_t iLayerID)
 {
   AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[iLayerID]);
   pReqInfo->eReqOptions |= AL_OPT_UPDATE_RC_GOP_PARAMS;
@@ -1038,7 +1051,7 @@ static void setRcGopParams(AL_TEncCtx* pCtx, int iLayerID)
 /****************************************************************************/
 bool AL_Common_Encoder_SetMaxPictureSize(AL_TEncCtx* pCtx, uint32_t uMaxPictureSize, AL_ESliceType sliceType)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     // MaxPictureSize can't be enable or disable dynamically. It needs to be enable in cfg file, to change the value
     if(pCtx->pSettings->tChParam[i].tRCParam.pMaxPictureSize[sliceType] == 0 || uMaxPictureSize == 0)
@@ -1060,14 +1073,14 @@ bool AL_Common_Encoder_SetAutoQPThresholdAndDelta(AL_TEncoder* pEnc, bool bUserA
   if(bUserAutoQP)
   {
     // thresholdQP values have to increase
-    for(int i = 1; i < AL_QP_CTRL_MAX_NUM_THRESHOLDS; i++)
+    for(int32_t i = 1; i < AL_QP_CTRL_MAX_NUM_THRESHOLDS; i++)
     {
       if(userAutoQPValues->thresholdQP[i - 1] > userAutoQPValues->thresholdQP[i] && userAutoQPValues->thresholdQP[i - 1] != INT32_MAX)
         AL_RETURN_ERROR(AL_ERR_INVALID_CMD_VALUE);
     }
 
     // deltaQP values needs to be in the correct bounds
-    for(int i = 0; i < AL_QP_CTRL_MAX_NUM_DELTA_QPS; i++)
+    for(int32_t i = 0; i < AL_QP_CTRL_MAX_NUM_DELTA_QPS; i++)
     {
 
       if(AL_IS_AVC(pEnc->pCtx->pSettings->tChParam[0].eProfile) && (userAutoQPValues->deltaQP[i] > 51 || userAutoQPValues->deltaQP[i] < -51))
@@ -1078,7 +1091,7 @@ bool AL_Common_Encoder_SetAutoQPThresholdAndDelta(AL_TEncoder* pEnc, bool bUserA
     }
   }
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; i++)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; i++)
   {
     AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
     pReqInfo->eReqOptions |= AL_OPT_UPDATE_AUTO_QP_VALUES;
@@ -1100,9 +1113,32 @@ static bool IsGopRestartForbidden(AL_TEncChanParam* pChParam)
 }
 
 /****************************************************************************/
+bool AL_Common_Encoder_SetSAO(AL_TEncCtx* pCtx, bool bSAOEnabled)
+{
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  {
+    bool bCmdValid = (pCtx->pSettings->tChParam[i].eEncTools & AL_OPT_SAO_PRESENT) != 0;
+
+    if(!bCmdValid)
+      AL_RETURN_ERROR(AL_ERR_CMD_NOT_ALLOWED);
+
+    if(bSAOEnabled)
+      pCtx->pSettings->tChParam[i].eEncTools |= AL_OPT_SAO;
+    else
+      pCtx->pSettings->tChParam[i].eEncTools &= ~AL_OPT_SAO;
+
+    AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
+    pReqInfo->eReqOptions |= AL_OPT_SET_SAO_ENABLE;
+    pReqInfo->smartParams.bSAO = bSAOEnabled;
+  }
+
+  return true;
+}
+
+/****************************************************************************/
 bool AL_Common_Encoder_RestartGop(AL_TEncCtx* pCtx)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     if(IsGopRestartForbidden(&pCtx->pSettings->tChParam[i]))
       AL_RETURN_ERROR(AL_ERR_CMD_NOT_ALLOWED);
@@ -1123,7 +1159,7 @@ static bool IsGopRestartRecoveryPointForbidden(AL_TEncChanParam* pChParam)
 /****************************************************************************/
 bool AL_Common_Encoder_RestartGopRecoveryPoint(AL_TEncCtx* pCtx)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     if(IsGopRestartRecoveryPointForbidden(&pCtx->pSettings->tChParam[i]))
     {
@@ -1138,9 +1174,9 @@ bool AL_Common_Encoder_RestartGopRecoveryPoint(AL_TEncCtx* pCtx)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetGopLength(AL_TEncCtx* pCtx, int iGopLength)
+bool AL_Common_Encoder_SetGopLength(AL_TEncCtx* pCtx, int32_t iGopLength)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     bool bCmdValid = (pCtx->pSettings->tChParam[i].tGopParam.eMode & AL_GOP_FLAG_DEFAULT) != 0;
 
@@ -1155,9 +1191,9 @@ bool AL_Common_Encoder_SetGopLength(AL_TEncCtx* pCtx, int iGopLength)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetGopNumB(AL_TEncCtx* pCtx, int iNumB)
+bool AL_Common_Encoder_SetGopNumB(AL_TEncCtx* pCtx, int32_t iNumB)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     if((pCtx->pSettings->tChParam[i].tGopParam.eMode & AL_GOP_FLAG_DEFAULT) == 0)
       AL_RETURN_ERROR(AL_ERR_CMD_NOT_ALLOWED);
@@ -1173,9 +1209,9 @@ bool AL_Common_Encoder_SetGopNumB(AL_TEncCtx* pCtx, int iNumB)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetFreqIDR(AL_TEncCtx* pCtx, int iFreqIDR)
+bool AL_Common_Encoder_SetFreqIDR(AL_TEncCtx* pCtx, int32_t iFreqIDR)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     bool bCmdValid = (pCtx->pSettings->tChParam[i].tGopParam.eMode & AL_GOP_FLAG_DEFAULT) != 0;
 
@@ -1193,7 +1229,7 @@ bool AL_Common_Encoder_SetFreqIDR(AL_TEncCtx* pCtx, int iFreqIDR)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetBitRate(AL_TEncCtx* pCtx, int iBitRate, int iLayerID)
+bool AL_Common_Encoder_SetBitRate(AL_TEncCtx* pCtx, int32_t iBitRate, int32_t iLayerID)
 {
   if(iLayerID >= MAX_NUM_LAYER)
     return false;
@@ -1209,7 +1245,7 @@ bool AL_Common_Encoder_SetBitRate(AL_TEncCtx* pCtx, int iBitRate, int iLayerID)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetMaxBitRate(AL_TEncCtx* pCtx, int iTargetBitRate, int iMaxBitRate, int iLayerID)
+bool AL_Common_Encoder_SetMaxBitRate(AL_TEncCtx* pCtx, int32_t iTargetBitRate, int32_t iMaxBitRate, int32_t iLayerID)
 {
   if(iLayerID >= MAX_NUM_LAYER)
     return false;
@@ -1241,7 +1277,7 @@ bool AL_Common_Encoder_SetFrameRate(AL_TEncCtx* pCtx, uint16_t uFrameRate, uint1
 
   Rtos_GetMutex(pCtx->Mutex);
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     pCtx->pSettings->tChParam[i].tRCParam.uFrameRate = uFrameRate;
     pCtx->pSettings->tChParam[i].tRCParam.uClkRatio = uClkRatio;
@@ -1249,7 +1285,7 @@ bool AL_Common_Encoder_SetFrameRate(AL_TEncCtx* pCtx, uint16_t uFrameRate, uint1
 
   Rtos_ReleaseMutex(pCtx->Mutex);
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
     setRcGopParams(pCtx, i);
 
   return true;
@@ -1258,7 +1294,7 @@ bool AL_Common_Encoder_SetFrameRate(AL_TEncCtx* pCtx, uint16_t uFrameRate, uint1
 /****************************************************************************/
 bool AL_Common_Encoder_SetQP(AL_TEncCtx* pCtx, int16_t iQP)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
     pReqInfo->eReqOptions |= AL_OPT_SET_QP;
@@ -1271,7 +1307,7 @@ bool AL_Common_Encoder_SetQP(AL_TEncCtx* pCtx, int16_t iQP)
 /****************************************************************************/
 bool AL_Common_Encoder_SetQPOffset(AL_TEncCtx* pCtx, int16_t iQPOffset)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
     pReqInfo->eReqOptions |= AL_OPT_SET_QP_OFFSET;
@@ -1284,7 +1320,7 @@ bool AL_Common_Encoder_SetQPOffset(AL_TEncCtx* pCtx, int16_t iQPOffset)
 /****************************************************************************/
 bool AL_Common_Encoder_SetQPBounds(AL_TEncCtx* pCtx, int16_t iMinQP, int16_t iMaxQP, AL_ESliceType sliceType)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     pCtx->pSettings->tChParam[i].tRCParam.iMinQP[sliceType] = iMinQP;
     pCtx->pSettings->tChParam[i].tRCParam.iMaxQP[sliceType] = iMaxQP;
@@ -1295,11 +1331,11 @@ bool AL_Common_Encoder_SetQPBounds(AL_TEncCtx* pCtx, int16_t iMinQP, int16_t iMa
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetQPIPDelta(AL_TEncCtx* pCtx, int16_t uIPDelta)
+bool AL_Common_Encoder_SetQPIPDelta(AL_TEncCtx* pCtx, int16_t iIPDelta)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
-    pCtx->pSettings->tChParam[i].tRCParam.uIPDelta = uIPDelta;
+    pCtx->pSettings->tChParam[i].tRCParam.iIPDelta = iIPDelta;
     setRcGopParams(pCtx, i);
   }
 
@@ -1307,11 +1343,11 @@ bool AL_Common_Encoder_SetQPIPDelta(AL_TEncCtx* pCtx, int16_t uIPDelta)
 }
 
 /****************************************************************************/
-bool AL_Common_Encoder_SetQPPBDelta(AL_TEncCtx* pCtx, int16_t uPBDelta)
+bool AL_Common_Encoder_SetQPPBDelta(AL_TEncCtx* pCtx, int16_t iPBDelta)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
-    pCtx->pSettings->tChParam[i].tRCParam.uPBDelta = uPBDelta;
+    pCtx->pSettings->tChParam[i].tRCParam.iPBDelta = iPBDelta;
     setRcGopParams(pCtx, i);
   }
 
@@ -1321,7 +1357,7 @@ bool AL_Common_Encoder_SetQPPBDelta(AL_TEncCtx* pCtx, int16_t uPBDelta)
 /****************************************************************************/
 bool AL_Common_Encoder_SetAutoQP(AL_TEncCtx* pCtx, bool useAutoQP)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[i]);
     pReqInfo->eReqOptions |= AL_OPT_SET_AUTO_QP;
@@ -1370,7 +1406,7 @@ bool AL_Common_Encoder_SetInputResolution(AL_TEncCtx* pCtx, AL_TDimension tDim)
 {
   Rtos_GetMutex(pCtx->Mutex);
 
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncChanParam* pChanParam = &pCtx->pSettings->tChParam[i];
     AL_TLayerCtx* pLayerCtx = &pCtx->tLayerCtx[i];
@@ -1395,7 +1431,7 @@ bool AL_Common_Encoder_SetInputResolution(AL_TEncCtx* pCtx, AL_TDimension tDim)
 
 static bool AL_Common_Encoder_SetLoopFilterOffset(AL_TEncCtx* pCtx, bool bBeta, int8_t iOffset)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncChanParam* pChanParam = &pCtx->pSettings->tChParam[i];
 
@@ -1434,7 +1470,7 @@ bool AL_Common_Encoder_SetLoopFilterTcOffset(AL_TEncCtx* pCtx, int8_t iTcOffset)
 
 bool AL_Common_Encoder_SetQPChromaOffsets(AL_TEncCtx* pCtx, int8_t iQp1Offset, int8_t iQp2Offset)
 {
-  for(int i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
   {
     AL_TEncChanParam* pChanParam = &pCtx->pSettings->tChParam[i];
 
@@ -1457,11 +1493,11 @@ bool AL_Common_Encoder_SetQPChromaOffsets(AL_TEncCtx* pCtx, int8_t iQp1Offset, i
 
 bool AL_Common_Encoder_SetHDRSEIs(AL_TEncCtx* pCtx, AL_THDRSEIs* pHDRSEIs)
 {
-  if((pHDRSEIs->bHasMDCV && !(pCtx->pSettings->uEnableSEI & AL_SEI_MDCV)) ||
-     (pHDRSEIs->bHasCLL && !(pCtx->pSettings->uEnableSEI & AL_SEI_CLL)) ||
-     (pHDRSEIs->bHasATC && !(pCtx->pSettings->uEnableSEI & AL_SEI_ATC)) ||
-     (pHDRSEIs->bHasST2094_10 && !(pCtx->pSettings->uEnableSEI & AL_SEI_ST2094_10)) ||
-     (pHDRSEIs->bHasST2094_40 && !(pCtx->pSettings->uEnableSEI & AL_SEI_ST2094_40)))
+  if((pHDRSEIs->bHasMDCV && !(pCtx->pSettings->eEnableSEI & AL_SEI_MDCV)) ||
+     (pHDRSEIs->bHasCLL && !(pCtx->pSettings->eEnableSEI & AL_SEI_CLL)) ||
+     (pHDRSEIs->bHasATC && !(pCtx->pSettings->eEnableSEI & AL_SEI_ATC)) ||
+     (pHDRSEIs->bHasST2094_10 && !(pCtx->pSettings->eEnableSEI & AL_SEI_ST2094_10)) ||
+     (pHDRSEIs->bHasST2094_40 && !(pCtx->pSettings->eEnableSEI & AL_SEI_ST2094_40)))
     AL_RETURN_ERROR(AL_ERR_CMD_NOT_ALLOWED);
 
   Rtos_GetMutex(pCtx->Mutex);
@@ -1475,7 +1511,7 @@ bool AL_Common_Encoder_SetHDRSEIs(AL_TEncCtx* pCtx, AL_THDRSEIs* pHDRSEIs)
 }
 
 /****************************************************************************/
-AL_HLSInfo* AL_GetHLSInfo(AL_TEncCtx* pCtx, int iPicID)
+AL_HLSInfo* AL_GetHLSInfo(AL_TEncCtx* pCtx, int32_t iPicID)
 {
   return &pCtx->tFrameInfoPool.FrameInfos[iPicID].tHLSUpdateInfo;
 }
@@ -1485,7 +1521,7 @@ static bool isSeiEnable(AL_ESeiFlag eFlags)
   return eFlags != AL_SEI_NONE;
 }
 
-AL_TNalsData AL_ExtractNalsData(AL_TEncCtx* pCtx, int iLayerID, int iPicID)
+AL_TNalsData AL_ExtractNalsData(AL_TEncCtx* pCtx, int32_t iLayerID, int32_t iPicID)
 {
   (void)iPicID;
   AL_TEncSettings const* pSettings = pCtx->pSettings;
@@ -1497,7 +1533,7 @@ AL_TNalsData AL_ExtractNalsData(AL_TEncCtx* pCtx, int iLayerID, int iPicID)
 
   data.eStartCodeBytesAligned = pSettings->tChParam[iLayerID].eStartCodeBytesAligned;
   data.fillerCtrlMode = pSettings->eEnableFillerData;
-  data.seiFlags = (AL_ESeiFlag)pSettings->uEnableSEI;
+  data.seiFlags = pSettings->eEnableSEI;
 
   if(pSettings->tChParam[0].bSubframeLatency)
     data.fillerCtrlMode = AL_FILLER_ENC;
@@ -1537,14 +1573,14 @@ static void EndEncoding(void* pUserParam, AL_TEncPicStatus* pPicStatus, AL_64U s
 {
   AL_TCbUserParam* pCbUserParam = (AL_TCbUserParam*)pUserParam;
   AL_TEncCtx* pCtx = pCbUserParam->pCtx;
-  int iLayerID = pCbUserParam->iLayerID;
+  int32_t iLayerID = pCbUserParam->iLayerID;
 
   if(!pPicStatus)
   {
     pCtx->tLayerCtx[iLayerID].tEndEncodingCallback.func(pCtx->tLayerCtx[iLayerID].tEndEncodingCallback.userParam, NULL, NULL, iLayerID);
     return;
   }
-  int streamId = (int)streamUserPtr;
+  int32_t streamId = (int)streamUserPtr;
   bool bFlushing = false;
 
   /* we require the stream to come back in the same order we sent them */
@@ -1559,10 +1595,10 @@ static void EndEncoding(void* pUserParam, AL_TEncPicStatus* pPicStatus, AL_64U s
   AL_TBuffer* pStream = pCtx->tLayerCtx[iLayerID].StreamSent[streamId];
   AL_TStreamPart const* pStreamParts = (AL_TStreamPart*)(AL_Buffer_GetData(pStream) + pPicStatus->uStreamPartOffset);
 
-  for(int iPart = 0; iPart < pPicStatus->iNumParts; ++iPart)
+  for(int32_t iPart = 0; iPart < pPicStatus->iNumParts; ++iPart)
     Rtos_InvalidateCacheMemory(AL_Buffer_GetData(pStream) + pStreamParts[iPart].uOffset, UnsignedMin(pStreamParts[iPart].uSize, (AL_Buffer_GetSize(pStream) - pStreamParts[iPart].uOffset)));
 
-  int iPoolID = pPicStatus->UserParam;
+  int32_t iPoolID = pPicStatus->UserParam;
   AL_TFrameInfo* pFI = &pCtx->tFrameInfoPool.FrameInfos[iPoolID];
 
   AL_TStreamMetaData* pStreamMeta = (AL_TStreamMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_STREAM);
@@ -1703,7 +1739,7 @@ AL_ERR AL_Common_Encoder_CreateChannel(AL_TEncCtx* pCtx, AL_IEncScheduler* pSche
 
   pCtx->PendingEncodings = Rtos_CreateSemaphore(ENC_MAX_CMD - 1);
 
-  setMaxNumRef(pCtx, pChParam);
+  pCtx->iMaxNumRef = getMaxNumRef(pChParam);
   pCtx->encoder.generateNals(pCtx, 0, true);
 
   pCtx->iInitialNumB = pChParam->tGopParam.uNumB;
@@ -1716,7 +1752,7 @@ AL_ERR AL_Common_Encoder_CreateChannel(AL_TEncCtx* pCtx, AL_IEncScheduler* pSche
   return errorCode;
 }
 
-int AL_Common_Encoder_AddSei(AL_TEncCtx* pCtx, AL_TBuffer* pStream, bool isPrefix, int iPayloadType, uint8_t* pPayload, int iPayloadSize, int iTempId)
+int32_t AL_Common_Encoder_AddSei(AL_TEncCtx* pCtx, AL_TBuffer* pStream, bool isPrefix, int32_t iPayloadType, uint8_t* pPayload, int32_t iPayloadSize, int32_t iTempId)
 {
   AL_TEncChanParam* pChannel = &pCtx->pSettings->tChParam[0];
 

@@ -8,14 +8,12 @@ LIB_ENCODE_SRC+=\
 	lib_encode/lib_encoder.c\
 	lib_encode/SourceBufferChecker.c\
 	lib_encode/LoadLda.c\
+	lib_encode/HwScalingList.c\
+	lib_encode/EncHwScalingList.c\
 
 ifneq ($(ENABLE_RISCV),0)
   LIB_ENCODE_SRC+=\
     lib_encode/msg_interface_generated.c
-
-# seems that old gcc doesn't apply `#pragma GCC diagnostic ignored "-Wunused-function"`
-# so also disable in CFLAGS
-  $(BIN)/lib_encode/msg_interface_generated.c.o: CFLAGS+=-Wno-unused-function
 endif
 
 ifneq ($(ENABLE_ENC_AVC),0)
@@ -38,4 +36,5 @@ endif
 ISCHEDULER_SRC:=\
   lib_encode/I_EncScheduler.c\
   lib_encode/EncSchedulerCommon.c\
+
 

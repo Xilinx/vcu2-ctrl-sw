@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "IpDevice.h"
@@ -12,27 +12,20 @@
 
 #include "IpDevice.h"
 #include "IpDeviceCommon.h"
+#include "lib_app/AllocatorHelper.h"
 #include "lib_app/console.h"
 #include "lib_app/utils.h"
 
 extern "C"
 {
 #include "lib_common/Allocator.h"
+#include "lib_rtos/utils.h"
 #include "lib_fpga/DmaAlloc.h"
 #include "lib_log/LoggerInterface.h"
 #include "lib_log/TimerSoftware.h"
 }
 
 using namespace std;
-
-AL_TAllocator* createDmaAllocator(const char* deviceName)
-{
-  auto h = AL_DmaAlloc_Create(deviceName);
-
-  if(h == nullptr)
-    throw runtime_error("Can't find dma allocator (trying to use " + string(deviceName) + ")");
-  return h;
-}
 
 extern "C"
 {
@@ -47,11 +40,13 @@ void CIpDevice::ConfigureRiscv(void)
   if(!m_ctx)
     throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevice + ")");
 
-  m_pAllocator = AL_Riscv_Decode_DmaAlloc_Create(m_ctx);
+  AL_TAllocator* pRiscvAllocator = AL_Riscv_Decode_DmaAlloc_Create(m_ctx);
   m_pTimer = nullptr;
 
-  if(!m_pAllocator)
+  if(!pRiscvAllocator)
     throw runtime_error("Can't find dma allocator");
+
+  m_pAllocator.reset(pRiscvAllocator, &AL_Allocator_Destroy);
 }
 
 CIpDevice::~CIpDevice(void)
@@ -65,8 +60,6 @@ CIpDevice::~CIpDevice(void)
   if(m_ctx)
     AL_Riscv_Decode_DestroyCtx(m_ctx);
 
-  if(m_pAllocator)
-    AL_Allocator_Destroy(m_pAllocator);
 }
 
 CIpDevice::CIpDevice(CIpDeviceParam const& param, AL_EDeviceType eDeviceType, std::set<std::string> tDevices) :

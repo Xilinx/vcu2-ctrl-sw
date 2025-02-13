@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_app/CompFrameWriter.h"
@@ -71,9 +71,9 @@ void CompFrameWriter::DimInTileMapCalculus(void)
 {
   static const uint32_t MIN_HEIGHT_ROUNDING = 8;
 
-  int iMapWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
-  int iMapHeight = GetTileHeight(m_tPicFormat.eStorageMode);
-  int iMapSize = 1;
+  int32_t iMapWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
+  int32_t iMapHeight = GetTileHeight(m_tPicFormat.eStorageMode);
+  int32_t iMapSize = 1;
 
   m_uPitchMapFile = AL_RoundUpAndDivide(m_tPicDim.iWidth, 4096, iMapWidth * 2) * iMapSize;
   m_uHeightInMapTileY = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
@@ -221,6 +221,10 @@ static bool IsInterlacedFrame(AL_EPicStruct ePicStruct)
   case AL_PS_BOT_TOP:
   case AL_PS_TOP_BOT_TOP:
   case AL_PS_BOT_TOP_BOT:
+  case AL_PS_TOP_FLD_WITH_PREV_BOT:
+  case AL_PS_BOT_FLD_WITH_PREV_TOP:
+  case AL_PS_TOP_FLD_WITH_NEXT_BOT:
+  case AL_PS_BOT_FLD_WITH_NEXT_TOP:
     return true;
   default:
     break;
@@ -234,13 +238,13 @@ void CompFrameWriter::WriteMap(const uint8_t* pMap, uint32_t uPitchInMap, uint16
 {
   CheckNotNull(pMap);
 
-  int iSplit = IsInterlacedFrame(ePicStruct) ? 2 : 1;
+  int32_t iSplit = IsInterlacedFrame(ePicStruct) ? 2 : 1;
 
   uHeightInMap = (uHeightInMap + iSplit - 1) / iSplit;
 
-  for(int i = 0; i < iSplit; ++i)
+  for(int32_t i = 0; i < iSplit; ++i)
   {
-    for(int r = 0; r < uHeightInMap; ++r)
+    for(int32_t r = 0; r < uHeightInMap; ++r)
     {
       WriteBuffer(m_mapFile, pMap, m_uPitchMapFile);
       pMap += uPitchInMap;

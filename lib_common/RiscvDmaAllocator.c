@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "RiscvDmaAllocator.h"
@@ -30,10 +30,10 @@ typedef struct
 typedef struct
 {
   AL_TLinuxDmaAllocator dmaAllocator;
-  int fd;
+  int32_t fd;
 }AL_TRiscvAllocator;
 
-static int RiscvAllocToFd(AL_TAllocator* pAllocator)
+static int32_t RiscvAllocToFd(AL_TAllocator* pAllocator)
 {
   AL_TRiscvAllocator* pRiscvAllocator;
 
@@ -58,7 +58,7 @@ static AL_PADDR RiscvDmaGetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBu
   return dmaBuf->pAddr;
 }
 
-void* AL_RiscvCmaMap(int fd, uint64_t uSize, uint64_t uOffset)
+void* AL_RiscvCmaMap(int32_t fd, uint64_t uSize, uint64_t uOffset)
 {
   void* vAddr = NULL;
 
@@ -79,7 +79,7 @@ void AL_RiscvCmaUnmap(void* pAddr, uint64_t uSize)
     munmap(pAddr, uSize);
 }
 
-void AL_RiscvCmaFree(int fd, uint64_t phyAddr)
+void AL_RiscvCmaFree(int32_t fd, uint64_t phyAddr)
 {
   struct codec_dma_info info;
 
@@ -87,7 +87,7 @@ void AL_RiscvCmaFree(int fd, uint64_t phyAddr)
   ioctl(fd, CODEC_DMA_FREE_MCU, &info);
 }
 
-static AL_TAllocator* create(int fd, void const* vtable)
+static AL_TAllocator* create(int32_t fd, void const* vtable)
 {
   AL_TRiscvAllocator* pAllocator;
 
@@ -176,7 +176,7 @@ static AL_HANDLE RiscvDmaAllocNamed_Dmabuf(AL_TAllocator* pAllocator, size_t zSi
   return RiscvDmaAlloc_Dmabuf(pAllocator, zSize);
 }
 
-static int RiscvDmaGetFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, AL_HANDLE hBuf)
+static int32_t RiscvDmaGetFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, AL_HANDLE hBuf)
 {
   (void)pAllocator;
   RiscvDmaBuf* dmaBuf = hBuf;
@@ -184,7 +184,7 @@ static int RiscvDmaGetFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, AL_HANDLE hBu
   return dmaBuf->fd;
 }
 
-static size_t RiscvDmaGetDmabufSize(int fd)
+static size_t RiscvDmaGetDmabufSize(int32_t fd)
 {
   off_t off = lseek(fd, 0, SEEK_END);
 
@@ -203,7 +203,7 @@ static size_t RiscvDmaGetDmabufSize(int fd)
   return zSize;
 }
 
-static AL_HANDLE RiscvDmaImportFromFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, int fd)
+static AL_HANDLE RiscvDmaImportFromFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, int32_t fd)
 {
   struct codec_dma_info info;
   RiscvDmaBuf* dmaBuf = (RiscvDmaBuf*)calloc(1, sizeof(*dmaBuf));
@@ -246,7 +246,7 @@ static AL_TDmaAllocLinuxVTable const s_RiscvDmaAllocatorVtable =
   .pfnImportFromFd = RiscvDmaImportFromFd_Dmabuf,
 };
 
-AL_TAllocator* AL_RiscvGetDmaAllocator(int fd)
+AL_TAllocator* AL_RiscvGetDmaAllocator(int32_t fd)
 {
   return create(fd, &s_RiscvDmaAllocatorVtable);
 }

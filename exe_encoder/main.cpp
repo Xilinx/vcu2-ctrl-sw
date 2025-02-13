@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/PicFormat.h"
@@ -59,11 +59,11 @@ extern "C" {
 #include "lib_common_enc/IpEncFourCC.h"
 }
 
-#include "lib_conv_yuv/lib_conv_yuv.h"
-#include "lib_conv_yuv/AL_RasterConvert.h"
+#include "lib_app/AL_RasterConvert.h"
 
 #include "sink_encoder.h"
 #include "sink_yuv_md5.h"
+#include "sink_ratectrl_meta.h"
 #include "sink_lookahead.h"
 #include "QPGenerator.h"
 #include "lib_app/SinkStreamMd5.h"
@@ -73,10 +73,10 @@ extern "C" {
 
 #include "RCPlugin.h"
 
-static int g_numFrameToRepeat;
-static int g_StrideHeight = -1;
-static int g_Stride = -1;
-static int constexpr g_defaultMinBuffers = 2;
+static int32_t g_numFrameToRepeat;
+static int32_t g_StrideHeight = -1;
+static int32_t g_Stride = -1;
+static int32_t constexpr g_defaultMinBuffers = 2;
 static bool g_MultiChunk = false;
 
 using namespace std;
@@ -158,7 +158,7 @@ void SetDefaults(ConfigFile& cfg)
   cfg.RunInfo.eDeviceType = AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED;
   cfg.RunInfo.eSchedulerType = AL_ESchedulerType::AL_SCHEDULER_TYPE_CPU;
   cfg.RunInfo.bLoop = false;
-  cfg.RunInfo.iMaxPict = INT_MAX; // ALL
+  cfg.RunInfo.iMaxPict = INT32_MAX; // ALL
   cfg.RunInfo.iFirstPict = 0;
   cfg.RunInfo.iScnChgLookAhead = 3;
   cfg.RunInfo.ipCtrlMode = AL_EIpCtrlMode::AL_IPCTRL_MODE_STANDARD;
@@ -267,8 +267,8 @@ void introspect(ConfigFile& cfg)
 
 static void SetCodingResolution(ConfigFile& cfg)
 {
-  int iMaxSrcWidth = cfg.MainInput.FileInfo.PictWidth;
-  int iMaxSrcHeight = cfg.MainInput.FileInfo.PictHeight;
+  int32_t iMaxSrcWidth = cfg.MainInput.FileInfo.PictWidth;
+  int32_t iMaxSrcHeight = cfg.MainInput.FileInfo.PictHeight;
 
   for(auto const& input: cfg.DynamicInputs)
   {
@@ -287,10 +287,11 @@ static void SetCodingResolution(ConfigFile& cfg)
     cfg.Settings.tChParam[0].uEncWidth = cfg.Settings.tChParam[0].uSrcCropWidth;
     cfg.Settings.tChParam[0].uEncHeight = cfg.Settings.tChParam[0].uSrcCropHeight;
   }
+
 }
 
 /*****************************************************************************/
-void ParseCommandLine(int argc, char** argv, ConfigFile& cfg, CfgParser& cfgParser)
+void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfgParser)
 {
   bool DoNotAcceptCfg = false;
   bool help = false;
@@ -328,7 +329,7 @@ void ParseCommandLine(int argc, char** argv, ConfigFile& cfg, CfgParser& cfgPars
   opt.addOption("--set", [&](string)
   {
     cfgParser.ParseConfig(opt.popWord(), cfg);
-  }, "Use the same syntax as in the cfg to specify a parameter (Example: --set \"[INPUT] Width = 512\"", "string");
+  }, "Use the same syntax as in the cfg to specify a parameter. For instance: \"--set [INPUT]Width=512\", \"--set [GOP]Gop.Length=30\", ..", "string");
 
   opt.addString("--input,-i", &cfg.MainInput.YUVFileName, "YUV input file");
   opt.addString("--map,-m", &cfg.MainInput.sMapFileName, "Map input file");
@@ -356,7 +357,7 @@ void ParseCommandLine(int argc, char** argv, ConfigFile& cfg, CfgParser& cfgPars
                 string { ", CHROMA_4_4_4" } +
                 string { ")" }, "enum");
 
-  int outputBitdepth = -1;
+  int32_t outputBitdepth = -1;
   opt.addInt("--out-bitdepth", &outputBitdepth, string { "Specifies bitdepth of output stream (8" } +
              string { ", 10" } +
              string { ", 12" } +
@@ -414,10 +415,10 @@ void ParseCommandLine(int argc, char** argv, ConfigFile& cfg, CfgParser& cfgPars
   opt.addInt("--stride", &g_Stride, "Luma stride");
   opt.addFlag("--multi-chunk", &g_MultiChunk, "Allocate source luma and chroma on different memory chunks");
   opt.addInt("--num-core", &cfg.Settings.tChParam[0].uNumCore, "Specifies the number of cores to use (resolution needs to be sufficient)");
+  opt.addInt("--max-burst-size", &cfg.iEncMaxAxiBurstSize, "Maximum burst length (512 bytes by default)");
 
   opt.addInt("--stream-buf-size", &cfg.iForceStreamBufSize, "Specify stream buffers size");
   opt.addFlag("--non-realtime", &cfg.Settings.tChParam[0].bNonRealtime, "Specifies that the channel is a non-realtime channel");
-  opt.addFlag("--print-ratectrl-stat", &cfg.RunInfo.printRateCtrlStat, "Write rate-control related statistics for each frame in the file. Only a subset of the statistics is written, more data and motion vectors are also available.", true);
   opt.addFlag("--print-picture-type", &cfg.RunInfo.printPictureType, "Write picture type for each frame in the file", true);
 
   opt.addOption("--mc-clip", [&](string)
@@ -517,7 +518,7 @@ void ValidateConfig(ConfigFile& cfg)
 
   auto const MaxLayer = cfg.Settings.NumLayer - 1;
 
-  for(int i = 0; i < cfg.Settings.NumLayer; ++i)
+  for(int32_t i = 0; i < cfg.Settings.NumLayer; ++i)
   {
     auto const err = AL_Settings_CheckValidity(&cfg.Settings, &cfg.Settings.tChParam[i], out);
 
@@ -536,7 +537,7 @@ void ValidateConfig(ConfigFile& cfg)
 
     auto const incoherencies = AL_Settings_CheckCoherency(&cfg.Settings, &cfg.Settings.tChParam[i], cfg.MainInput.FileInfo.FourCC, out);
 
-    if(incoherencies == -1)
+    if(incoherencies < 0)
       throw runtime_error("Fatal coherency error in settings (layer[" + to_string(i) + "/" + to_string(MaxLayer) + "])");
 
   }
@@ -587,7 +588,7 @@ void SetMoreDefaults(ConfigFile& cfg)
 }
 
 /*****************************************************************************/
-static shared_ptr<AL_TBuffer> AllocateConversionBuffer(int iWidth, int iHeight, TFourCC tFourCC)
+static shared_ptr<AL_TBuffer> AllocateConversionBuffer(int32_t iWidth, int32_t iHeight, TFourCC tFourCC)
 {
   AL_TBuffer* pYuv = AllocateDefaultYuvIOBuffer(AL_TDimension { iWidth, iHeight }, tFourCC);
 
@@ -596,7 +597,7 @@ static shared_ptr<AL_TBuffer> AllocateConversionBuffer(int iWidth, int iHeight, 
   return shared_ptr<AL_TBuffer>(pYuv, &AL_Buffer_Destroy);
 }
 
-bool ReadSourceFrameBuffer(AL_TBuffer* pBuffer, AL_TBuffer* conversionBuffer, unique_ptr<FrameReader> const& frameReader, AL_TDimension tUpdatedDim, uint8_t uSrcBitDepth, IConvSrc* hConv)
+bool ReadSourceFrameBuffer(AL_TBuffer* pBuffer, AL_TBuffer* conversionBuffer, unique_ptr<FrameReader> const& frameReader, AL_TDimension tUpdatedDim, IConvSrc* hConv)
 {
 
   AL_PixMapBuffer_SetDimension(pBuffer, tUpdatedDim);
@@ -607,7 +608,7 @@ bool ReadSourceFrameBuffer(AL_TBuffer* pBuffer, AL_TBuffer* conversionBuffer, un
 
     if(!frameReader->ReadFrame(conversionBuffer))
       return false;
-    hConv->ConvertSrcBuf(uSrcBitDepth, conversionBuffer, pBuffer);
+    hConv->ConvertSrcBuf(conversionBuffer, pBuffer);
   }
   else
     return frameReader->ReadFrame(pBuffer);
@@ -615,14 +616,14 @@ bool ReadSourceFrameBuffer(AL_TBuffer* pBuffer, AL_TBuffer* conversionBuffer, un
   return true;
 }
 
-shared_ptr<AL_TBuffer> ReadSourceFrame(BaseBufPool* pBufPool, AL_TBuffer* conversionBuffer, unique_ptr<FrameReader> const& frameReader, AL_TDimension tUpdatedDim, uint8_t uSrcBitDepth, IConvSrc* hConv)
+shared_ptr<AL_TBuffer> ReadSourceFrame(BaseBufPool* pBufPool, AL_TBuffer* conversionBuffer, unique_ptr<FrameReader> const& frameReader, AL_TDimension tUpdatedDim, IConvSrc* hConv)
 {
   shared_ptr<AL_TBuffer> sourceBuffer = pBufPool->GetSharedBuffer();
 
   if(sourceBuffer == nullptr)
     throw runtime_error("sourceBuffer must exist");
 
-  if(!ReadSourceFrameBuffer(sourceBuffer.get(), conversionBuffer, frameReader, tUpdatedDim, uSrcBitDepth, hConv))
+  if(!ReadSourceFrameBuffer(sourceBuffer.get(), conversionBuffer, frameReader, tUpdatedDim, hConv))
     return nullptr;
   return sourceBuffer;
 }
@@ -633,15 +634,6 @@ AL_TPicFormat GetSrcPicFormat(AL_TEncChanParam const& tChParam)
   auto eChromaMode = AL_GET_CHROMA_MODE(tChParam.ePicFormat);
 
   return AL_EncGetSrcPicFormat(eChromaMode, tChParam.uSrcBitDepth, eSrcMode);
-}
-
-void CheckSrcComp(TFourCC tFileFourCC, TFourCC tSrcFourCC)
-{
-  if(AL_GetBitDepth(tFileFourCC) != AL_GetBitDepth(tSrcFourCC))
-    throw runtime_error("We can't convert BitDepth for compressed source.");
-
-  if(AL_GetChromaMode(tFileFourCC) != AL_GetChromaMode(tSrcFourCC))
-    throw runtime_error("We can't convert ChromaMode for compressed source.");
 }
 
 struct SrcConverterParams
@@ -661,9 +653,6 @@ unique_ptr<IConvSrc> AllocateSrcConverter(SrcConverterParams const& tSrcConverte
 
   if(!bIsConversionNeeded)
     return nullptr;
-
-  if(AL_IsCompressed(tSrcFourCC))
-    CheckSrcComp(tSrcConverterParams.tFileFourCC, tSrcFourCC);
 
   // ********** Allocate the YUV buffer to read in the file **********
   pFileReaderYuv = AllocateConversionBuffer(tSrcConverterParams.tDim.iWidth, tSrcConverterParams.tDim.iHeight, tSrcConverterParams.tFileFourCC);
@@ -691,7 +680,7 @@ unique_ptr<IConvSrc> AllocateSrcConverter(SrcConverterParams const& tSrcConverte
   return nullptr;
 }
 
-static int ComputeYPitch(int iWidth, const AL_TPicFormat& tPicFormat)
+static int32_t ComputeYPitch(int32_t iWidth, const AL_TPicFormat& tPicFormat)
 {
   auto iPitch = AL_EncGetMinPitch(iWidth, &tPicFormat);
 
@@ -704,12 +693,12 @@ static int ComputeYPitch(int iWidth, const AL_TPicFormat& tPicFormat)
   return iPitch;
 }
 
-static bool isLastPict(int iPictCount, int iMaxPict)
+static bool isLastPict(int32_t iPictCount, int32_t iMaxPict)
 {
   return (iPictCount >= iMaxPict) && (iMaxPict != -1);
 }
 
-static shared_ptr<AL_TBuffer> GetSrcFrame(int& iReadCount, int iPictCount, unique_ptr<FrameReader> const& frameReader, AL_TYUVFileInfo const& FileInfo, PixMapBufPool& SrcBufPool, AL_TBuffer* Yuv, AL_TEncChanParam const& tChParam, ConfigFile const& cfg, IConvSrc* pSrcConv)
+static shared_ptr<AL_TBuffer> GetSrcFrame(int& iReadCount, int32_t iPictCount, unique_ptr<FrameReader> const& frameReader, AL_TYUVFileInfo const& FileInfo, PixMapBufPool& SrcBufPool, AL_TBuffer* Yuv, AL_TEncChanParam const& tChParam, ConfigFile const& cfg, IConvSrc* pSrcConv)
 {
   shared_ptr<AL_TBuffer> frame;
 
@@ -723,7 +712,7 @@ static shared_ptr<AL_TBuffer> GetSrcFrame(int& iReadCount, int iPictCount, uniqu
     auto tUpdatedDim = AL_TDimension {
       AL_GetSrcWidth(tChParam), AL_GetSrcHeight(tChParam)
     };
-    frame = ReadSourceFrame(&SrcBufPool, Yuv, frameReader, tUpdatedDim, tChParam.uSrcBitDepth, pSrcConv);
+    frame = ReadSourceFrame(&SrcBufPool, Yuv, frameReader, tUpdatedDim, pSrcConv);
 
     iReadCount++;
   }
@@ -748,8 +737,10 @@ AL_ESrcMode SrcFormatToSrcMode(AL_ESrcFormat eSrcFormat)
 }
 
 /*****************************************************************************/
-static bool InitQpBufPool(BufPool& pool, AL_TEncSettings& Settings, AL_TEncChanParam& tChParam, int frameBuffersCount, AL_TAllocator* pAllocator)
+static bool InitQpBufPool(BufPool& pool, AL_TEncSettings& Settings, AL_TEncChanParam& tChParam, int32_t frameBuffersCount, AL_TAllocator* pAllocator)
 {
+  (void)Settings;
+
   if(!AL_IS_QP_TABLE_REQUIRED(Settings.eQpTableMode))
     return true;
 
@@ -760,7 +751,7 @@ static bool InitQpBufPool(BufPool& pool, AL_TEncSettings& Settings, AL_TEncChanP
 /*****************************************************************************/
 struct SrcBufChunk
 {
-  int iChunkSize;
+  int32_t iChunkSize;
   std::vector<AL_TPlaneDescription> vPlaneDesc;
 };
 
@@ -781,20 +772,20 @@ static SrcBufDesc GetSrcBufDescription(AL_TDimension tDimension, uint8_t uBitDep
     AL_GetFourCC(tPicFormat), {}
   };
 
-  int iPitchY = ComputeYPitch(tDimension.iWidth, tPicFormat);
+  int32_t iPitchY = ComputeYPitch(tDimension.iWidth, tPicFormat);
 
-  int iAlignValue = 8;
+  int32_t iAlignValue = 8;
 
-  int iStrideHeight = g_StrideHeight != -1 ? g_StrideHeight : AL_RoundUp(tDimension.iHeight, iAlignValue);
+  int32_t iStrideHeight = g_StrideHeight != -1 ? g_StrideHeight : AL_RoundUp(tDimension.iHeight, iAlignValue);
 
-  SrcBufChunk srcChunk = {};
+  SrcBufChunk srcChunk {};
 
   AL_EPlaneId usedPlanes[AL_MAX_BUFFER_PLANES];
-  int iNbPlanes = AL_Plane_GetBufferPixelPlanes(tPicFormat, usedPlanes);
+  int32_t iNbPlanes = AL_Plane_GetBufferPixelPlanes(tPicFormat, usedPlanes);
 
-  for(int iPlane = 0; iPlane < iNbPlanes; iPlane++)
+  for(int32_t iPlane = 0; iPlane < iNbPlanes; iPlane++)
   {
-    int iPitch = usedPlanes[iPlane] == AL_PLANE_Y ? iPitchY : AL_GetChromaPitch(srcBufDesc.tFourCC, iPitchY);
+    int32_t iPitch = usedPlanes[iPlane] == AL_PLANE_Y ? iPitchY : AL_GetChromaPitch(srcBufDesc.tFourCC, iPitchY);
     srcChunk.vPlaneDesc.push_back(AL_TPlaneDescription { usedPlanes[iPlane], srcChunk.iChunkSize, iPitch });
     srcChunk.iChunkSize += AL_GetAllocSizeSrc_PixPlane(&tPicFormat, iPitchY, iStrideHeight, usedPlanes[iPlane]);
 
@@ -814,20 +805,20 @@ static SrcBufDesc GetSrcBufDescription(AL_TDimension tDimension, uint8_t uBitDep
 /*****************************************************************************/
 static uint8_t GetNumBufForGop(AL_TEncSettings Settings)
 {
-  int uNumFields = 1;
+  int32_t uNumFields = 1;
 
   if(AL_IS_INTERLACED(Settings.tChParam[0].eVideoMode))
     uNumFields = 2;
-  int uAdditionalBuf = 0;
+  int32_t uAdditionalBuf = 0;
   return uNumFields * Settings.tChParam[0].tGopParam.uNumB + uAdditionalBuf;
 }
 
 /*****************************************************************************/
-static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int iLayerID, uint8_t uNumCore, int iForcedStreamBufferSize, AL_TAllocator* pAllocator)
+static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int32_t iLayerID, uint8_t uNumCore, int32_t iForcedStreamBufferSize, AL_TAllocator* pAllocator)
 {
   (void)uNumCore;
 
-  int numStreams;
+  int32_t numStreams;
 
   AL_TDimension dim = { Settings.tChParam[iLayerID].uEncWidth, Settings.tChParam[iLayerID].uEncHeight };
   uint64_t streamSize = iForcedStreamBufferSize;
@@ -843,7 +834,7 @@ static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int iLay
   }
 
   {
-    static const int smoothingStream = 2;
+    static const int32_t smoothingStream = 2;
     numStreams = g_defaultMinBuffers + smoothingStream + GetNumBufForGop(Settings);
   }
 
@@ -852,7 +843,7 @@ static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int iLay
 
   if(bHasLookAhead)
   {
-    int extraLookAheadStream = 1;
+    int32_t extraLookAheadStream = 1;
 
     // the look ahead needs one more stream buffer to work in AVC due to (potential) multi-core
     if(AL_IS_AVC(Settings.tChParam[0].eProfile))
@@ -866,7 +857,7 @@ static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int iLay
 
     {
       /* Due to rounding, the slices don't have all the same height. Compute size of the biggest slice */
-      uint64_t lcuSize = 1ll << Settings.tChParam[0].uLog2MaxCuSize;
+      uint64_t lcuSize = 1LL << Settings.tChParam[0].uLog2MaxCuSize;
       uint64_t rndHeight = AL_RoundUp(dim.iHeight, lcuSize);
       streamSize = streamSize * lcuSize * (1 + rndHeight / (Settings.tChParam[0].uNumSlices * lcuSize)) / rndHeight;
 
@@ -888,7 +879,7 @@ static bool InitStreamBufPool(BufPool& pool, AL_TEncSettings& Settings, int iLay
 }
 
 /*****************************************************************************/
-static void InitSrcBufPool(PixMapBufPool& SrcBufPool, AL_TAllocator* pAllocator, TFrameInfo& FrameInfo, AL_ESrcMode eSrcMode, int frameBuffersCount, AL_ECodec eCodec)
+static void InitSrcBufPool(PixMapBufPool& SrcBufPool, AL_TAllocator* pAllocator, TFrameInfo& FrameInfo, AL_ESrcMode eSrcMode, int32_t frameBuffersCount, AL_ECodec eCodec)
 {
   auto srcBufDesc = GetSrcBufDescription(FrameInfo.tDimension, FrameInfo.iBitDepth, FrameInfo.eCMode, eSrcMode, eCodec);
 
@@ -908,7 +899,7 @@ static void InitSrcBufPool(PixMapBufPool& SrcBufPool, AL_TAllocator* pAllocator,
 /*****************************************************************************/
 struct LayerResources
 {
-  void Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerID, CIpDevice* pDevices, int chanId);
+  void Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int32_t iLayerID, CIpDevice* pDevices, int32_t chanId);
 
   void PushResources(ConfigFile& cfg, EncoderSink* enc
                      , EncoderLookAheadSink* encFirstPassLA
@@ -922,7 +913,7 @@ struct LayerResources
 
   unique_ptr<FrameReader> InitializeFrameReader(ConfigFile& cfg, ifstream& YuvFile, string sYuvFileName, ifstream& MapFile, string sMapFileName, AL_TYUVFileInfo& FileInfo);
 
-  void ChangeInput(ConfigFile& cfg, int iInputIdx, AL_HEncoder hEnc);
+  void ChangeInput(ConfigFile& cfg, int32_t iInputIdx, AL_HEncoder hEnc);
 
   BufPool StreamBufPool;
   BufPool QpBufPool;
@@ -938,15 +929,15 @@ struct LayerResources
   vector<uint8_t> RecYuvBuffer;
   unique_ptr<IFrameSink> frameWriter;
 
-  int iPictCount = 0;
-  int iReadCount = 0;
+  int32_t iPictCount = 0;
+  int32_t iReadCount = 0;
 
-  int iLayerID = 0;
-  int iInputIdx = 0;
+  int32_t iLayerID = 0;
+  int32_t iInputIdx = 0;
   vector<TConfigYUVInput> layerInputs;
 };
 
-void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerID, CIpDevice* pDevices, int chanId)
+void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int32_t iLayerID, CIpDevice* pDevices, int32_t chanId)
 {
   AL_TEncSettings& Settings = cfg.Settings;
   auto const eSrcMode = Settings.tChParam[iLayerID].eSrcMode;
@@ -967,6 +958,8 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerI
   if(!InitStreamBufPool(StreamBufPool, Settings, iLayerID, tEncInfo.uNumCore, cfg.iForceStreamBufSize, pAllocator))
     throw std::runtime_error("Error creating stream buffer pool");
 
+  AL_TDimension tDim = { Settings.tChParam[iLayerID].uEncWidth, Settings.tChParam[iLayerID].uEncHeight };
+
   bool bUsePictureMeta = false;
   bUsePictureMeta |= cfg.RunInfo.printPictureType;
 
@@ -982,13 +975,12 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerI
 
     if(!bRet)
       throw std::runtime_error("Meta must be added in stream pool");
-    Rtos_Free(pMeta);
+    AL_MetaData_Destroy(pMeta);
   }
 
-  if(cfg.RunInfo.printRateCtrlStat)
+  if(cfg.RunInfo.rateCtrlStat != AL_RATECTRL_STAT_MODE_NONE)
   {
-    AL_TDimension tDim = { Settings.tChParam[iLayerID].uEncWidth, Settings.tChParam[iLayerID].uEncHeight };
-    auto pMeta = (AL_TMetaData*)AL_RateCtrlMetaData_Create(pAllocator, tDim, Settings.tChParam[iLayerID].uLog2MaxCuSize, AL_GET_CODEC(Settings.tChParam[iLayerID].eProfile));
+    auto pMeta = (AL_TMetaData*)AL_RateCtrlMetaData_CustomCreate(pAllocator, cfg.RunInfo.rateCtrlStat, tDim, Settings.tChParam[iLayerID].uLog2MaxCuSize, AL_GET_CODEC(Settings.tChParam[iLayerID].eProfile));
 
     if(pMeta == nullptr)
       throw std::runtime_error("Meta must be created");
@@ -996,13 +988,14 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerI
 
     if(!bRet)
       throw std::runtime_error("Meta must be added in stream pool");
-    Rtos_Free(pMeta);
+
+    AL_MetaData_Destroy(pMeta);
   }
 
   // --------------------------------------------------------------------------------
   // Tuning Input Buffers
   // --------------------------------------------------------------------------------
-  int frameBuffersCount = g_defaultMinBuffers + GetNumBufForGop(Settings);
+  int32_t frameBuffersCount = g_defaultMinBuffers + GetNumBufForGop(Settings);
 
   {
     frameBuffersCount = g_defaultMinBuffers + GetNumBufForGop(Settings);
@@ -1037,7 +1030,7 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int iLayerI
   // --------------------------------------------------------------------------------
   // Source Buffers
   // --------------------------------------------------------------------------------
-  int srcBuffersCount = max(frameBuffersCount, g_numFrameToRepeat);
+  int32_t srcBuffersCount = max(frameBuffersCount, g_numFrameToRepeat);
 
   InitSrcBufPool(SrcBufPool, pAllocator, tSrcFrameInfo, eSrcMode, srcBuffersCount, static_cast<AL_ECodec>(AL_GET_CODEC(Settings.tChParam[0].eProfile)));
 
@@ -1067,7 +1060,7 @@ void LayerResources::PushResources(ConfigFile& cfg, EncoderSink* enc
   if(frameWriter)
     enc->RecOutput[iLayerID] = std::move(frameWriter);
 
-  for(int i = 0; i < (int)StreamBufPool.GetNumBuf(); ++i)
+  for(int32_t i = 0; i < (int)StreamBufPool.GetNumBuf(); ++i)
   {
     std::shared_ptr<AL_TBuffer> pStream = StreamBufPool.GetSharedBuffer(AL_EBufMode::AL_BUF_MODE_NONBLOCK);
 
@@ -1080,7 +1073,7 @@ void LayerResources::PushResources(ConfigFile& cfg, EncoderSink* enc
 
     if(iLayerID == 0)
     {
-      int iStreamNum = 1;
+      int32_t iStreamNum = 1;
 
       // the look ahead needs one more stream buffer to work AVC due to (potential) multi-core
       if(AL_IS_AVC(cfg.Settings.tChParam[0].eProfile))
@@ -1151,7 +1144,7 @@ unique_ptr<FrameReader> LayerResources::InitializeFrameReader(ConfigFile& cfg, i
   return pFrameReader;
 }
 
-void LayerResources::ChangeInput(ConfigFile& cfg, int iInputIdx, AL_HEncoder hEnc)
+void LayerResources::ChangeInput(ConfigFile& cfg, int32_t iInputIdx, AL_HEncoder hEnc)
 {
   (void)hEnc;
 
@@ -1179,7 +1172,7 @@ void LayerResources::ChangeInput(ConfigFile& cfg, int iInputIdx, AL_HEncoder hEn
   }
 }
 
-void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& param, int chanId)
+void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& param, int32_t chanId)
 {
   (void)param;
   auto& Settings = cfg.Settings;
@@ -1249,7 +1242,7 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
 
       if(Settings.tChParam[0].eEncOptions & AL_OPT_COMPRESS)
       {
-        std::unique_ptr<IFrameSink> recOutput(createCompFrameSink(LayerRecFileName, LayerRecFileName + ".map", AL_FB_TILE_64x4, 0));
+        std::unique_ptr<IFrameSink> recOutput(createCompFrameSink(LayerRecFileName, LayerRecFileName + ".map", Settings.tChParam[0].eRecStorageMode, 0));
         multisinkRec->addSink(recOutput);
       }
       else
@@ -1278,11 +1271,17 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
     multisink->addSink(bitrateOutput);
   }
 
+  if(RunInfo.rateCtrlStat != AL_RATECTRL_STAT_MODE_NONE && !RunInfo.rateCtrlMetaPath.empty())
+  {
+    std::unique_ptr<IFrameSink> rateCtrlMetaSink(createRateCtrlMetaSink(RunInfo.rateCtrlMetaPath));
+    multisink->addSink(rateCtrlMetaSink);
+  }
+
   enc->BitstreamOutput[0] = std::move(multisink);
 
   // --------------------------------------------------------------------------------
   // Set Callbacks
-  enc->m_InputChanged = ([&](int iInputIdx, int iLayerID) {
+  enc->m_InputChanged = ([&](int32_t iInputIdx, int32_t iLayerID) {
     layerResources[iLayerID].ChangeInput(cfg, iInputIdx, enc->hEnc);
   });
 
@@ -1292,7 +1291,7 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
 
   if(!RunInfo.sRecMd5Path.empty())
   {
-    for(int iLayerID = 0; iLayerID < Settings.NumLayer; ++iLayerID)
+    for(int32_t iLayerID = 0; iLayerID < Settings.NumLayer; ++iLayerID)
     {
       auto layer_multisink = unique_ptr<MultiSink>(new MultiSink);
       layer_multisink->addSink(enc->RecOutput[iLayerID]);
@@ -1315,14 +1314,14 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
 
   bool hasInputAndNoError = true;
 
-  for(int i = 0; i < Settings.NumLayer; ++i)
+  for(int32_t i = 0; i < Settings.NumLayer; ++i)
     layerResources[i].OpenEncoderInput(cfg, enc->hEnc);
 
   while(hasInputAndNoError)
   {
     AL_64U uBeforeTime = Rtos_GetTime();
 
-    for(int i = 0; i < Settings.NumLayer; ++i)
+    for(int32_t i = 0; i < Settings.NumLayer; ++i)
       hasInputAndNoError = layerResources[i].SendInput(cfg, firstSink, pTraceHook) && hasInputAndNoError;
 
     AL_64U uAfterTime = Rtos_GetTime();
@@ -1345,7 +1344,7 @@ struct channel_runtime_error : public runtime_error
   }
 };
 
-static void ChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& param, exception_ptr& exception, int chanId)
+static void ChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& param, exception_ptr& exception, int32_t chanId)
 {
   try
   {
@@ -1366,7 +1365,7 @@ static void ChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& p
 }
 
 /*****************************************************************************/
-void SafeMain(int argc, char* argv[])
+void SafeMain(int32_t argc, char* argv[])
 {
   InitializePlateform();
 

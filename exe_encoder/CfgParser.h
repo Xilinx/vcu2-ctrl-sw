@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -14,6 +14,7 @@
 extern "C"
 {
 #include "lib_common_enc/Settings.h"
+#include "lib_common_enc/RateCtrlMeta.h"
 }
 
 #include <string>
@@ -30,7 +31,7 @@ typedef AL_INTROSPECT (category = "debug") struct tCfgRunInfo
   AL_EDeviceType eDeviceType;
   AL_ESchedulerType eSchedulerType;
   bool bLoop;
-  int iMaxPict;
+  int32_t iMaxPict;
   unsigned int iFirstPict;
   unsigned int iScnChgLookAhead;
   std::string sRecMd5Path;
@@ -40,7 +41,8 @@ typedef AL_INTROSPECT (category = "debug") struct tCfgRunInfo
   std::string apbFile = "";
   bool trackDma = false;
   bool printPictureType = false;
-  bool printRateCtrlStat = false;
+  AL_ERateCtrlStatMode rateCtrlStat = AL_RATECTRL_STAT_MODE_NONE;
+  std::string rateCtrlMetaPath = "";
   std::string bitrateFile = "";
   AL_64U uInputSleepInMilliseconds;
   AL_EGenerateQpMode eGenerateQpMode = AL_GENERATE_UNIFORM_QP;
@@ -128,10 +130,13 @@ AL_INTROSPECT(category = "debug") struct ConfigFile
   // \brief Section RUN
   TCfgRunInfo RunInfo;
 
+  // \brief maximum burst size
+  int32_t iEncMaxAxiBurstSize = 0;
+
   // \brief control the strictness when parsing the configuration file
   bool strict_mode;
 
-  int iForceStreamBufSize = 0;
+  int32_t iForceStreamBufSize = 0;
 };
 
 struct Temporary

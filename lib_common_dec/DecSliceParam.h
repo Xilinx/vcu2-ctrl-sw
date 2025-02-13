@@ -1,11 +1,6 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-/******************************************************************************
-   \addtogroup lib_base
-   !@{
-   \file
- *****************************************************************************/
 #pragma once
 
 #include "lib_common/SliceConsts.h"
@@ -89,8 +84,8 @@ typedef struct AL_TDecSliceParam
 
 typedef struct AL_TDecJpegParam
 {
-  int picture_width;
-  int picture_height;
+  int32_t picture_width;
+  int32_t picture_height;
   int8_t luma_hi;
   int8_t luma_vi;
   int8_t chroma_hi;
@@ -103,14 +98,14 @@ typedef struct AL_TDecJpegParam
   int8_t huffman_tab_select_ac_U;
   int8_t huffman_tab_select_dc_V;
   int8_t huffman_tab_select_ac_V;
-  int iNumHuff[4][16];
+  int32_t iNumHuff[4][16];
   bool loadTable;
-  int restart_interval;
+  int32_t restart_interval;
   AL_EChromaMode chroma_mode;
   AL_TPicFormat tOutPicFormat;
   bool lossless;
 
-  int iID[3];
+  int32_t iID[3];
 
   AL_64U UserParam;
   uint32_t FrmNum;
@@ -118,5 +113,3 @@ typedef struct AL_TDecJpegParam
   uint8_t MvID;
   uint8_t bitdepth;
 }AL_TDecJpegParam;
-
-/*!@}*/

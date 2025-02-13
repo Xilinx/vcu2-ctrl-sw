@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "CfgParser.h"
@@ -23,12 +23,14 @@
 #include <vector>
 #include <type_traits>
 #include <cmath>
+#include <cctype>
 
 extern "C"
 {
 #include "lib_common/RoundUp.h"
 #include "lib_common/SEI.h"
 #include "lib_common/SliceConsts.h"
+#include "lib_common_enc/RateCtrlMeta.h"
 }
 
 using std::cout;
@@ -67,16 +69,9 @@ static TFourCC GetFourCCValue(const string& sVal)
   return (TFourCC)uFourCC;
 }
 
-static int GetBlkSizeInv(int iBlkSizePow2)
+static int32_t GetBlkSizeInv(int32_t iBlkSizePow2)
 {
   return 1 << iBlkSizePow2;
-}
-
-static string FourCCToString(TFourCC tFourCC)
-{
-  stringstream ss;
-  ss << static_cast<char>(tFourCC & 0xFF) << static_cast<char>((tFourCC & 0xFF00) >> 8) << static_cast<char>((tFourCC & 0xFF0000) >> 16) << static_cast<char>((tFourCC & 0xFF000000) >> 24);
-  return ss.str();
 }
 
 static map<string, EnumDescription<int>> const getOutputFourCCs(void)
@@ -119,7 +114,8 @@ static map<string, EnumDescription<int>> const getOutputFourCCs(void)
 
   fourCCs["P016"] = { FOURCC(P016), "YUV file contains 4:2:0 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
   fourCCs["P216"] = { FOURCC(P216), "YUV file contains 4:2:2 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["Y416"] = { FOURCC(Y416), "YUV file contains 4:4:4 10/12/16-bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
+  fourCCs["I4AM"] = { FOURCC(I4AM), "YUV file contains 4:4:4 10 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
+  fourCCs["I4CM"] = { FOURCC(I4CM), "YUV file contains 4:4:4 12 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
 
   fourCCs["T50A"] = { FOURCC(T50A), "YUV file contains 4:2:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60A"] = { FOURCC(T60A), "YUV file contains 4:2:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -151,6 +147,7 @@ static map<string, EnumDescription<int>> const getOutputFourCCs(void)
   fourCCs["T54C"] = { FOURCC(T54C), "YUV file contains 4:4:4 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T64C"] = { FOURCC(T64C), "YUV file contains 4:4:4 12-bit video samples stored in 64x4 tiles", allCodecs() };
   SetEnumDescr<int>(fourCCs, "I4CL", FOURCC(I4CL), "YUV file contains 4:4:4 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", isOnlyCodec(Codec::Jpeg));
+
   return fourCCs;
 }
 
@@ -194,7 +191,8 @@ static map<string, EnumDescription<int>> const getInputFourCCs(void)
 
   fourCCs["P016"] = { FOURCC(P016), "YUV file contains 4:2:0 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
   fourCCs["P216"] = { FOURCC(P216), "YUV file contains 4:2:2 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["Y416"] = { FOURCC(Y416), "YUV file contains 4:4:4 10/12/16-bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
+  fourCCs["I4AM"] = { FOURCC(I4AM), "YUV file contains 4:4:4 10 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
+  fourCCs["I4CM"] = { FOURCC(I4CM), "YUV file contains 4:4:4 12 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
 
   fourCCs["T50A"] = { FOURCC(T50A), "YUV file contains 4:2:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60A"] = { FOURCC(T60A), "YUV file contains 4:2:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -230,10 +228,10 @@ static map<string, EnumDescription<int>> const getInputFourCCs(void)
   return fourCCs;
 }
 
-static int constexpr CODEC_MAX_CTB_SIZE = 5; // 32x32
-static int constexpr CODEC_MIN_CTB_SIZE = 5; // 32x32
+static int32_t constexpr CODEC_MAX_CTB_SIZE = 5; // 32x32
+static int32_t constexpr CODEC_MIN_CTB_SIZE = 5; // 32x32
 
-static int constexpr AVC_MAX_CU_SIZE = 4; // 16x16
+static int32_t constexpr AVC_MAX_CU_SIZE = 4; // 16x16
 
 vector<ArithInfo<int>> heightInfo {
   {
@@ -279,7 +277,7 @@ static void populateInputSection(ConfigParser& parser, ConfigFile& cfg)
     if(!hasOnlyOneIdentifier(tokens))
       throw std::runtime_error("Failed to parse FOURCC value.");
     cfg.MainInput.FileInfo.FourCC = GetFourCCValue(tokens[0].text);
-  }, [&]() { return FourCCToString(cfg.MainInput.FileInfo.FourCC); }, "Specifies the YUV input format.", { ParameterType::String }, { toCallbackInfo(getInputFourCCs()) });
+  }, [&]() { return std::string(AL_FourCCToString(cfg.MainInput.FileInfo.FourCC).cFourcc); }, "Specifies the YUV input format.", { ParameterType::String }, { toCallbackInfo(getInputFourCCs()) });
   parser.addNote(curSection, "Format", "For more info, visit: https://www.fourcc.org.");
   parser.addNote(curSection, "Format", "Most of the YUV test sequences available on the internet use either I420, I0AL, I422 or I2AL format. there is no conversion from 4:2:0 to 4:2:2 nor from 4:2:2 to 4:2:0. The subsampling of the YUV input file format shall match the ChromaMode");
   parser.addSeeAlso(curSection, "Format", { Section::Settings, "ChromaMode" });
@@ -362,7 +360,7 @@ static void populateOutputSection(ConfigParser& parser, ConfigFile& cfg)
     if(!hasOnlyOneIdentifier(tokens))
       throw std::runtime_error("Failed to parse FOURCC value.");
     cfg.RecFourCC = GetFourCCValue(tokens[0].text);
-  }, [&]() { return FourCCToString(cfg.MainInput.FileInfo.FourCC); }, "Specifies Reconstructed YUV output format.", { ParameterType::String }, { toCallbackInfo(getOutputFourCCs()) });
+  }, [&]() { return std::string(AL_FourCCToString(cfg.MainInput.FileInfo.FourCC).cFourcc); }, "Specifies Reconstructed YUV output format.", { ParameterType::String }, { toCallbackInfo(getOutputFourCCs()) });
   parser.addNote(curSection, "Format", "If unset, the [OUTPUT]Format is equals to [INPUT]Format");
 
   parser.addArith(curSection, "CropPosX", cfg.Settings.tChParam[0].uOutputCropPosX, "Abscissa of the first pixel for output Crop. This crop information will be added to the stream header and will be applied by the decoder", {
@@ -389,7 +387,7 @@ static void populateOutputSection(ConfigParser& parser, ConfigFile& cfg)
   });
 }
 
-static void SetFpsAndClkRatio(int value, uint16_t& iFps, uint16_t& iClkRatio)
+static void SetFpsAndClkRatio(int32_t value, uint16_t& iFps, uint16_t& iClkRatio)
 {
   iFps = value / 1000;
   iClkRatio = 1000;
@@ -445,8 +443,6 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   autoEnum["AUTO"] = { -1, "The Parameter is determined by the software to be the best fit of the HDR", aomituCodecs() };
   map<string, EnumDescription<int>> sliceQPEnum;
   sliceQPEnum["AUTO"] = { -1, "The Slice Quantization Parameter is determined by the software to be the best fit of the HDR", aomituCodecs() };
-#if !AL_ENABLE_LA_MV_ONLY
-#endif
   vector<ArithInfo<int>> qpArithInfo {
     {
       filterCodecs({ Codec::Hevc, Codec::Avc }), 0, 51
@@ -463,15 +459,15 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   // parser.addArithOrEnum(curSection, "MaxQP", RCParam.iMaxQP, autoEnum, "Maximum QP value allowed", qpArithInfo);
   parser.addCustom(curSection, "MaxQP", [autoEnum, &RCParam](std::deque<Token>& tokens)
   {
-    int val;
-    int minMaxQPSize = (int)(sizeof(RCParam.iMaxQP) / sizeof(RCParam.iMaxQP[0]));
+    int32_t val;
+    int32_t minMaxQPSize = (int)(sizeof(RCParam.iMaxQP) / sizeof(RCParam.iMaxQP[0]));
 
     if(hasOnlyOneIdentifier(tokens))
       val = parseEnum(tokens, autoEnum);
     else
       val = parseArithmetic<int>(tokens);
 
-    for(int i = 0; i < minMaxQPSize; i++)
+    for(int32_t i = 0; i < minMaxQPSize; i++)
     {
       RCParam.iMaxQP[i] = val;
     }
@@ -485,15 +481,15 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   // parser.addArithOrEnum(curSection, "MinQP", RCParam.iMinQP, autoEnum, "Minimum QP value allowed. This parameter is especially useful when using VBR rate control. In VBR, the value AUTO can be used to let the encoder select the MinQP according to SliceQP", qpArithInfo);
   parser.addCustom(curSection, "MinQP", [autoEnum, &RCParam](std::deque<Token>& tokens)
   {
-    int val;
-    int minMaxQPSize = (int)(sizeof(RCParam.iMaxQP) / sizeof(RCParam.iMaxQP[0]));
+    int32_t val;
+    int32_t minMaxQPSize = (int)(sizeof(RCParam.iMaxQP) / sizeof(RCParam.iMaxQP[0]));
 
     if(hasOnlyOneIdentifier(tokens))
       val = parseEnum(tokens, autoEnum);
     else
       val = parseArithmetic<int>(tokens);
 
-    for(int i = 0; i < minMaxQPSize; i++)
+    for(int32_t i = 0; i < minMaxQPSize; i++)
     {
       RCParam.iMinQP[i] = val;
     }
@@ -522,7 +518,7 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   parser.addNote(curSection, "CPBSize", "Not used when RateCtrlMode = CONST_QP. The max value depends on multiple parameters configuration. Therefore, it can be different from the value written above.");
   parser.addNote(curSection, "CPBSize", "If you're not using a configuration file, uCPBSize must be multiplied by 90000");
   parser.addSeeAlso(curSection, "CPBSize", { curSection, "RateCtrlMode" });
-  parser.addArithOrEnum(curSection, "IPDelta", RCParam.uIPDelta, autoEnum, "IPDelta corresponds to the value we add to the QP of the frame I in order to have the QP of the frame P", {
+  parser.addArithOrEnum(curSection, "IPDelta", RCParam.iIPDelta, autoEnum, "IPDelta corresponds to the value we add to the QP of the frame I in order to have the QP of the frame P", {
     { filterCodecs({ Codec::Avc, Codec::Hevc }), 0, 51 },
     { isOnlyCodec(Codec::Vvc), 0, 63 },
     { filterCodecs({ Codec::Vp9, Codec::Av1 }), 1, 255 },
@@ -530,7 +526,7 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   parser.addNote(curSection, "IPDelta", "For example, if QP(I Frames) = 14; QP(P Frames) = 17. It means IPDelta = 3 => QP(P Frames) = QP(I Frames) + 3 = 17");
   parser.addNote(curSection, "IPDelta", "If IPDelta is configured, PBDelta parameter must be configured too.");
   parser.addSeeAlso(curSection, "IPDelta", { curSection, "PBDelta" });
-  parser.addArithOrEnum(curSection, "PBDelta", RCParam.uPBDelta, autoEnum, "PBDelta corresponds to the value we add to the QP of the frame P in order to have the QP of the frame B", {
+  parser.addArithOrEnum(curSection, "PBDelta", RCParam.iPBDelta, autoEnum, "PBDelta corresponds to the value we add to the QP of the frame P in order to have the QP of the frame B", {
     { filterCodecs({ Codec::Avc, Codec::Hevc }), 0, 51 },
     { isOnlyCodec(Codec::Vvc), 0, 63 },
     { filterCodecs({ Codec::Vp9, Codec::Av1 }), 1, 255 },
@@ -557,7 +553,7 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   };
   parser.addCustom(curSection, "MaxPictureSizeInBits", [MaxPictureSizeEnums, &RCParam](std::deque<Token>& tokens)
   {
-    int size = 0;
+    int32_t size = 0;
 
     if(hasOnlyOneIdentifier(tokens))
       size = parseEnum(tokens, MaxPictureSizeEnums);
@@ -575,7 +571,7 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   parser.addArithOrEnum(curSection, "MaxPictureSizeInBits.B", RCParam.pMaxPictureSize[AL_SLICE_B], MaxPictureSizeEnums, "Specifies a coarse size (in bits) for B-frame that shouldn't be exceeded", MaxPictureAriths);
   parser.addCustom(curSection, "MaxPictureSize", [MaxPictureSizeEnums, &RCParam](std::deque<Token>& tokens)
   {
-    int size = 0;
+    int32_t size = 0;
 
     if(hasOnlyOneIdentifier(tokens))
       size = parseEnum(tokens, MaxPictureSizeEnums);
@@ -588,21 +584,21 @@ static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCPara
   {
     return "";
   }, "Specifies a coarse picture size in Kbits that shouldn't be exceeded. Available Values: <Arithmetic expression> or DISABLE to not constrain the picture size", { ParameterType::String, ParameterType::ArithExpr }, mergeCallbackInfo(toCallbackInfo(MaxPictureAriths), toCallbackInfo(MaxPictureSizeEnums)));
-  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_I])>::type, uint32_t>(curSection, "MaxPictureSize.I", RCParam.pMaxPictureSize[AL_SLICE_I], [](int size)
+  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_I])>::type, uint32_t>(curSection, "MaxPictureSize.I", RCParam.pMaxPictureSize[AL_SLICE_I], [](int32_t size)
   {
     return (remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_I])>::type)size * 1000;
   }, [](remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_I])>::type size)
   {
     return (uint32_t)size / 1000;
   }, MaxPictureSizeEnums, "Specifies a coarse size (in Kbits) for I-frame that shouldn't be exceeded", MaxPictureAriths);
-  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_P])>::type, uint32_t>(curSection, "MaxPictureSize.P", RCParam.pMaxPictureSize[AL_SLICE_P], [](int size)
+  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_P])>::type, uint32_t>(curSection, "MaxPictureSize.P", RCParam.pMaxPictureSize[AL_SLICE_P], [](int32_t size)
   {
     return (remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_P])>::type)size * 1000;
   }, [](remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_P])>::type size)
   {
     return (uint32_t)size / 1000;
   }, MaxPictureSizeEnums, "Specifies a coarse size (in Kbits) for P-frame that shouldn't be exceeded", MaxPictureAriths);
-  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_B])>::type, uint32_t>(curSection, "MaxPictureSize.B", RCParam.pMaxPictureSize[AL_SLICE_B], [](int size)
+  parser.addArithFuncOrEnum<remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_B])>::type, uint32_t>(curSection, "MaxPictureSize.B", RCParam.pMaxPictureSize[AL_SLICE_B], [](int32_t size)
   {
     return (remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_B])>::type)size * 1000;
   }, [](remove_reference<decltype(RCParam.pMaxPictureSize[AL_SLICE_B])>::type size)
@@ -657,7 +653,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addSeeAlso(curSection, "Gop.EnableLT", { Section::Input, "Format" });
   parser.addBool(curSection, "Gop.DoubleRef", GopParam.bDoubleRef, "Allows a picture P to reference two different pictures with half-search range for each reference picture", allCodecs());
   parser.addArith(curSection, "Gop.FreqLT", GopParam.uFreqLT, "Specifies the Long Term reference picture refresh frequency in number of frames", {
-    { aomituCodecs(), 0, UINT32_MAX }
+    { ituCodecs(), 0, UINT32_MAX },
   });
   parser.addArith(curSection, "Gop.NumB", GopParam.uNumB, "Maximum number of consecutive B frames in a Group Of Pictures. Used only when GopCtrlMode is set to DEFAULT_GOP, ADAPTIVE_GOP or PYRAMIDAL_GOP.", {
     { ituCodecs(), 0, 4 },
@@ -677,7 +673,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
     { ituCodecs(), -51, 51 },
     { aomCodecs(), -128, 127 },
   });
-  parser.addBool(curSection, "Gop.WriteAVCHeaderSVC", GopParam.bWriteAvcHdrSvcExt, "AVC Scalable Video Coding extension (Annex G) defines the standard of AVC scalability and the syntax of the NAL unit header for this extension :  nal_unit_header_svc_extension. When temporal scalability is used to encode a stream, this parameter specifies if this header is written (default mode) or not.", isOnlyCodec(Codec::Avc));
+  parser.addBool(curSection, "Gop.WriteAVCHeaderSVC", GopParam.bWriteAvcHdrSvcExt, "AVC Scalable Video Coding extension (Annex G) defines the standard of AVC scalability and the syntax of the NAL unit header for this extension: nal_unit_header_svc_extension. When temporal scalability is used to encode a stream, this parameter specifies if this header is written (default mode) or not.", isOnlyCodec(Codec::Avc));
   parser.addNote(curSection, "Gop.WriteAVCHeaderSVC", "Temporal Scalability is also used with the Pyramidal Gop.");
   parser.addSeeAlso(curSection, "Gop.WriteAVCHeaderSVC", { Section::Gop, "GopCtrlMode" });
   map<string, EnumDescription<int>> gdrModes;
@@ -862,7 +858,7 @@ static void populateOptionalNUTOptions(ConfigParser& parser, ConfigFile& cfg, Se
   seis["SEI_ST2094_10"] = { AL_SEI_ST2094_10, "ST2094-10 SEI", ituCodecs() };
   seis["SEI_ST2094_40"] = { AL_SEI_ST2094_40, "ST2094-40 SEI", ituCodecs() };
   seis["SEI_ALL"] = { (int)AL_SEI_ALL, "means SEI_PT | SEI_BP | SEI_RP", ituCodecs() };
-  parser.addEnum(curSection, "EnableSEI", cfg.Settings.uEnableSEI, seis, "Determines which Supplemental Enhancement Information are sent with the stream");
+  parser.addEnum(curSection, "EnableSEI", cfg.Settings.eEnableSEI, seis, "Determines which Supplemental Enhancement Information are sent with the stream");
   parser.addBool(curSection, "EnableAUD", cfg.Settings.bEnableAUD, "Determines if Access Unit Delimiter are added to the stream or not", ituCodecs());
   map<string, EnumDescription<int>> fillerEnums;
   fillerEnums["DISABLE"] = { AL_FILLER_DISABLE, "Disable Filler data", aomituCodecs() };
@@ -875,10 +871,10 @@ static void populateOptionalNUTOptions(ConfigParser& parser, ConfigFile& cfg, Se
 static void populateScalingListOptions(ConfigParser& parser, ConfigFile& cfg, Temporary& temp, Section& curSection)
 {
   map<string, EnumDescription<int>> scalingmodes;
-  scalingmodes["FLAT"] = { AL_SCL_FLAT, "Scaling list flat: all matrices coefficients are set to 16", ituCodecs() };
+  scalingmodes["FLAT"] = { AL_SCL_FLAT, "All matrices coefficients are set to 16", ituCodecs() };
   scalingmodes["DEFAULT"] = { AL_SCL_DEFAULT, "Default value", ituCodecs() };
 
-  scalingmodes["CUSTOM"] = { AL_SCL_CUSTOM, "Custom: a file defining the coefficient of the quantization matrices shall be provided with FileScalingList", ituCodecs() };
+  scalingmodes["CUSTOM"] = { AL_SCL_CUSTOM, "A file defining the coefficient of the quantization matrices shall be provided with FileScalingList", ituCodecs() };
   parser.addEnum(curSection, "ScalingList", cfg.Settings.eScalingList, scalingmodes, "Specifies the scaling list mode");
   parser.addSeeAlso(curSection, "ScalingList", { curSection, "FileScalingList" });
 
@@ -1134,7 +1130,7 @@ static void populateSettingsSection(ConfigParser& parser, ConfigFile& cfg, Tempo
 
   parser.addBool(curSection, "SrcSync", cfg.Settings.tChParam[0].bSrcSync, "Use synchronised source for encoder", allCodecs());
   parser.addArith(curSection, "SrcSyncChan", cfg.Settings.tChParam[0].uSrcSyncChanID, "Use synchronised source channel ID", {
-    { aomituCodecs(), 0, INT_MAX },
+    { aomituCodecs(), 0, INT32_MAX },
   });
 
 }
@@ -1153,14 +1149,14 @@ static void populateRunSection(ConfigParser& parser, ConfigFile& cfg)
 
   parser.addBool(curSection, "Loop", cfg.RunInfo.bLoop, "Specifies if it should loop back to the beginning of YUV input stream when it reaches the end of the file", allCodecs());
   map<string, EnumDescription<int>> maxPicts;
-  maxPicts["ALL"] = { INT_MAX, "Encode all frames, to reach the end of the YUV input stream", allCodecs() };
+  maxPicts["ALL"] = { INT32_MAX, "Encode all frames, to reach the end of the YUV input stream", allCodecs() };
   parser.addArithOrEnum(curSection, "MaxPicture", cfg.RunInfo.iMaxPict, maxPicts, "Number of frame to encode", {
-    { allCodecs(), 1, INT_MAX },
+    { allCodecs(), 1, INT32_MAX },
   });
   parser.addNote(curSection, "MaxPicture", "ALL should not be used with Loop = TRUE, otherwise the encoder will never end");
   parser.addSeeAlso(curSection, "MaxPicture", { curSection, "Loop" });
   parser.addArith(curSection, "FirstPicture", cfg.RunInfo.iFirstPict, "Specifies the first frame to encode", {
-    { allCodecs(), 0, INT_MAX },
+    { allCodecs(), 0, INT32_MAX },
   });
   parser.addNote(curSection, "FirstPicture", "Allowed values: integer value between 0 and the number of pictures in the input YUV file.");
   parser.addArith(curSection, "ScnChgLookAhead", cfg.RunInfo.iScnChgLookAhead, "When CmdFile is used with defined Scene change position, this parameter specifies how many frame in advance, the notification should be send to the encoder.", {
@@ -1172,13 +1168,32 @@ static void populateRunSection(ConfigParser& parser, ConfigFile& cfg)
   map<string, EnumDescription<int>> inputSleepEnums;
   inputSleepEnums["DISABLE"] = { 0, "No delay between frame processing.", allCodecs() };
   parser.addArithOrEnum(curSection, "InputSleep", cfg.RunInfo.uInputSleepInMilliseconds, inputSleepEnums, "Adds the specified interval (in milliseconds) between frame processing", {
-    { allCodecs(), 0, INT_MAX },
+    { allCodecs(), 0, INT32_MAX },
   });
   parser.addPath(curSection, "BitrateFile", cfg.RunInfo.bitrateFile, "The generated stream size for each picture and bitrate information will be written to this file", aomituCodecs());
   parser.addArith(curSection, "ForceStreamBufSize", cfg.iForceStreamBufSize, "Force the Output bitstreram Size (in bytes)", {
-    { allCodecs(), 0, INT_MAX },
+    { allCodecs(), 0, INT32_MAX },
   });
   parser.addBool(curSection, "EmulateSyncSrc", cfg.RunInfo.bEmulateSrcSync, "Emulate the Synchronised source directly from the encoder", allCodecs());
+
+  map<string, EnumDescription<int>> rateCtrlStatModes;
+  rateCtrlStatModes["STATS"] = { AL_RATECTRL_STAT_MODE_DEFAULT, "Basic Rate Control Statistics. For each frame NumBytes, MinQP, MaxQP, NumSkip, NumIntra,", aomituCodecs() };
+  rateCtrlStatModes["STATS"].description += " NumMV0";
+  rateCtrlStatModes["STATS"].description += ":NumMV1";
+  rateCtrlStatModes["STATS"].description += " : number of block XxX that have a motion vector on L0";
+  rateCtrlStatModes["STATS"].description += ":L1";
+  rateCtrlStatModes["STATS"].description += " ( ";
+  rateCtrlStatModes["STATS"].description += " AVC:8x8";
+  rateCtrlStatModes["STATS"].description += " HEVC:16x16";
+  rateCtrlStatModes["STATS"].description += " ).";
+
+  rateCtrlStatModes["STATS"].description += " Values are printed to rate_ctrl_stats.txt file.";
+
+  rateCtrlStatModes["MOTION_VECTORS"] = { AL_RATECTRL_STAT_MODE_MV, "Append used Motion Vectors to the stream buffers. For each frame motion vectors are written to motion_vectors.bin file.", aomituCodecs() };
+  parser.addEnum(curSection, "RateCtrlStats", cfg.RunInfo.rateCtrlStat, rateCtrlStatModes, "Selects the rate control statistics to embbed with stream buffers.");
+  parser.addSeeAlso(curSection, "RateCtrlStats", { curSection, "RateCtrlStats.Path" });
+  parser.addPath(curSection, "RateCtrlStats.Path", cfg.RunInfo.rateCtrlMetaPath, "If RateCtrlStats enum is set, specifys a path where the statistics files should be written", aomituCodecs());
+  parser.addSeeAlso(curSection, "RateCtrlStats.Path", { curSection, "RateCtrlStats" });
 }
 
 static void try_to_push_secondary_input(ConfigFile& cfg, Temporary& temp, vector<TConfigYUVInput>& inputList)
@@ -1428,30 +1443,30 @@ static bool IsScalingListModeAllowed(AL_EProfile eProfile, AL_EPicFormat ePicFor
 
 static bool ParseMatrice(std::ifstream& SLFile, string& sLine, int& iLine, AL_TEncSettings& Settings, ESLMode Mode)
 {
-  int iNumCoefW = (Mode < SL_8x8_Y_INTRA) ? 4 : 8;
-  int iNumCoefH = (Mode == SL_DC) ? 1 : iNumCoefW;
-  static constexpr int MAX_LUMA_DC_COEFF = 50;
+  int32_t iNumCoefW = (Mode < SL_8x8_Y_INTRA) ? 4 : 8;
+  int32_t iNumCoefH = (Mode == SL_DC) ? 1 : iNumCoefW;
+  static constexpr int32_t MAX_LUMA_DC_COEFF = 50;
 
-  int iSizeID = (Mode < SL_8x8_Y_INTRA) ? 0 : (Mode < SL_16x16_Y_INTRA) ? 1 : (Mode < SL_32x32_Y_INTRA) ? 2 : 3;
-  int iMatrixID = (Mode < SL_32x32_Y_INTRA) ? Mode % 6 : (Mode == SL_32x32_Y_INTRA) ? 0 : 3;
+  int32_t iSizeID = (Mode < SL_8x8_Y_INTRA) ? 0 : (Mode < SL_16x16_Y_INTRA) ? 1 : (Mode < SL_32x32_Y_INTRA) ? 2 : 3;
+  int32_t iMatrixID = (Mode < SL_32x32_Y_INTRA) ? Mode % 6 : (Mode == SL_32x32_Y_INTRA) ? 0 : 3;
 
   uint8_t* pMatrix = (Mode == SL_DC) ? Settings.DcCoeff : Settings.ScalingList[iSizeID][iMatrixID];
 
-  for(int i = 0; i < iNumCoefH; ++i)
+  for(int32_t i = 0; i < iNumCoefH; ++i)
   {
     getline(SLFile, sLine);
     ++iLine;
 
     stringstream ss(sLine);
 
-    for(int j = 0; j < iNumCoefW; ++j)
+    for(int32_t j = 0; j < iNumCoefW; ++j)
     {
       string sVal;
       ss >> sVal;
 
       if(!sVal.empty() && isdigit(sVal[0]))
       {
-        int iVal = std::stoi(sVal);
+        int32_t iVal = std::stoi(sVal);
 
         if(iVal == 0)
           return false;
@@ -1483,7 +1498,7 @@ static bool ParseScalingListFile(const string& sSLFileName, AL_TEncSettings& Set
   }
   ESLMode eMode;
 
-  int iLine = 0;
+  int32_t iLine = 0;
 
   ::memset(Settings.SclFlag, 0, sizeof(Settings.SclFlag));
   Settings.DcCoeffFlag = 0;

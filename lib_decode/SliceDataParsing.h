@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -9,9 +9,10 @@
 #pragma once
 
 #include "lib_common/ScalingList.h"
-#include "lib_common/SliceHeader.h"
 #include "lib_parsing/I_PictMngr.h"
 #include "lib_decode/I_DecoderCtx.h"
+#include "lib_common/AvcHeaders.h"
+#include "lib_common/HevcHeaders.h"
 
 /*****************************************************************************
    \brief The AL_LaunchDecoding function launch a frame decoding request to the Hardware IP
@@ -87,5 +88,8 @@ void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPP
    \param[in]  bIsValid          Specifies if the current NAL has been correctly decoded
 *****************************************************************************/
 void AL_HEVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPP, AL_TDecBuffers* pBufs, AL_TDecSliceParam* pSP, AL_THevcSliceHdr* pSlice, bool bIsLastVclNalInAU, bool bIsValid);
+
+void AL_SaveNalStreamBlk1(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSP);
+void AL_TerminateCurrentCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL_TDecSliceParam* pSP);
 
 /*!@}*/

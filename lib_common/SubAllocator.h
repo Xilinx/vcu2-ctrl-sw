@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -19,7 +19,7 @@ typedef struct AL_TSubAllocator
   size_t zAlignment;
 }AL_TSubAllocator;
 
-bool SubAllocator_Init(AL_TSubAllocator* pAllocator, AL_VADDR VirtualAddr, AL_PADDR PhysicalAddr, int alignmentInBytes, size_t zSize);
+bool SubAllocator_Init(AL_TSubAllocator* pAllocator, AL_VADDR VirtualAddr, AL_PADDR PhysicalAddr, int32_t alignmentInBytes, size_t zSize);
 bool SubAllocator_Deinit(AL_TSubAllocator* pAllocator);
 
 AL_HANDLE SubAllocator_Alloc(AL_TAllocator* pAllocator, size_t zSize);

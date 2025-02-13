@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "SearchDecUnit.h"
@@ -84,10 +84,10 @@ static bool isPrefixSei(AL_ECodec eCodec, AL_ENut eNut)
 }
 
 /*****************************************************************************/
-static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eCodec, int iTotalSize)
+static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eCodec, int32_t iTotalSize)
 {
   (void)eCodec;
-  int iTotalUUIDSize = 26;
+  int32_t iTotalUUIDSize = 26;
 
   if(eCodec == AL_CODEC_AVC)
     iTotalUUIDSize = 25;
@@ -95,15 +95,15 @@ static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eC
   if((int)pNal->uSize != iTotalUUIDSize)
     return false;
 
-  int iStart = 7;
+  int32_t iStart = 7;
 
   if(eCodec == AL_CODEC_AVC)
     iStart = 6;
-  int const iSize = sizeof(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID) / sizeof(*SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
+  int32_t const iSize = sizeof(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID) / sizeof(*SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
 
-  for(int i = 0; i < iSize; i++)
+  for(int32_t i = 0; i < iSize; i++)
   {
-    int iPosition = (pNal->tStartCode.uPosition + iStart + i) % iTotalSize;
+    int32_t iPosition = (pNal->tStartCode.uPosition + iStart + i) % iTotalSize;
 
     if(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID[i] != pBufs[iPosition])
       return false;
@@ -113,16 +113,16 @@ static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eC
 }
 
 /*****************************************************************************/
-static int getNumSliceInSei(uint8_t* pBufs, AL_TNal* pNal, AL_ECodec eCodec, int iTotalSize)
+static int32_t getNumSliceInSei(uint8_t* pBufs, AL_TNal* pNal, AL_ECodec eCodec, int32_t iTotalSize)
 {
   (void)eCodec;
   Rtos_Assert(checkSeiUUID(pBufs, pNal, eCodec, iTotalSize));
-  int iStart = 7;
+  int32_t iStart = 7;
 
   if(eCodec == AL_CODEC_AVC)
     iStart = 6;
-  int const iSize = sizeof(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID) / sizeof(*SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
-  int iPosition = (pNal->tStartCode.uPosition + iStart + iSize) % iTotalSize;
+  int32_t const iSize = sizeof(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID) / sizeof(*SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
+  int32_t iPosition = (pNal->tStartCode.uPosition + iStart + iSize) % iTotalSize;
   return pBufs[iPosition];
 }
 
@@ -145,12 +145,12 @@ static bool isSOFs(uint8_t markerCode)
 }
 
 /*****************************************************************************/
-static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, int* iLastVclNalInDecodingUnit)
+static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* iLastVclNalInDecodingUnit)
 {
   pCtx->iSoiIndex = 0;
   pCtx->eState = MARKER_FIND_SOI;
 
-  for(int i = 0; i < pCtx->iNalCount; ++i)
+  for(int32_t i = 0; i < pCtx->iNalCount; ++i)
   {
     AL_TNal* pCurNal = &pCtx->pNals[i];
     switch(pCtx->eState)
@@ -191,7 +191,7 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, i
 
         pCurNal->tStartCode.uPosition = pSoiNal->tStartCode.uPosition;
 
-        for(int j = i; j < pCtx->iNalCount; j++)
+        for(int32_t j = i; j < pCtx->iNalCount; j++)
           pCtx->pNals[j - i] = pCtx->pNals[j];
 
         pCtx->iNalCount -= i;
@@ -212,7 +212,7 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, i
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int iMaxNal)
+void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int32_t iMaxNal)
 {
   pCtx->eCodec = eCodec;
   pCtx->bSubFrameUnit = (eDecUnit == AL_VCL_NAL_UNIT);
@@ -253,13 +253,13 @@ uint32_t AL_SearchDecUnit_GetStorageSize(AL_TDecUnitSearchCtx* pCtx)
 }
 
 /*****************************************************************************/
-static bool isFirstSliceStatusAvailable(int iSize, int iNalHdrSize)
+static bool isFirstSliceStatusAvailable(int32_t iSize, int32_t iNalHdrSize)
 {
   return iSize > iNalHdrSize;
 }
 
 /******************************************************************************/
-static int NalHeaderSize(AL_ECodec eCodec)
+static int32_t NalHeaderSize(AL_ECodec eCodec)
 {
   switch(eCodec)
   {
@@ -284,7 +284,7 @@ static bool isFirstSlice(uint8_t* pBuf, uint32_t uPos)
 /*****************************************************************************/
 static uint32_t skipNalHeader(uint32_t uPos, AL_ECodec eCodec, uint32_t uSize)
 {
-  int iNalHdrSize = NalHeaderSize(eCodec);
+  int32_t iNalHdrSize = NalHeaderSize(eCodec);
   Rtos_Assert(iNalHdrSize);
   return (uPos + iNalHdrSize) % uSize; // skip start code + nal header
 }
@@ -309,11 +309,11 @@ static bool isFirstSliceNAL(AL_TDecUnitSearchCtx* pCtx, AL_TNal* pNal)
 }
 
 /*****************************************************************************/
-int AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx)
+int32_t AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx)
 {
-  int iLastVclNalInAU = -1;
+  int32_t iLastVclNalInAU = -1;
 
-  for(int iNal = pCtx->iNalCount - 1; iNal >= 0; --iNal)
+  for(int32_t iNal = pCtx->iNalCount - 1; iNal >= 0; --iNal)
   {
     AL_ENut eNUT = pCtx->pNals[iNal].tStartCode.uNUT;
 
@@ -328,7 +328,7 @@ int AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx)
 }
 
 /*****************************************************************************/
-bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, int* pLastVclNalInDecodingUnit)
+bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* pLastVclNalInDecodingUnit)
 {
   *pNalCount = 0;
   (void)pLastVclNalInDecodingUnit;
@@ -340,9 +340,9 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, in
     return SearchJpegDecodingUnit(pCtx, pNalCount, pLastVclNalInDecodingUnit);
 
   bool bVclNalSeen = false;
-  int iNalFound = 0;
+  int32_t iNalFound = 0;
 
-  for(int iNal = 0; iNal < pCtx->iNalCount; ++iNal)
+  for(int32_t iNal = 0; iNal < pCtx->iNalCount; ++iNal)
   {
     AL_TNal* pNal = &pCtx->pNals[iNal];
     AL_ENut eNUT = pNal->tStartCode.uNUT;
@@ -383,7 +383,7 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, in
 
     if(isVcl(pCtx->eCodec, eNUT))
     {
-      int iNalHdrSize = NalHeaderSize(pCtx->eCodec);
+      int32_t iNalHdrSize = NalHeaderSize(pCtx->eCodec);
       Rtos_Assert(iNalHdrSize > 0);
 
       if(isFirstSliceStatusAvailable(pNal->uSize, iNalHdrSize))
@@ -402,7 +402,7 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, in
           {
             pCtx->iNumSlicesRemaining--;
             *pNalCount = iNalFound;
-            int const iIsNotLastSlice = -1;
+            int32_t const iIsNotLastSlice = -1;
             *pLastVclNalInDecodingUnit = iIsNotLastSlice;
             return true;
           }
@@ -429,20 +429,20 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, in
 }
 
 /*****************************************************************************/
-int AL_SearchDecUnit_GetCurNalCount(AL_TDecUnitSearchCtx* pCtx)
+int32_t AL_SearchDecUnit_GetCurNalCount(AL_TDecUnitSearchCtx* pCtx)
 {
   return pCtx->iNalCount;
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int iNumSC, uint32_t uLastByte, bool bEOS)
+void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int32_t iNumSC, uint32_t uLastByte, bool bEOS)
 {
   AL_TNal* dst = pCtx->pNals;
 
   if(pCtx->iNalCount && iNumSC)
     dst[pCtx->iNalCount - 1].uSize = DeltaPosition(dst[pCtx->iNalCount - 1].tStartCode.uPosition, pSC[0].uPosition, pCtx->uStreamBufSize);
 
-  for(int i = 0; i < iNumSC; i++)
+  for(int32_t i = 0; i < iNumSC; i++)
   {
     dst[pCtx->iNalCount].tStartCode = pSC[i];
 
@@ -458,7 +458,7 @@ void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int iNumNal)
+void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int32_t iNumNal)
 {
   if(iNumNal)
     pCtx->iCurNalStreamOffset = (pCtx->pNals[iNumNal - 1].tStartCode.uPosition + pCtx->pNals[iNumNal - 1].uSize) % pCtx->uStreamBufSize;
@@ -468,7 +468,7 @@ void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int iNumNal)
 }
 
 /*****************************************************************************/
-int AL_SearchDecUnit_GetCurOffset(AL_TDecUnitSearchCtx* pCtx)
+int32_t AL_SearchDecUnit_GetCurOffset(AL_TDecUnitSearchCtx* pCtx)
 {
   return pCtx->iCurNalStreamOffset;
 }

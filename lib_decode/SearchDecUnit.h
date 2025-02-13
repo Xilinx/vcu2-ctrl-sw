@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -24,15 +24,15 @@ typedef struct AL_TDecUnitSearchCtx
   bool bSubFrameUnit;
 
   AL_TNal* pNals;
-  int iMaxNal;
-  int iNalCount;
+  int32_t iMaxNal;
+  int32_t iNalCount;
 
   bool bEOS;
 
-  int iCurNalStreamOffset;
+  int32_t iCurNalStreamOffset;
 
-  int iNumSlicesRemaining;
-  int iSoiIndex;
+  int32_t iNumSlicesRemaining;
+  int32_t iSoiIndex;
   EMarkerState eState;
 }AL_TDecUnitSearchCtx;
 
@@ -45,7 +45,7 @@ static inline size_t DeltaPosition(uint32_t uFirstPos, uint32_t uSecondPos, uint
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int iMaxNal);
+void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int32_t iMaxNal);
 
 void AL_SearchDecUnit_Reset(AL_TDecUnitSearchCtx* pCtx);
 
@@ -53,14 +53,14 @@ void AL_SearchDecUnit_SetStream(AL_TDecUnitSearchCtx* pCtx, uint8_t* pStream, ui
 
 uint32_t AL_SearchDecUnit_GetStorageSize(AL_TDecUnitSearchCtx* pCtx);
 
-bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int* pNalCount, int* iLastVclNalInDecodingUnit);
+bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* iLastVclNalInDecodingUnit);
 
-int AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx);
+int32_t AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx);
 
-int AL_SearchDecUnit_GetCurNalCount(AL_TDecUnitSearchCtx* pCtx);
+int32_t AL_SearchDecUnit_GetCurNalCount(AL_TDecUnitSearchCtx* pCtx);
 
-void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int iNumSC, uint32_t uLastByte, bool bEOS);
+void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int32_t iNumSC, uint32_t uLastByte, bool bEOS);
 
-void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int iNumNal);
+void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int32_t iNumNal);
 
-int AL_SearchDecUnit_GetCurOffset(AL_TDecUnitSearchCtx* pCtx);
+int32_t AL_SearchDecUnit_GetCurOffset(AL_TDecUnitSearchCtx* pCtx);

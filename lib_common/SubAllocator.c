@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "SubAllocator.h"
@@ -11,7 +11,7 @@
 
 #define LNK_PREV 1
 #define LNK_NEXT 2
-#define PRIV_HEADER_SIZE 1
+#define PRIV_HEADER_SIZE 3
 #define PRIV_FOOTER_SIZE 1
 #define PRIV_SIZE (PRIV_HEADER_SIZE + PRIV_FOOTER_SIZE)
 #define MIN_SIZE 2 // should be big enough to store LinkList of free chunks
@@ -236,7 +236,7 @@ AL_PADDR SubAllocator_GetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 }
 
 /*****************************************************************************/
-bool SubAllocator_Init(AL_TSubAllocator* pAllocator, AL_VADDR pVirtualAddr, AL_PADDR uPhysicalAddr, int iAlignmentInBytes, size_t zSize)
+bool SubAllocator_Init(AL_TSubAllocator* pAllocator, AL_VADDR pVirtualAddr, AL_PADDR uPhysicalAddr, int32_t iAlignmentInBytes, size_t zSize)
 {
   if(!pAllocator || !pVirtualAddr)
     return false;

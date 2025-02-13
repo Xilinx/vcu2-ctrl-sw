@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -16,6 +16,6 @@
 uint32_t GetNonVclSize(AL_TCircBuffer* pBufStream);
 void UpdateContextAtEndOfFrame(AL_TDecCtx* pCtx);
 
-bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx);
+bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal);
 
 /*!@}*/

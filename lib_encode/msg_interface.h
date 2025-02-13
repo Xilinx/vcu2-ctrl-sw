@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -54,6 +54,8 @@ enum {
 
 enum {
   SMART_CMD_SET_COST_MODE,
+  SMART_CMD_SET_MAX_PICTURE_SIZE,
+  SMART_CMD_SET_MAX_PICTURE_SIZE_PER_FRAME_TYPE,
   SMART_CMD_SET_AUTO_QP_THRESHOLD_AND_DELTA,
   SMART_CMD_RESTART_GOP,
   SMART_CMD_RESTART_GOP_RECOVERY_POINT,
@@ -214,6 +216,7 @@ struct msg_interface_smart_req {
   uint64_t hEnc;
   uint32_t cmd;
   bool costMode;
+  uint32_t uMaxPictureSize;
   bool bUserAutoQP;
   AL_TAutoQPCtrl userAutoQPValues;
   int32_t iGopLength;
@@ -229,8 +232,8 @@ struct msg_interface_smart_req {
   int16_t iMinQP;
   int16_t iMaxQP;
   AL_ESliceType sliceType;
-  int16_t uIPDelta;
-  int16_t uPBDelta;
+  int16_t iIPDelta;
+  int16_t iPBDelta;
   AL_TDimension tDim;
   int8_t iBetaOffset;
   int8_t iTcOffset;

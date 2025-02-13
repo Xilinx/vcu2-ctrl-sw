@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "DecFramePool.h"
@@ -48,8 +48,8 @@ bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL
 
   TFourCC tFourCC = AL_GetFourCC(tPicFormat);
 
-  int minPitch = RndPitch(tDim.iWidth, &tPicFormat);
-  int iSizeYuv = AL_DecGetAllocSize_Frame(tDim, minPitch, tPicFormat);
+  int32_t minPitch = RndPitch(tDim.iWidth, &tPicFormat);
+  int32_t iSizeYuv = AL_DecGetAllocSize_Frame(tDim, minPitch, tPicFormat);
 
   while(pCtx->uFrameNum < uFrameNum)
   {

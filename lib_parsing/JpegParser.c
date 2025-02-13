@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "JpegParser.h"
@@ -50,7 +50,7 @@ static bool ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
   pJP->picture_height = u(pRP, 16);
   pJP->picture_width = u(pRP, 16);
 
-  int num_comp = u(pRP, 8);
+  int32_t num_comp = u(pRP, 8);
 
   if(num_comp != 1 && num_comp != 3)
     return false;
@@ -60,7 +60,7 @@ static bool ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
   pJP->luma_vi = u(pRP, 4);
   pJP->quant_tab_selectY = u(pRP, 8);
 
-  for(int i = 1; i < num_comp; ++i)
+  for(int32_t i = 1; i < num_comp; ++i)
   {
     pJP->iID[i] = u(pRP, 8); // skip component identifier
     pJP->chroma_hi = u(pRP, 4);
@@ -86,11 +86,11 @@ static bool ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 /*****************************************************************************/
 static bool ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 {
-  int num_comp = u(pRP, 8);
+  int32_t num_comp = u(pRP, 8);
 
-  for(int i = 0; i < num_comp; ++i)
+  for(int32_t i = 0; i < num_comp; ++i)
   {
-    int iID = u(pRP, 8);
+    int32_t iID = u(pRP, 8);
 
     if(iID == pJP->iID[0])
     {
@@ -116,25 +116,25 @@ static bool ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 }
 
 /*****************************************************************************/
-static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int segment_length)
+static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segment_length)
 {
-  int iCurOffset = offset(pRP) >> 3;
-  int iEndOffset = iCurOffset + segment_length;
+  int32_t iCurOffset = offset(pRP) >> 3;
+  int32_t iEndOffset = iCurOffset + segment_length;
 
   while(iCurOffset < iEndOffset)
   {
-    int precision_flag = u(pRP, 4);
+    int32_t precision_flag = u(pRP, 4);
 
     if(precision_flag > 1)
       return false;
 
     quant_jpeg_t* pBuf = (quant_jpeg_t*)pQuant->tMD.pVirtualAddr;
-    int iID = u(pRP, 4);
+    int32_t iID = u(pRP, 4);
     pBuf += iID * AL_JPEG_NUM_QUANT_COEFF;
 
     Rtos_Memset(pBuf, 0, AL_JPEG_NUM_QUANT_COEFF);
 
-    for(int i = 0; i < AL_JPEG_NUM_QUANT_COEFF; ++i)
+    for(int32_t i = 0; i < AL_JPEG_NUM_QUANT_COEFF; ++i)
       pBuf[i] = u(pRP, 8 << precision_flag);
 
     iCurOffset = offset(pRP) >> 3;
@@ -144,28 +144,28 @@ static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int segment_le
 }
 
 /*****************************************************************************/
-static void ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pHuff, int segment_length)
+static void ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pHuff, int32_t segment_length)
 {
-  int iCurOffset = offset(pRP) >> 3;
-  int iEndOffset = iCurOffset + segment_length;
+  int32_t iCurOffset = offset(pRP) >> 3;
+  int32_t iEndOffset = iCurOffset + segment_length;
 
   while(iCurOffset < iEndOffset)
   {
-    int IsACTable = u(pRP, 4);
+    int32_t IsACTable = u(pRP, 4);
     uint8_t* pBuf = pHuff->tMD.pVirtualAddr + (IsACTable ? HUFFMAN_AC_OFFSET : HUFFMAN_DC_OFFSET);
 
-    int iID = u(pRP, 4);
+    int32_t iID = u(pRP, 4);
     pBuf += iID * HUFFMAN_TABLE_SIZE;
 
     Rtos_Memset(pBuf, 0, IsACTable ? HUFFMAN_AC_SIZE : HUFFMAN_DC_SIZE);
-    int iNumOffset = iID * 2 + IsACTable;
+    int32_t iNumOffset = iID * 2 + IsACTable;
 
-    for(int i = 0; i < 16; ++i)
+    for(int32_t i = 0; i < 16; ++i)
       pJP->iNumHuff[iNumOffset][i] = u(pRP, 8);
 
-    for(int i = 0; i < 16; ++i)
+    for(int32_t i = 0; i < 16; ++i)
     {
-      for(int j = 0; j < pJP->iNumHuff[iNumOffset][i]; ++j)
+      for(int32_t j = 0; j < pJP->iNumHuff[iNumOffset][i]; ++j)
         *pBuf++ = u(pRP, 8);
     }
 
@@ -179,22 +179,22 @@ static void BuildMinMaxTable(AL_TDecJpegParam* pJP, TBuffer* pMinMaxVal)
   uint16_t* pBufOutCode = (uint16_t*)pMinMaxVal->tMD.pVirtualAddr;
   uint8_t* pBufOutValPtr = pMinMaxVal->tMD.pVirtualAddr + VALPTR_OFFSET;
 
-  for(int iTab = 0; iTab < 2; ++iTab)
+  for(int32_t iTab = 0; iTab < 2; ++iTab)
   {
-    for(int IsAC = 0; IsAC < 2; ++IsAC)
+    for(int32_t IsAC = 0; IsAC < 2; ++IsAC)
     {
-      int iNumOffset = iTab * 2 + IsAC;
-      int* pBITS = pJP->iNumHuff[iNumOffset];
+      int32_t iNumOffset = iTab * 2 + IsAC;
+      int32_t* pBITS = pJP->iNumHuff[iNumOffset];
 
       /* Figure C.1: make table of Huffman code length for each symbol */
-      int p = 0;
+      int32_t p = 0;
       char huffsize[257];
       unsigned int huffcode[257];
       unsigned int code;
 
-      for(int l = 1; l <= 16; l++)
+      for(int32_t l = 1; l <= 16; l++)
       {
-        int i = (int)pBITS[l - 1];
+        int32_t i = (int)pBITS[l - 1];
 
         while(i--)
           huffsize[p++] = (char)l;
@@ -204,7 +204,7 @@ static void BuildMinMaxTable(AL_TDecJpegParam* pJP, TBuffer* pMinMaxVal)
 
       /* Figure C.2: generate the codes themselves */
       code = 0;
-      int si = huffsize[0];
+      int32_t si = huffsize[0];
       p = 0;
 
       while(huffsize[p])
@@ -219,9 +219,9 @@ static void BuildMinMaxTable(AL_TDecJpegParam* pJP, TBuffer* pMinMaxVal)
         si++;
       }
 
-      int j = 0;
+      int32_t j = 0;
 
-      for(int i = 0; i < 16; ++i)
+      for(int32_t i = 0; i < 16; ++i)
       {
         if(pBITS[i] > 0)
         {
@@ -263,7 +263,7 @@ bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* p
   while(!IsSliceData(eMarker) && get_avail_size(pRP) >= 32)
   {
     eMarker = u(pRP, 16);
-    int segment_length = u(pRP, 16) - 2;
+    int32_t segment_length = u(pRP, 16) - 2;
     switch(eMarker)
     {
     case SOS_MARKER:

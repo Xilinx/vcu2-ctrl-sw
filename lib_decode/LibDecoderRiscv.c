@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <alloca.h>
@@ -56,7 +56,7 @@
 
 typedef struct
 {
-  int fd;
+  int32_t fd;
   AL_THREAD poller;
   volatile bool is_shutdown;
 }AL_RiscvDecoderCtx;
@@ -78,10 +78,10 @@ typedef struct AL_TRiscvMetaData
 struct rd_wr_ctx
 {
   char* buffer;
-  int pos;
+  int32_t pos;
 };
 
-static void write_cb(int len, void* in, void* args)
+static void write_cb(int32_t len, void* in, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
@@ -89,7 +89,7 @@ static void write_cb(int len, void* in, void* args)
   ctx->pos += len;
 }
 
-static void read_cb(int len, void* out, void* args)
+static void read_cb(int32_t len, void* out, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
@@ -138,9 +138,9 @@ static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void)
   return pMeta;
 }
 
-static int getMaxEventSize(void)
+static int32_t getMaxEventSize(void)
 {
-  int max = 0;
+  int32_t max = 0;
 
   max = MAX(max, msg_interface_evt_bitstream_buffer_refcount_get_size());
   max = MAX(max, msg_interface_evt_display_picture_refcount_get_size());
@@ -246,10 +246,12 @@ static void handleEvtDisplay(struct msg_interface_evt_display* evt)
     {
       pDispMeta->eOutputID = evt->info.eOutputID;
       pDispMeta->ePicStruct = evt->info.ePicStruct;
+      pDispMeta->uCrc = evt->info.uCRC;
       pDispMeta->tPos = evt->info.tPos;
       pDispMeta->uStreamBitDepthC = evt->info.uBitDepthC;
       pDispMeta->uStreamBitDepthY = evt->info.uBitDepthY;
       pDispMeta->tCrop = evt->info.tCrop;
+      pDispMeta->tPos = evt->info.tPos;
     }
   }
 
@@ -346,7 +348,7 @@ static void* pollerThread(void* arg)
 {
   AL_RiscvDecoderCtx* pCtx = arg;
   struct codec_event event;
-  int ret;
+  int32_t ret;
 
   (void)arg;
 
@@ -427,7 +429,7 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
   struct codec_cmd_reply cmd_reply;
   AL_RiscvDecoderCtx* pCtx = ctx;
   AL_HDecoderWrapper* pWrapper;
-  int ret;
+  int32_t ret;
 
   AL_TDecSettings* pSettings = (AL_TDecSettings*)pSet;
   AL_TDecCallBacks* pCB = (AL_TDecCallBacks*)pCallBacks;
@@ -490,7 +492,7 @@ static void AL_Decoder_Destroy_Riscv(AL_HDecoder hDec)
 }
 
 /*****************************************************************************/
-static void AL_Decoder_SetParam_Riscv(AL_HDecoder hDec, const char* sPrefix, int iFrmID, int iNumFrm, bool bShouldPrintFrameDelimiter)
+static void AL_Decoder_SetParam_Riscv(AL_HDecoder hDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter)
 {
   struct msg_interface_setparam_req_full req;
   AL_HDecoderWrapper* pWrapper = hDec;
@@ -527,7 +529,7 @@ static bool AL_Decoder_PushStreamBuffer_Riscv(AL_HDecoder hDec, AL_TBuffer* pBuf
   AL_HDecoderWrapper* pWrapper = hDec;
   struct codec_cmd_reply cmd_reply;
   bool res;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_PUSH_BITSTREAM_BUFFER_REQ;
   req.req.hDec = pWrapper->hDec;
@@ -614,8 +616,8 @@ static bool AL_Decoder_PutDisplayPicture_Riscv(AL_HDecoder hDec, AL_TBuffer* pDi
   struct codec_cmd_reply cmd_reply;
   AL_TPixMapMetaData* pMeta;
   bool res;
-  int ret;
-  int i;
+  int32_t ret;
+  int32_t i;
 
   pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_PIXMAP);
 
@@ -662,11 +664,12 @@ static bool AL_Decoder_SetDecOutputSettings_Riscv(AL_HDecoder hDec, AL_TDecOutpu
   AL_HDecoderWrapper* pWrapper = hDec;
   struct codec_cmd_reply cmd_reply;
   bool res;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_CONFIGURE_OUTPUT_SETTINGS_REQ;
 
   req.req.hDec = pWrapper->hDec;
+
   req.req.bCustomFormat = pDecOutputSettings->bCustomFormat;
 
   req.req.tPicFormat = pDecOutputSettings->tPicFormat;
@@ -681,13 +684,13 @@ static bool AL_Decoder_SetDecOutputSettings_Riscv(AL_HDecoder hDec, AL_TDecOutpu
 }
 
 /*****************************************************************************/
-static int AL_Decoder_GetMaxBD_Riscv(AL_HDecoder hDec)
+static int32_t AL_Decoder_GetMaxBD_Riscv(AL_HDecoder hDec)
 {
   AL_HDecoderWrapper* pWrapper = hDec;
   struct msg_interface_get_maxdepth_req_full req;
   struct msg_interface_get_maxdepth_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_MAXDEPTH_REQ;
   req.req.hDec = pWrapper->hDec;
@@ -706,7 +709,7 @@ static AL_ECodec AL_Decoder_GetCodec_Riscv(AL_HDecoder hDec)
   struct msg_interface_get_codec_req_full req;
   struct msg_interface_get_codec_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_CODEC_REQ;
   req.req.hDec = pWrapper->hDec;
@@ -725,7 +728,7 @@ static AL_ERR AL_Decoder_GetLastError_Riscv(AL_HDecoder hDec)
   struct msg_interface_get_last_error_req_full req;
   struct msg_interface_get_last_error_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_GET_LAST_ERROR_REQ;
   req.req.hDec = pWrapper->hDec;
@@ -758,7 +761,7 @@ static bool AL_Decoder_PreallocateBuffers_Riscv(AL_HDecoder hDec)
   struct msg_interface_preallocate_buffers_req_full req;
   struct msg_interface_preallocate_buffers_reply reply;
   struct codec_cmd_reply cmd_reply;
-  int ret;
+  int32_t ret;
 
   req.hdr.type = MSG_INTERFACE_TYPE_PREALLOCATE_BUFFERS_REQ;
   req.req.hDec = pWrapper->hDec;

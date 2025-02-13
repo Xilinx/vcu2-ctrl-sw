@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -6,28 +6,31 @@
 #include <stdint.h>
 #include "lib_common/FourCC.h"
 
-#define IMPLEMENT_SIZE_TOR_TYPE(type, type_san) \
-static int get_size_##type_san(void) \
+#define IMPLEMENT_SIZE_FOR_TYPE(type, type_san) \
+__attribute__ ((unused)) \
+static int32_t get_size_##type_san(void) \
 { \
   return sizeof(type); \
 }
 
-#define IMPLEMENT_MARSHALL_TOR_TYPE(type, type_san) \
+#define IMPLEMENT_MARSHALL_FOR_TYPE(type, type_san) \
+__attribute__ ((unused)) \
 static void marshall_##type_san(type *in, void (*write_cb)(int, void *, void *), void *arg) \
 { \
   write_cb(sizeof(*in), in, arg); \
 }
 
-#define IMPLEMENT_UNMARSHALL_TOR_TYPE(type, type_san) \
+#define IMPLEMENT_UNMARSHALL_FOR_TYPE(type, type_san) \
+__attribute__ ((unused)) \
 static void unmarshall_##type_san(type *in, void (*read_cb)(int, void *, void *), void *arg) \
 { \
   read_cb(sizeof(*in), in, arg); \
 }
 
 #define IMPLEMENT_ALL_FOR_TYPE(type, type_san) \
-IMPLEMENT_SIZE_TOR_TYPE(type, type_san) \
-IMPLEMENT_MARSHALL_TOR_TYPE(type, type_san) \
-IMPLEMENT_UNMARSHALL_TOR_TYPE(type, type_san)
+IMPLEMENT_SIZE_FOR_TYPE(type, type_san) \
+IMPLEMENT_MARSHALL_FOR_TYPE(type, type_san) \
+IMPLEMENT_UNMARSHALL_FOR_TYPE(type, type_san)
 
 IMPLEMENT_ALL_FOR_TYPE(uint8_t, uint8_t)
 IMPLEMENT_ALL_FOR_TYPE(int8_t, int8_t)

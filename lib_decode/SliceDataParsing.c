@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -36,7 +36,7 @@ static void setBufferHandle(const TBuffer* in, TBuffer* out)
 /******************************************************************************/
 static void AL_sGetToggleBuffers(const AL_TDecCtx* pCtx, AL_TDecBuffers* pBufs)
 {
-  const int toggle = pCtx->uToggle;
+  const int32_t toggle = pCtx->uToggle;
   setBufferHandle(&pCtx->PoolListRefAddr[toggle], &pBufs->tListRef);
   setBufferHandle(&pCtx->PoolVirtRefAddr[toggle], &pBufs->tListVirtRef);
   setBufferHandle(&pCtx->PoolCompData[toggle], &pBufs->tCompData);
@@ -60,23 +60,15 @@ static void AL_sSaveCommandBlk2(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL
 {
   (void)pPP;
 
-  AL_TStreamSettings const* pStreamSettings = &pCtx->tInitialStreamSettings;
-  int const iMaxBitDepth = pStreamSettings->iBitDepth;
   AL_TBuffer* pRec = pCtx->pRecs.pFrame;
-
-  uint32_t uPitch = AL_PixMapBuffer_GetPlanePitch(pRec, AL_PLANE_Y);
-  Rtos_Assert(uPitch != 0);
-
-  // The first version supported only 8 or 10 bit with a flag at pos 31.
-  // For backward compatibility, the bit 30 is used to set 12 bits output picture bitdepth
-  uint32_t uPictureBitDepth = (iMaxBitDepth - 8);
-  int iDec2RecBitDepthOffset = 28;
-
-  uPictureBitDepth <<= iDec2RecBitDepthOffset;
-  pBufs->uPitch = uPitch | uPictureBitDepth;
 
   TFourCC tFourCC = AL_PixMapBuffer_GetFourCC(pRec);
   AL_EPlaneMode ePlaneMode = AL_GetPlaneMode(tFourCC);
+
+  pBufs->uBitdepth = AL_GetBitDepth(tFourCC);
+  pBufs->uPitch = AL_PixMapBuffer_GetPlanePitch(pRec, AL_PLANE_Y);
+
+  Rtos_Assert(pBufs->uPitch != 0);
 
   AL_EPlaneId eFirstCPlane = AL_PLANE_MODE_PLANAR == ePlaneMode ? AL_PLANE_U : AL_PLANE_UV;
   pBufs->tRecY.tMD.uPhysicalAddr = AL_PixMapBuffer_GetPlanePhysicalAddress(pRec, AL_PLANE_Y);
@@ -107,8 +99,6 @@ static void AL_sSaveCommandBlk2(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL
 
   if(pCtx->pChanParam->tOutputSettings.bCustomFormat)
   {
-    bool bForceRasterInDec2 = false;
-
     pRec = pCtx->pRecs.pSecondOutputFrame;
 
     TFourCC tFourCCSecondOutput = AL_PixMapBuffer_GetFourCC(pRec);
@@ -117,19 +107,10 @@ static void AL_sSaveCommandBlk2(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL
     AL_EPlaneId eFirstPlaneSecondOutput = ePlaneModeSecondOutput == AL_PLANE_MODE_INTERLEAVED ? AL_PLANE_YUV : AL_PLANE_Y;
     AL_EPlaneId eChromaPlaneSecondOutput = ePlaneModeSecondOutput == AL_PLANE_MODE_PLANAR ? AL_PLANE_U : AL_PLANE_UV;
 
-    if(bForceRasterInDec2)
-    {
-      AL_TPicFormat tPicFormat;
-      Rtos_Memset(&tPicFormat, 0, sizeof(tPicFormat));
-      tPicFormat.uBitDepth = uPictureBitDepth;
-      tPicFormat.eStorageMode = AL_FB_RASTER;
-      uPitch = AL_Decoder_GetMinPitch(pStreamSettings->tDim.iWidth, &tPicFormat);
-    }
-    else
-      uPitch = AL_PixMapBuffer_GetPlanePitch(pRec, eFirstPlaneSecondOutput);
-    Rtos_Assert(uPitch != 0);
+    pBufs->uBitdepthSecondOutput = AL_GetBitDepth(tFourCCSecondOutput);
+    pBufs->uPitchSecondOutput = AL_PixMapBuffer_GetPlanePitch(pRec, eFirstPlaneSecondOutput);
+    Rtos_Assert(pBufs->uPitchSecondOutput != 0);
 
-    pBufs->uPitchSecondOutput = uPitch | uPictureBitDepth;
     pBufs->tRecSecondOutputY.tMD.uPhysicalAddr = AL_PixMapBuffer_GetPlanePhysicalAddress(pRec, eFirstPlaneSecondOutput);
     pBufs->tRecSecondOutputY.tMD.pVirtualAddr = AL_PixMapBuffer_GetPlaneAddress(pRec, eFirstPlaneSecondOutput);
     pBufs->tRecSecondOutputC1.tMD.uPhysicalAddr = AL_PixMapBuffer_GetPlanePhysicalAddress(pRec, eChromaPlaneSecondOutput);
@@ -150,7 +131,7 @@ static void AL_sSaveCommandBlk2(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL
 }
 
 /*****************************************************************************/
-static void AL_sSaveNalStreamBlk1(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSP)
+void AL_SaveNalStreamBlk1(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSP)
 {
   (void)pSP;
   pCtx->NalStream = pCtx->Stream;
@@ -190,12 +171,14 @@ static void AL_SetBufferAddrs(AL_TDecCtx* pCtx, AL_TDecBufferAddrs* pBufAddrs)
 
   Rtos_Assert(pPictBuffers->tStream.tMD.uSize > 0);
   pBufAddrs->uStreamSize = pPictBuffers->tStream.tMD.uSize;
+  pBufAddrs->tDecBuffers.uBitdepth = pPictBuffers->uBitdepth;
   pBufAddrs->tDecBuffers.uPitch = pPictBuffers->uPitch;
 
   if(pCtx->pChanParam->tOutputSettings.bCustomFormat)
   {
     pBufAddrs->tDecBuffers.pRecSecondOutputY = pPictBuffers->tRecSecondOutputY.tMD.uPhysicalAddr;
     pBufAddrs->tDecBuffers.pRecSecondOutputC1 = pPictBuffers->tRecSecondOutputC1.tMD.uPhysicalAddr;
+    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = pPictBuffers->uBitdepthSecondOutput;
     pBufAddrs->tDecBuffers.uPitchSecondOutput = pPictBuffers->uPitchSecondOutput;
     pBufAddrs->tDecBuffers.pRecSecondOutputC2 = pPictBuffers->tRecSecondOutputC2.tMD.uPhysicalAddr;
   }
@@ -203,6 +186,7 @@ static void AL_SetBufferAddrs(AL_TDecCtx* pCtx, AL_TDecBufferAddrs* pBufAddrs)
   {
     pBufAddrs->tDecBuffers.pRecSecondOutputY = 0;
     pBufAddrs->tDecBuffers.pRecSecondOutputC1 = 0;
+    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = 0;
     pBufAddrs->tDecBuffers.uPitchSecondOutput = 0;
     pBufAddrs->tDecBuffers.pRecSecondOutputC2 = 0;
   }
@@ -312,7 +296,11 @@ void AL_LaunchFrameDecoding(AL_TDecCtx* pCtx)
   AL_TDecSliceParam* pSP = (AL_TDecSliceParam*)pCtx->PoolSP[pCtx->uToggle].tMD.pVirtualAddr;
   pSP->uParsingId = 0;
 
-  AL_IDecScheduler_DecodeOneFrame(pCtx->pScheduler, pCtx->hChannel, &pCtx->PoolPP[pCtx->uToggle], &BufAddrs, &pCtx->PoolSP[pCtx->uToggle].tMD);
+  // ToDo : #if AL_ENABLE_ARCH_WITHOUT_SCHEDULER
+  if(pCtx->pScheduler)
+  {
+    AL_IDecScheduler_DecodeOneFrame(pCtx->pScheduler, pCtx->hChannel, &pCtx->PoolPP[pCtx->uToggle], &BufAddrs, &pCtx->PoolSP[pCtx->uToggle].tMD);
+  }
 
   pCtx->tCurrentFrameCtx.uCurTileID = 0;
 
@@ -325,7 +313,7 @@ void AL_LaunchFrameDecoding(AL_TDecCtx* pCtx)
 /*****************************************************************************/
 static void AL_InitRefBuffers(AL_TDecCtx* pCtx, AL_TDecBuffers* pBufs)
 {
-  int iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
   pCtx->uNumRef[iOffset] = 0;
 
   uint8_t uNode = 0;
@@ -379,14 +367,14 @@ void AL_CancelFrameBuffers(AL_TDecCtx* pCtx)
 {
   AL_PictMngr_CancelFrame(&pCtx->PictMngr);
 
-  int iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
   AL_PictMngr_UnlockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->uFrameIDRefList[iOffset], pCtx->uMvIDRefList[iOffset]);
   UpdateContextAtEndOfFrame(pCtx);
   Rtos_ReleaseSemaphore(pCtx->Sem);
 }
 
 /*****************************************************************************/
-static void AL_TerminateCurrentCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL_TDecSliceParam* pSP)
+void AL_TerminateCurrentCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL_TDecSliceParam* pSP)
 {
   AL_TDecBuffers* pBufs = &pCtx->PoolPB[pCtx->uToggle];
 
@@ -471,13 +459,13 @@ void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPP
   if(pSP->SliceFirstLCU)
     pSP->FirstLcuTileID = pSP->DependentSlice ? pPrevSP->FirstLcuTileID : pCtx->tCurrentFrameCtx.uCurTileID;
 
-  AL_sSaveNalStreamBlk1(pCtx, pSP);
+  AL_SaveNalStreamBlk1(pCtx, pSP);
 
   if(bIsLastVclNalInAU)
     AL_TerminateCurrentCommand(pCtx, pPP, pSP);
 }
 
-// static int dumbCounter = 0;
+// static int32_t dumbCounter = 0;
 /*****************************************************************************/
 void AL_HEVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSP, AL_THevcSliceHdr const* pSlice, AL_TScl const* pSclLst, AL_TDecBuffers* pBufs)
 {
@@ -525,7 +513,7 @@ void AL_HEVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pP
     pSP->FirstLcuTileID = pSP->DependentSlice ? pPrevSP->FirstLcuTileID : pCtx->tCurrentFrameCtx.uCurTileID;
   }
 
-  AL_sSaveNalStreamBlk1(pCtx, pSP);
+  AL_SaveNalStreamBlk1(pCtx, pSP);
 
   if(bIsLastVclNalInAU)
     AL_TerminateCurrentCommand(pCtx, pPP, pSP);

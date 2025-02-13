@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -17,7 +17,7 @@ public:
   virtual bool ReadFrame(AL_TBuffer* pFrameBuffer);
 
   void SeekA(uint32_t uFrameIdx); // seek to Absolution position from the beginning
-  void SeekR(int iFrameDlt);      // seek to Relative position from the current position (both direction allowed)
+  void SeekR(int32_t iFrameDlt);      // seek to Relative position from the current position (both direction allowed)
 
   void SetRndDim(uint32_t uRndDim) { m_uRndDim = uRndDim; };
 };

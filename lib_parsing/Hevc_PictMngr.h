@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -11,6 +11,7 @@
 
 #include "I_PictMngr.h"
 #include "lib_common_dec/DecPicParam.h"
+#include "lib_common/HevcHeaders.h"
 
 /*****************************************************************************
    \brief This function updates the reconstructed resolution information

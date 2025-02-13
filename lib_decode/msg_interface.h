@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -170,9 +170,6 @@ struct msg_interface_configure_output_settings_req {
   uint64_t hDec;
   uint64_t pDisplay;
   bool bCustomFormat;
-  bool bOutputAll;
-  bool bDisableFilmGrain;
-  AL_TWindow tFbcDisableWindow;
   AL_TPicFormat tPicFormat;
 };
 DECLARE_FULL_REQ(msg_interface_configure_output_settings_req);

@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-#include <stdexcept>
-
 #include "IpDevice.h"
+
+#include <stdexcept>
+#include "lib_app/AllocatorHelper.h"
 #include "lib_app/utils.h"
 #include <algorithm>
 #include <sstream>
@@ -12,17 +13,10 @@ extern "C"
 {
 #include "lib_fpga/DmaAlloc.h"
 #include "lib_log/TimerSoftware.h"
+#include "lib_rtos/utils.h"
 }
+
 using namespace std;
-
-AL_TAllocator* createDmaAllocator(const char* deviceName)
-{
-  auto h = AL_DmaAlloc_Create(deviceName);
-
-  if(h == nullptr)
-    throw runtime_error("Can't find dma allocator (trying to use " + string(deviceName) + ")");
-  return h;
-}
 
 extern "C"
 {
@@ -31,17 +25,33 @@ extern "C"
 
 void CIpDevice::ConfigureRiscv(CIpDeviceParam& param)
 {
+  int32_t iEncDevicePathscount;
+
   m_pScheduler = nullptr;
-  m_ctx = AL_Riscv_Encode_CreateCtx(param.pCfgFile->RunInfo.encDevicePaths.back().c_str());
+  m_ctx = nullptr;
+
+  iEncDevicePathscount = param.pCfgFile->RunInfo.encDevicePaths.size();
+
+  for(int32_t i = (iEncDevicePathscount - 1); i >= 0; --i)
+  {
+    const char* sDevicePath = param.pCfgFile->RunInfo.encDevicePaths[i].c_str();
+    m_ctx = AL_Riscv_Encode_CreateCtx(sDevicePath);
+
+    if(m_ctx)
+      break;
+    Rtos_Log(AL_LOG_INFO, "Failed to open device '%s'", sDevicePath);
+  }
 
   if(!m_ctx)
-    throw std::runtime_error("Failed to create context (trying to use " + param.pCfgFile->RunInfo.encDevicePaths.back() + ")");
+    throw std::runtime_error("Failed to create context");
 
-  m_pAllocator = AL_Riscv_Encode_DmaAlloc_Create(m_ctx);
+  AL_TAllocator* pRiscvAllocator = AL_Riscv_Encode_DmaAlloc_Create(m_ctx);
   m_pTimer = nullptr;
 
-  if(!m_pAllocator)
+  if(!pRiscvAllocator)
     throw runtime_error("Can't find dma allocator");
+
+  m_pAllocator.reset(pRiscvAllocator, &AL_Allocator_Destroy);
 }
 
 CIpDevice::~CIpDevice(void)
@@ -55,8 +65,6 @@ CIpDevice::~CIpDevice(void)
   if(m_ctx)
     AL_Riscv_Encode_DestroyCtx(m_ctx);
 
-  if(m_pAllocator)
-    AL_Allocator_Destroy(m_pAllocator);
 }
 
 void CIpDevice::Configure(CIpDeviceParam& param)

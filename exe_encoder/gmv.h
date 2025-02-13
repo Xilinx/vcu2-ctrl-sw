@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -17,7 +17,7 @@ struct GMV final
 {
   ~GMV(void) = default;
 
-  explicit GMV(std::string const& sGMVFileName, int iFirstFrame = 0) : m_iFirstFrame(iFirstFrame)
+  explicit GMV(std::string const& sGMVFileName, int32_t iFirstFrame = 0) : m_iFirstFrame(iFirstFrame)
   {
     if(sGMVFileName.empty())
       return;
@@ -42,8 +42,8 @@ struct GMV final
 
 private:
   std::ifstream m_input;
-  int const m_iFirstFrame;
-  int m_iNextFrame;
-  int m_iNextGMV_x;
-  int m_iNextGMV_y;
+  int32_t const m_iFirstFrame;
+  int32_t m_iNextFrame;
+  int32_t m_iNextGMV_x;
+  int32_t m_iNextGMV_y;
 };

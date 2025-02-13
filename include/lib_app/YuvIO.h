@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -31,12 +31,13 @@ bool ReadOneFrameYuv(std::ifstream& File, AL_TBuffer* pBuf, bool bLoop, uint32_t
 bool WriteOneFrame(std::ofstream& File, AL_TBuffer const* pBuf);
 
 /*****************************************************************************/
-int GetPictureSize(AL_TYUVFileInfo FI);
+int32_t GetPictureSize(AL_TYUVFileInfo FI);
 
 /*****************************************************************************/
-int GetFileSize(std::ifstream& File);
+int32_t GetFileSize(std::ifstream& File);
 
 /*****************************************************************************/
 void ComputeMd5SumFrame(AL_TBuffer* pYUV, CMD5& pMD5);
+void ComputeMd5SumMap(AL_TBuffer* pBuf, CMD5& pMD5);
 
 /*****************************************************************************/

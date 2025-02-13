@@ -1,7 +1,9 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/Error.h"
+#include "lib_common/PicFormat.h"
+#include "lib_common_dec/DecPicParam.h"
 
 #include "DefaultDecoder.h"
 #include "I_DecoderCtx.h"
@@ -10,6 +12,7 @@
 #include "lib_common_dec/DecHardwareConfig.h"
 #include "lib_decode/I_DecSchedulerInfo.h"
 #include "lib_parsing/JpegParser.h"
+#include "lib_common_dec/IpDecFourCC.h"
 
 /*****************************************************************************/
 static void Jpeg_EndDecoding(void* pUserParam, AL_TDecPicStatus const* pStatus)
@@ -34,7 +37,7 @@ static bool initChannel(AL_TDecCtx* pCtx)
 }
 
 /*****************************************************************************/
-static bool DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP)
+static bool DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP, int32_t* pParsedBytes)
 {
   AL_TRbspParser rp;
   InitRbspParser(pBufStream, NULL, 0, false, &rp);
@@ -52,15 +55,11 @@ static bool DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJp
   if(eMarker != SOI_MARKER)
     return false;
 
-  int iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
   bool bRet = AL_JPEG_ParseHeaders(pJP, &rp, &pCtx->QuantBuffer[iOffset], &pCtx->HuffmanBuffer[iOffset], &pCtx->MinMaxBuf[iOffset]);
 
-  if(bRet)
-  {
-    int iCurOffset = (offset(&rp) >> 3);
-    pBufStream->iOffset += iCurOffset;
-    pBufStream->iAvailSize -= iCurOffset;
-  }
+  *pParsedBytes = offset(&rp) >> 3;
+
   return bRet;
 }
 
@@ -93,6 +92,7 @@ static void GetRecAddr(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
   AL_EPlaneId eFirstPlane = tOutputPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED ? AL_PLANE_YUV : AL_PLANE_Y;
   AL_EPlaneId eFirstChromaPlane = tOutputPicFormat.ePlaneMode == AL_PLANE_MODE_PLANAR ? AL_PLANE_U : AL_PLANE_UV;
 
+  pAddr->tDecBuffers.uBitdepth = AL_GetBitDepth(tOutputFourCC);
   pAddr->tDecBuffers.uPitch = AL_PixMapBuffer_GetPlanePitch(pRecs->pFrame, eFirstPlane);
   Rtos_Assert(pAddr->tDecBuffers.uPitch != 0);
 
@@ -116,7 +116,7 @@ static void FillAddrs(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
   pAddr->uAvailSize = pBufStream->iAvailSize;
   pAddr->pStream = pBufStream->tMD.uPhysicalAddr;
   pAddr->uStreamSize = pBufStream->tMD.uSize;
-  int iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
   pAddr->pHuff = pCtx->HuffmanBuffer[iOffset].tMD.uPhysicalAddr;
   pAddr->pQuantTab = pCtx->QuantBuffer[iOffset].tMD.uPhysicalAddr;
   pAddr->pMinMaxTab = pCtx->MinMaxBuf[iOffset].tMD.uPhysicalAddr;
@@ -151,19 +151,34 @@ static bool isHeaderParamsCompatibleWithStreamSettings(AL_TDecCtx* pCtx, AL_TDec
 }
 
 /*****************************************************************************/
-bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
+static AL_ERR resolutionFound(AL_TDecCtx* pCtx, AL_TStreamSettings const* pCurrentStreamSettings, AL_TCropInfo const* pCropInfo)
 {
-  AL_TCircBuffer* pBufStream = &pCtx->Stream;
+  int32_t iMaxBuf = AL_JPEG_GetMinOutputBuffersNeeded(pCtx->pChanParam->uNumCore);
+  return pCtx->tDecCB.resolutionFoundCB.func(iMaxBuf, pCurrentStreamSettings, pCropInfo, pCtx->tDecCB.resolutionFoundCB.userParam);
+}
+
+/*****************************************************************************/
+bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal)
+{
   AL_TDecJpegParam tJpegParam;
   Rtos_Memset(&tJpegParam, 0, sizeof(tJpegParam));
 
   tJpegParam.bitdepth = 8;
 
-  if(!DecodeHeader(pCtx, pBufStream, &tJpegParam))
+  AL_TCircBuffer tBufStream;
+  tBufStream.tMD = pCtx->Stream.tMD;
+  tBufStream.iOffset = pNal->tStartCode.uPosition;
+  tBufStream.iAvailSize = pNal->uSize;
+
+  int32_t iParsedBytes = 0;
+
+  if(!DecodeHeader(pCtx, &tBufStream, &tJpegParam, &iParsedBytes))
   {
     AL_Default_Decoder_SetError(pCtx, AL_ERR_INVALID_OR_UNSUPPORTED_FILE_FORMAT, -1, true);
     return false;
   }
+  pCtx->Stream.iOffset = (pCtx->Stream.iOffset + iParsedBytes) % pCtx->Stream.tMD.uSize;
+  pCtx->Stream.iAvailSize -= iParsedBytes;
 
   if(!isHeaderParamsCompatibleWithStreamSettings(pCtx, &tJpegParam))
   {
@@ -173,6 +188,8 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
   }
 
   AL_TStreamSettings tCurStreamSettings = extractStreamSettings(&tJpegParam);
+
+  bool bAllocatedBuffers = false;
 
   if(!pCtx->bIsFirstSPSChecked)
   {
@@ -185,6 +202,8 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
     }
 
     pCtx->bIsFirstSPSChecked = true;
+
+    bAllocatedBuffers = true;
 
     if(!pCtx->bAreBuffersAllocated)
     {
@@ -209,7 +228,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
   }
 
   AL_TCropInfo const tCropInfo = { false, 0, 0, 0, 0 }; // XXX
-  AL_ERR error = pCtx->tDecCB.resolutionFoundCB.func(pCtx->pChanParam->uNumCore * AL_DEC_NUM_JPEG_PER_CORE, &tCurStreamSettings, &tCropInfo, pCtx->tDecCB.resolutionFoundCB.userParam);
+  AL_ERR error = resolutionFound(pCtx, &tCurStreamSettings, &tCropInfo);
 
   // In the case of mjpeg, it needs to wait only the first time
   if(!AL_PictMngr_IsInitComplete(&pCtx->PictMngr))
@@ -223,14 +242,18 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
     return false;
   }
 
-  if(!initChannel(pCtx))
-    return false;
+  if(bAllocatedBuffers)
+  {
+    if(!initChannel(pCtx))
+      return false;
+  }
 
   pCtx->bAreBuffersAllocated = true;
 
   Rtos_GetSemaphore(pCtx->Sem, AL_WAIT_FOREVER);
 
   AL_EChromaMode eDecodedChromaMode = tCurStreamSettings.eChroma;
+
   AL_PictMngr_BeginFrame(&pCtx->PictMngr, false, tCurStreamSettings.tDim, eDecodedChromaMode);
   tJpegParam.FrmID = AL_PictMngr_GetCurrentFrmID(&pCtx->PictMngr);
   tJpegParam.MvID = AL_PictMngr_GetCurrentMvID(&pCtx->PictMngr);
@@ -260,7 +283,9 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx)
 
   AL_PictMngr_Insert(&pCtx->PictMngr, 0, 0, 0, tJpegParam.FrmID, tJpegParam.MvID, 1, SHORT_TERM_REF, 0, 0, 0);
 
-  AL_IDecScheduler_DecodeJpeg(pCtx->pScheduler, pCtx->hChannel, &tJpegParam, &tPicBufAddrs);
+  if(pCtx->pScheduler)
+    AL_IDecScheduler_DecodeJpeg(pCtx->pScheduler, pCtx->hChannel, &tJpegParam, &tPicBufAddrs);
+
   pCtx->iNumFrmBlk1++;
   pCtx->uToggle = (pCtx->iNumFrmBlk1 % pCtx->iStackSize);
 

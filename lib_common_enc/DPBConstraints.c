@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "DPBConstraints.h"
@@ -178,9 +178,9 @@ uint8_t AL_DPBConstraint_GetMaxDPBSize(const AL_TEncChanParam* pChParam)
   AL_ECodec eCodec = AL_GET_CODEC(pChParam->eProfile);
   uint8_t uMaxDPBSize = AL_DPBConstraint_GetMaxRef(&pChParam->tGopParam, eCodec, pChParam->eVideoMode, uLookAheadAdditionalRef);
 
-  if(eCodec == AL_CODEC_HEVC)
+  if(eCodec == AL_CODEC_HEVC || eCodec == AL_CODEC_VVC)
   {
-    /* Reconstructed buffer is an actual part of the dpb algorithm in hevc */
+    /* Reconstructed buffer is an actual part of the dpb algorithm in hevc & vvc*/
     uMaxDPBSize++;
   }
 

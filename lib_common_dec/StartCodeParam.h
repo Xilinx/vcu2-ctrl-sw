@@ -1,11 +1,6 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-/******************************************************************************
-   \addtogroup lib_base
-   !@{
-   \file
- *****************************************************************************/
 #pragma once
 
 #include "lib_rtos/types.h"
@@ -65,5 +60,3 @@ typedef struct AL_TSCStatus
   uint16_t uNumSC;    /* number of Start Code found */
   uint32_t uNumBytes; /* number of bytes parsed */
 }AL_TScStatus;
-
-/*!@}*/

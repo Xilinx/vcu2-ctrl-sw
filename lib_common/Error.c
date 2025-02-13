@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2024 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/Error.h"
@@ -33,6 +33,9 @@ const char* AL_Codec_ErrorToString(AL_ERR eErrorCode)
   case AL_ERR_REQUEST_INVALID_MAX_HEIGHT: return "Maximal frame height exceeded";
   case AL_ERR_INVALID_CMD_VALUE: return "Value associated with the command is invalid";
   case AL_ERR_INTERMEDIATE_BUFFER_OVERFLOW: return "Generated intermediate buffer couldn't fit inside the allocated buffer";
+
+  case AL_ERR_CORRUPTED_STREAM: return "Stream is corrupted";
+  case AL_ERR_CORRUPTED_QUANTIZATION_MATRIX: return "Quantization matrix is corrupted";
 
   /* Warnings */
   case AL_WARN_CONCEAL_DETECT: return "Decoder had to conceal some errors in the stream";
