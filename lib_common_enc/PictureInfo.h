@@ -72,6 +72,8 @@ typedef struct AL_TPictureInfo
   uint8_t uRefPicSetIdx;
   int8_t iGopMngrQpOffset;
   int32_t iRecoveryCnt;
+  int32_t iRefAQp;
+  int32_t iRefBQp;
 
   bool bForceQp;
   int16_t iQpSet;

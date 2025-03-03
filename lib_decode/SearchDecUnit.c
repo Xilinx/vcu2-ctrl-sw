@@ -9,6 +9,66 @@
 #include "lib_rtos/lib_rtos.h"
 
 /*****************************************************************************/
+void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int32_t iMaxNal)
+{
+  pCtx->eCodec = eCodec;
+  pCtx->bSubFrameUnit = (eDecUnit == AL_VCL_NAL_UNIT);
+
+  pCtx->pNals = pNals;
+  pCtx->iMaxNal = iMaxNal;
+
+  pCtx->bEOS = false;
+
+  pCtx->iSoiIndex = 0;
+  pCtx->eState = MARKER_FIND_SOI;
+
+  AL_SearchDecUnit_SetStream(pCtx, NULL, 0);
+  AL_SearchDecUnit_ResetNals(pCtx);
+}
+
+/*****************************************************************************/
+void AL_SearchDecUnit_SetStream(AL_TDecUnitSearchCtx* pCtx, uint8_t const* pStream, uint32_t uSize)
+{
+  pCtx->pStream = pStream;
+  pCtx->uStreamBufSize = uSize;
+}
+
+/*****************************************************************************/
+int32_t AL_SearchDecUnit_GetCurrentNalCount(AL_TDecUnitSearchCtx const* pCtx)
+{
+  return pCtx->iNalCount;
+}
+
+/*****************************************************************************/
+uint32_t AL_SearchDecUnit_GetFreeNalCount(AL_TDecUnitSearchCtx const* pCtx)
+{
+  return pCtx->iMaxNal - pCtx->iNalCount;
+}
+
+/*****************************************************************************/
+void AL_SearchDecUnit_AddNals(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode const* pNalSC, int32_t iNumNalSC, uint32_t uLastByte, bool bEOS)
+{
+  AL_TNal* dst = pCtx->pNals;
+
+  if(pCtx->iNalCount && iNumNalSC)
+    dst[pCtx->iNalCount - 1].uSize = DeltaPosition(dst[pCtx->iNalCount - 1].tStartCode.uPosition, pNalSC[0].uPosition, pCtx->uStreamBufSize);
+
+  for(int32_t i = 0; i < iNumNalSC; i++)
+  {
+    dst[pCtx->iNalCount].tStartCode = pNalSC[i];
+
+    if(i + 1 == iNumNalSC)
+      dst[pCtx->iNalCount].uSize = DeltaPosition(pNalSC[i].uPosition, uLastByte, pCtx->uStreamBufSize);
+    else
+      dst[pCtx->iNalCount].uSize = DeltaPosition(pNalSC[i].uPosition, pNalSC[i + 1].uPosition, pCtx->uStreamBufSize);
+
+    pCtx->iNalCount++;
+  }
+
+  pCtx->bEOS = bEOS;
+}
+
+/*****************************************************************************/
 static bool isAud(AL_ECodec eCodec, AL_ENut eNut)
 {
   switch(eCodec)
@@ -113,7 +173,7 @@ static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eC
 }
 
 /*****************************************************************************/
-static int32_t getNumSliceInSei(uint8_t* pBufs, AL_TNal* pNal, AL_ECodec eCodec, int32_t iTotalSize)
+static int32_t getNumSliceInSei(uint8_t const* pBufs, AL_TNal* pNal, AL_ECodec eCodec, int32_t iTotalSize)
 {
   (void)eCodec;
   Rtos_Assert(checkSeiUUID(pBufs, pNal, eCodec, iTotalSize));
@@ -124,6 +184,62 @@ static int32_t getNumSliceInSei(uint8_t* pBufs, AL_TNal* pNal, AL_ECodec eCodec,
   int32_t const iSize = sizeof(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID) / sizeof(*SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
   int32_t iPosition = (pNal->tStartCode.uPosition + iStart + iSize) % iTotalSize;
   return pBufs[iPosition];
+}
+
+/*****************************************************************************/
+static bool isFirstSliceStatusAvailable(int32_t iSize, int32_t iNalHdrSize)
+{
+  return iSize > iNalHdrSize;
+}
+
+/******************************************************************************/
+static int32_t NalHeaderSize(AL_ECodec eCodec)
+{
+  switch(eCodec)
+  {
+  case AL_CODEC_AVC:
+    return AL_AVC_NAL_HDR_SIZE;
+  case AL_CODEC_HEVC:
+    return AL_HEVC_NAL_HDR_SIZE;
+  default:
+    return -1;
+  }
+}
+
+/* should only be used when the position is right after the nal header */
+/*****************************************************************************/
+static bool isFirstSlice(uint8_t const* pBuf, uint32_t uPos)
+{
+  // in AVC, the first bit of the slice data is 1. (first_mb_in_slice = 0 encoded in ue)
+  // in HEVC, the first bit is 1 too. (first_slice_segment_in_pic_flag = 1 if true))
+  return (pBuf[uPos] & 0x80) != 0;
+}
+
+/*****************************************************************************/
+static uint32_t skipNalHeader(uint32_t uPos, AL_ECodec eCodec, uint32_t uSize)
+{
+  int32_t iNalHdrSize = NalHeaderSize(eCodec);
+  Rtos_Assert(iNalHdrSize);
+  return (uPos + iNalHdrSize) % uSize; // skip start code + nal header
+}
+
+/*****************************************************************************/
+#define IS_START_CODE(pBuf, uSize, uPos) ( \
+    (pBuf[uPos % uSize] == 0x00) && \
+    (pBuf[(uPos + 1) % uSize] == 0x00) && \
+    (pBuf[(uPos + 2) % uSize] == 0x01))
+
+/*****************************************************************************/
+static bool isFirstSliceNAL(AL_TDecUnitSearchCtx* pCtx, AL_TNal* pNal)
+{
+  uint8_t const* pBuf = pCtx->pStream;
+  uint32_t uPos = pNal->tStartCode.uPosition;
+  uint32_t uSize = pCtx->uStreamBufSize;
+
+  Rtos_Assert(IS_START_CODE(pBuf, uSize, uPos));
+
+  uPos = skipNalHeader(uPos, pCtx->eCodec, uSize);
+  return isFirstSlice(pBuf, uPos);
 }
 
 /******************************************************************************/
@@ -145,7 +261,7 @@ static bool isSOFs(uint8_t markerCode)
 }
 
 /*****************************************************************************/
-static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* iLastVclNalInDecodingUnit)
+static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* pLastVclNalInAccessUnit)
 {
   pCtx->iSoiIndex = 0;
   pCtx->eState = MARKER_FIND_SOI;
@@ -197,7 +313,7 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
         pCtx->iNalCount -= i;
 
         *pNalCount = 1;
-        *iLastVclNalInDecodingUnit = 0;
+        *pLastVclNalInAccessUnit = 0;
         return true;
       }
       else if(isSOI(pCurNal->tStartCode.uNUT))
@@ -212,132 +328,16 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_Init(AL_TDecUnitSearchCtx* pCtx, AL_ECodec eCodec, AL_EDecUnit eDecUnit, AL_TNal* pNals, int32_t iMaxNal)
-{
-  pCtx->eCodec = eCodec;
-  pCtx->bSubFrameUnit = (eDecUnit == AL_VCL_NAL_UNIT);
-
-  pCtx->pNals = pNals;
-  pCtx->iMaxNal = iMaxNal;
-
-  pCtx->pStream = NULL;
-  pCtx->uStreamBufSize = 0;
-
-  pCtx->iNalCount = 0;
-  pCtx->iCurNalStreamOffset = 0;
-
-  pCtx->bEOS = false;
-
-  pCtx->iSoiIndex = 0;
-  pCtx->eState = MARKER_FIND_SOI;
-}
-
-/*****************************************************************************/
-void AL_SearchDecUnit_Reset(AL_TDecUnitSearchCtx* pCtx)
-{
-  pCtx->iNalCount = 0;
-  pCtx->iCurNalStreamOffset = 0;
-}
-
-/*****************************************************************************/
-void AL_SearchDecUnit_SetStream(AL_TDecUnitSearchCtx* pCtx, uint8_t* pStream, uint32_t uSize)
-{
-  pCtx->pStream = pStream;
-  pCtx->uStreamBufSize = uSize;
-}
-
-/*****************************************************************************/
-uint32_t AL_SearchDecUnit_GetStorageSize(AL_TDecUnitSearchCtx* pCtx)
-{
-  return pCtx->iMaxNal - pCtx->iNalCount;
-}
-
-/*****************************************************************************/
-static bool isFirstSliceStatusAvailable(int32_t iSize, int32_t iNalHdrSize)
-{
-  return iSize > iNalHdrSize;
-}
-
-/******************************************************************************/
-static int32_t NalHeaderSize(AL_ECodec eCodec)
-{
-  switch(eCodec)
-  {
-  case AL_CODEC_AVC:
-    return AL_AVC_NAL_HDR_SIZE;
-  case AL_CODEC_HEVC:
-    return AL_HEVC_NAL_HDR_SIZE;
-  default:
-    return -1;
-  }
-}
-
-/* should only be used when the position is right after the nal header */
-/*****************************************************************************/
-static bool isFirstSlice(uint8_t* pBuf, uint32_t uPos)
-{
-  // in AVC, the first bit of the slice data is 1. (first_mb_in_slice = 0 encoded in ue)
-  // in HEVC, the first bit is 1 too. (first_slice_segment_in_pic_flag = 1 if true))
-  return (pBuf[uPos] & 0x80) != 0;
-}
-
-/*****************************************************************************/
-static uint32_t skipNalHeader(uint32_t uPos, AL_ECodec eCodec, uint32_t uSize)
-{
-  int32_t iNalHdrSize = NalHeaderSize(eCodec);
-  Rtos_Assert(iNalHdrSize);
-  return (uPos + iNalHdrSize) % uSize; // skip start code + nal header
-}
-
-/*****************************************************************************/
-#define IS_START_CODE(pBuf, uSize, uPos) ( \
-    (pBuf[uPos % uSize] == 0x00) && \
-    (pBuf[(uPos + 1) % uSize] == 0x00) && \
-    (pBuf[(uPos + 2) % uSize] == 0x01))
-
-/*****************************************************************************/
-static bool isFirstSliceNAL(AL_TDecUnitSearchCtx* pCtx, AL_TNal* pNal)
-{
-  uint8_t* pBuf = pCtx->pStream;
-  uint32_t uPos = pNal->tStartCode.uPosition;
-  uint32_t uSize = pCtx->uStreamBufSize;
-
-  Rtos_Assert(IS_START_CODE(pBuf, uSize, uPos));
-
-  uPos = skipNalHeader(uPos, pCtx->eCodec, uSize);
-  return isFirstSlice(pBuf, uPos);
-}
-
-/*****************************************************************************/
-int32_t AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx* pCtx)
-{
-  int32_t iLastVclNalInAU = -1;
-
-  for(int32_t iNal = pCtx->iNalCount - 1; iNal >= 0; --iNal)
-  {
-    AL_ENut eNUT = pCtx->pNals[iNal].tStartCode.uNUT;
-
-    if(isVcl(pCtx->eCodec, eNUT))
-    {
-      iLastVclNalInAU = iNal;
-      break;
-    }
-  }
-
-  return iLastVclNalInAU;
-}
-
-/*****************************************************************************/
-bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* pLastVclNalInDecodingUnit)
+bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* pLastVclNalInAccessUnit)
 {
   *pNalCount = 0;
-  (void)pLastVclNalInDecodingUnit;
+  (void)pLastVclNalInAccessUnit;
 
   if(pCtx->iNalCount == 0)
     return false;
 
   if(pCtx->eCodec == AL_CODEC_JPEG)
-    return SearchJpegDecodingUnit(pCtx, pNalCount, pLastVclNalInDecodingUnit);
+    return SearchJpegDecodingUnit(pCtx, pNalCount, pLastVclNalInAccessUnit);
 
   bool bVclNalSeen = false;
   int32_t iNalFound = 0;
@@ -403,14 +403,14 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount
             pCtx->iNumSlicesRemaining--;
             *pNalCount = iNalFound;
             int32_t const iIsNotLastSlice = -1;
-            *pLastVclNalInDecodingUnit = iIsNotLastSlice;
+            *pLastVclNalInAccessUnit = iIsNotLastSlice;
             return true;
           }
         }
       }
 
       bVclNalSeen = true;
-      *pLastVclNalInDecodingUnit = iNal;
+      *pLastVclNalInAccessUnit = iNal;
     }
   }
 
@@ -429,46 +429,44 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount
 }
 
 /*****************************************************************************/
-int32_t AL_SearchDecUnit_GetCurNalCount(AL_TDecUnitSearchCtx* pCtx)
+int32_t AL_SearchDecUnit_GetLastVCL(AL_TDecUnitSearchCtx const* pCtx)
 {
-  return pCtx->iNalCount;
+  int32_t iLastVclNalInAU = -1;
+
+  for(int32_t iNal = pCtx->iNalCount - 1; iNal >= 0; --iNal)
+  {
+    AL_ENut eNUT = pCtx->pNals[iNal].tStartCode.uNUT;
+
+    if(isVcl(pCtx->eCodec, eNUT))
+    {
+      iLastVclNalInAU = iNal;
+      break;
+    }
+  }
+
+  return iLastVclNalInAU;
 }
 
 /*****************************************************************************/
-void AL_SearchDecUnit_Update(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode* pSC, int32_t iNumSC, uint32_t uLastByte, bool bEOS)
+int32_t AL_SearchDecUnit_GetCurrentStreamOffset(AL_TDecUnitSearchCtx const* pCtx)
 {
-  AL_TNal* dst = pCtx->pNals;
-
-  if(pCtx->iNalCount && iNumSC)
-    dst[pCtx->iNalCount - 1].uSize = DeltaPosition(dst[pCtx->iNalCount - 1].tStartCode.uPosition, pSC[0].uPosition, pCtx->uStreamBufSize);
-
-  for(int32_t i = 0; i < iNumSC; i++)
-  {
-    dst[pCtx->iNalCount].tStartCode = pSC[i];
-
-    if(i + 1 == iNumSC)
-      dst[pCtx->iNalCount].uSize = DeltaPosition(pSC[i].uPosition, uLastByte, pCtx->uStreamBufSize);
-    else
-      dst[pCtx->iNalCount].uSize = DeltaPosition(pSC[i].uPosition, pSC[i + 1].uPosition, pCtx->uStreamBufSize);
-
-    pCtx->iNalCount++;
-  }
-
-  pCtx->bEOS = bEOS;
+  return pCtx->iCurNalStreamOffset;
 }
 
 /*****************************************************************************/
 void AL_SearchDecUnit_ConsumeNals(AL_TDecUnitSearchCtx* pCtx, int32_t iNumNal)
 {
-  if(iNumNal)
-    pCtx->iCurNalStreamOffset = (pCtx->pNals[iNumNal - 1].tStartCode.uPosition + pCtx->pNals[iNumNal - 1].uSize) % pCtx->uStreamBufSize;
+  if(iNumNal == 0)
+    return;
 
+  pCtx->iCurNalStreamOffset = (pCtx->pNals[iNumNal - 1].tStartCode.uPosition + pCtx->pNals[iNumNal - 1].uSize) % pCtx->uStreamBufSize;
   pCtx->iNalCount -= iNumNal;
   Rtos_Memmove(pCtx->pNals, pCtx->pNals + iNumNal, pCtx->iNalCount * sizeof(AL_TNal));
 }
 
 /*****************************************************************************/
-int32_t AL_SearchDecUnit_GetCurOffset(AL_TDecUnitSearchCtx* pCtx)
+void AL_SearchDecUnit_ResetNals(AL_TDecUnitSearchCtx* pCtx)
 {
-  return pCtx->iCurNalStreamOffset;
+  pCtx->iNalCount = 0;
+  pCtx->iCurNalStreamOffset = 0;
 }

@@ -6,6 +6,7 @@
 #include "EncHwScalingList.h"
 #include "lib_common/SyntaxConversion.h"
 #include "lib_common/Utils.h"
+#include "lib_common/AvcLevelsLimit.h"
 #include "lib_common_enc/EncBuffersInternal.h"
 #include "lib_common_enc/Itu_Utils.h"
 
@@ -353,7 +354,15 @@ void AL_AVC_GenerateSPS(AL_TSps* pISPS, AL_TEncSettings const* pSettings, int32_
   if(AL_IS_XAVC_CBG(pChannel->eProfile) && AL_IS_INTRA_PROFILE(pChannel->eProfile))
     pSPS->vui_param.pic_struct_present_flag = 0;
 
-  pSPS->vui_param.bitstream_restriction_flag = 0;
+  pSPS->vui_param.bitstream_restriction_flag = 1;
+
+  pSPS->vui_param.motion_vectors_over_pic_boundaries_flag = 1;
+  pSPS->vui_param.max_bytes_per_pic_denom = 0;
+  pSPS->vui_param.max_bits_per_min_cu_denom = 0; // called max_bits_per_mb_denom in AVC
+  pSPS->vui_param.log2_max_mv_length_horizontal = ceil_log2(4 * AL_AVC_GetMaxMotionVectorWidth(pChannel->uLevel));
+  pSPS->vui_param.log2_max_mv_length_vertical = ceil_log2(4 * AL_AVC_GetMaxMotionVectorHeight(pChannel->uLevel));
+  pSPS->vui_param.max_num_reorder_frames = pChannel->tGopParam.uNumB;
+  pSPS->vui_param.max_dec_frame_buffering = iMaxRef;
 
   // MVC Extension
 }

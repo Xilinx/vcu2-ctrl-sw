@@ -72,6 +72,7 @@ enum {
   SMART_CMD_SET_QPIP_DELTA,
   SMART_CMD_SET_QPPB_DELTA,
   SMART_CMD_SET_INPUT_RES,
+  SMART_CMD_SET_LOOP_FILTER_MODE,
   SMART_CMD_SET_LOOP_FILTER_BETA_OFFSET,
   SMART_CMD_SET_LOOP_FILTER_TC_OFFSET,
   SMART_CMD_SET_QP_CHROMA_OFFSETS,
@@ -235,6 +236,7 @@ struct msg_interface_smart_req {
   int16_t iIPDelta;
   int16_t iPBDelta;
   AL_TDimension tDim;
+  uint8_t uLFMode;
   int8_t iBetaOffset;
   int8_t iTcOffset;
   int8_t iQp1Offset;

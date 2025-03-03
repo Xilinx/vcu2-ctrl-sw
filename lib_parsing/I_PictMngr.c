@@ -1244,6 +1244,10 @@ AL_TBuffer* AL_PictMngr_GetUnusedDisplayBuffer(AL_TPictMngrCtx* pCtx)
 static void FillPocAndLongtermLists(AL_TDpb const* pDpb, TBufferPOC* pPoc, AL_TDecSliceParam const* pSP)
 {
   int32_t* pPocList = (int32_t*)(pPoc->tMD.pVirtualAddr);
+
+  if(pPocList == NULL)
+    return;
+
   uint16_t* pLongTermList = (uint16_t*)(pPoc->tMD.pVirtualAddr + POCBUFF_LONG_TERM_OFFSET);
   uint16_t* pAvailableRefList = (uint16_t*)(pPoc->tMD.pVirtualAddr + POCBUFF_AVAILABLE_REF_OFFSET);
   uint32_t* pSubpicList = (uint32_t*)(pPoc->tMD.pVirtualAddr + POCBUFF_SUBPIC_OFFSET);

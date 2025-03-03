@@ -5,6 +5,7 @@
 #include "include/lib_common/PicFormat.h"
 #include "lib_common/BufferAPIInternal.h"
 #include "lib_common/BufCommon.h"
+#include "lib_common/BufCommonInternal.h"
 #include "lib_common/FbcMapSize.h"
 #include "lib_common/RoundUp.h"
 
@@ -87,10 +88,6 @@ static int32_t AL_PlaneId_To_PlaneSizeId(AL_EPlaneId ePlaneId)
 
 void AL_PixMapBuffer_ComputePlaneSizes(AL_TDimension tDim, AL_TPicFormat tPicFormat, size_t* pPlanesSize, int32_t* iOutPixPitch, int32_t* iOutMapPitch, uint8_t uWidthAlignment)
 {
-  // Compute the max size of one pixel in a plane
-
-  size_t iPixSize = tPicFormat.uBitDepth > 8 ? sizeof(uint16_t) : sizeof(uint8_t);
-
   int32_t iAlignedWidth, iAlignedHeight, iTileHeight = 0, iTileWidth = 0, iPixPitch = 0;
   int32_t iMapTileHeight = 0, iMapAlignedHeight, iMapPitch = 0;
 
@@ -102,8 +99,6 @@ void AL_PixMapBuffer_ComputePlaneSizes(AL_TDimension tDim, AL_TPicFormat tPicFor
 
     iAlignedWidth = AL_RoundUp(tDim.iWidth, iTileWidth);
     iAlignedHeight = AL_RoundUp(tDim.iHeight, iTileHeight);
-
-    iPixPitch = iAlignedWidth * iPixSize;
   }
   else
   {
@@ -111,23 +106,8 @@ void AL_PixMapBuffer_ComputePlaneSizes(AL_TDimension tDim, AL_TPicFormat tPicFor
 
     iAlignedWidth = AL_RoundUp(tDim.iWidth, uWidthAlignment);
     iAlignedHeight = AL_RoundUp(tDim.iHeight, 8);
-
-    iPixPitch = iAlignedWidth * iPixSize;
-
-    if(tPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED &&
-       tPicFormat.eChromaMode != AL_CHROMA_4_4_4)
-    {
-      iPixPitch /= 2;
-    }
-
-    if(tPicFormat.ePlaneMode == AL_PLANE_MODE_SEMIPLANAR &&
-       tPicFormat.uBitDepth == 10 &&
-       Is10bPacked(tPicFormat.eSamplePackMode))
-    {
-      iPixPitch = ((iAlignedWidth + 2) / 3) * iPixSize;
-      iPixPitch = AL_RoundUp(iPixPitch, uWidthAlignment);
-    }
   }
+  iPixPitch = ComputeRndPitch(iAlignedWidth, &tPicFormat, uWidthAlignment);
 
   if(tPicFormat.bCompressed)
   {

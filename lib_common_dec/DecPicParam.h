@@ -83,14 +83,14 @@ typedef struct AL_TDecPictParam
   int8_t CrQpOffLst[6];
   int8_t DeltaQPCUDepth;
 
-  uint16_t PicWidth;
-  uint16_t PicHeight;
-  uint16_t LcuPicWidth;
-  uint16_t LcuPicHeight;
-  uint16_t tile_column_width[AL_MAX_COLUMNS_TILE];
-  uint16_t tile_row_height[AL_MAX_ROWS_TILE];
-  uint16_t num_tile_columns;
-  uint16_t num_tile_rows;
+  uint16_t uPicWidth;
+  uint16_t uPicHeight;
+  uint16_t uLcuPicWidth;
+  uint16_t uLcuPicHeight;
+  uint16_t pTileColWidths[AL_MAX_COLUMNS_TILE];
+  uint16_t pTileRowHeights[AL_MAX_ROWS_TILE];
+  uint16_t uNumTileCols;
+  uint16_t uNumTileRows;
 
   int32_t CurrentPOC;
   AL_EPicStruct ePicStruct;
@@ -107,7 +107,30 @@ typedef struct AL_TDecPictParam
   uint8_t log2_sao_offset_scale_chroma;
 
   bool cross_component_prediction;
+
 }AL_TDecPicParam;
+
+/****************************************************************************/
+static inline void DecPicParam_SetPicDim(AL_TDecPicParam* pPP, AL_TDimension tPicDim)
+{
+  pPP->uPicWidth = tPicDim.iWidth;
+  pPP->uPicHeight = tPicDim.iHeight;
+  pPP->uLcuPicWidth = (tPicDim.iWidth + (1 << pPP->Log2MaxCUSize) - 1) >> pPP->Log2MaxCUSize;
+  pPP->uLcuPicHeight = (tPicDim.iHeight + (1 << pPP->Log2MaxCUSize) - 1) >> pPP->Log2MaxCUSize;
+}
+
+/****************************************************************************/
+static inline uint32_t DecPicParam_GetNumLcuInFrame(AL_TDecPicParam const* pPP)
+{
+  return pPP->uLcuPicWidth * pPP->uLcuPicHeight;
+}
+
+/****************************************************************************/
+static inline AL_TPosition DecPicParam_GetLcuPosFromIndex(AL_TDecPicParam const* pPP, int32_t idx)
+{
+  AL_TPosition tPos = { idx % pPP->uLcuPicWidth, idx / pPP->uLcuPicWidth };
+  return tPos;
+}
 
 /****************************************************************************/
 typedef struct AL_TDecBuffers

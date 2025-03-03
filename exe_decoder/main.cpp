@@ -1609,7 +1609,7 @@ void SetupArchitecture(Config const& conf)
   if(conf.eDeviceType == AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED)
     eArch = AL_LIB_DECODER_ARCH_RISCV;
 
-  if(AL_Lib_Decoder_Init(eArch) != AL_SUCCESS)
+  if(!AL_IS_SUCCESS_CODE(AL_Lib_Decoder_Init(eArch)))
     throw runtime_error("Can't setup decode library");
 
 }

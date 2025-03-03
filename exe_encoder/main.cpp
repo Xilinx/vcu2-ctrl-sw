@@ -154,7 +154,7 @@ void SetDefaults(ConfigFile& cfg)
   cfg.MainInput.FileInfo.FrameRate = 0;
   cfg.MainInput.FileInfo.PictHeight = 0;
   cfg.MainInput.FileInfo.PictWidth = 0;
-  cfg.RunInfo.encDevicePaths = ENCODER_DEVICES;
+  cfg.RunInfo.encDevicePaths = {};
   cfg.RunInfo.eDeviceType = AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED;
   cfg.RunInfo.eSchedulerType = AL_ESchedulerType::AL_SCHEDULER_TYPE_CPU;
   cfg.RunInfo.bLoop = false;
@@ -427,7 +427,7 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
   }, "Multi-chip clip options: (Subset of LRTB)", "enum");
   opt.addOption("--device", [&](string) {
     cfg.RunInfo.encDevicePaths.push_back(opt.popWord());
-  }, std::string(std::string("Path of the driver device(s) file(s) used to talk with the IP. Default(s) are: ") + toStringPathsSet(cfg.RunInfo.encDevicePaths)));
+  }, std::string(std::string("Path of the driver device(s) file(s) used to talk with the IP. Default(s) are: ") + toStringPathsSet(ENCODER_DEVICES)));
   opt.startSection("Misc");
 
   opt.addOption("--color", [&](string)
@@ -553,6 +553,10 @@ void SetMoreDefaults(ConfigFile& cfg)
   auto& FileInfo = cfg.MainInput.FileInfo;
   auto& Settings = cfg.Settings;
   auto& RecFourCC = cfg.RecFourCC;
+  auto& RunInfo = cfg.RunInfo;
+
+  if(RunInfo.encDevicePaths.empty())
+    RunInfo.encDevicePaths = ENCODER_DEVICES;
 
   if(FileInfo.FrameRate == 0)
     FileInfo.FrameRate = Settings.tChParam[0].tRCParam.uFrameRate;
@@ -644,16 +648,25 @@ struct SrcConverterParams
   AL_ESrcFormat eSrcFormat;
 };
 
-unique_ptr<IConvSrc> AllocateSrcConverter(SrcConverterParams const& tSrcConverterParams, shared_ptr<AL_TBuffer>& pFileReaderYuv)
+bool IsConversionNeeded(SrcConverterParams& tSrcConverterParams)
 {
-  pFileReaderYuv = nullptr;
 
   const TFourCC tSrcFourCC = AL_GetFourCC(tSrcConverterParams.tSrcPicFmt);
-  bool bIsConversionNeeded = tSrcConverterParams.tFileFourCC != tSrcFourCC;
 
-  if(!bIsConversionNeeded)
-    return nullptr;
+  if(tSrcConverterParams.tFileFourCC != tSrcFourCC)
+  {
+    if(AL_IsCompatible(tSrcConverterParams.tFileFourCC, tSrcFourCC))
+      // Update PicFormat to avoid conversion
+      AL_GetPicFormat(tSrcConverterParams.tFileFourCC, &tSrcConverterParams.tSrcPicFmt);
+    else
+      return true;
+  }
 
+  return false;
+}
+
+unique_ptr<IConvSrc> AllocateSrcConverter(SrcConverterParams const& tSrcConverterParams, shared_ptr<AL_TBuffer>& pFileReaderYuv)
+{
   // ********** Allocate the YUV buffer to read in the file **********
   pFileReaderYuv = AllocateConversionBuffer(tSrcConverterParams.tDim.iWidth, tSrcConverterParams.tDim.iHeight, tSrcConverterParams.tFileFourCC);
 
@@ -1017,14 +1030,17 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int32_t iLa
   // Application Input/Output Format conversion
   // --------------------------------------------------------------------------------
   const AL_TPicFormat tSrcPicFmt = GetSrcPicFormat(Settings.tChParam[iLayerID]);
-  const SrcConverterParams tSrcConverterParams =
+  SrcConverterParams tSrcConverterParams =
   {
     { AL_GetSrcWidth(Settings.tChParam[iLayerID]), AL_GetSrcHeight(Settings.tChParam[iLayerID]) },
     layerInputs[iInputIdx].FileInfo.FourCC,
     tSrcPicFmt,
     cfg.eSrcFormat,
   };
-  pSrcConv = AllocateSrcConverter(tSrcConverterParams, SrcYuv);
+
+  if(IsConversionNeeded(tSrcConverterParams))
+    pSrcConv = AllocateSrcConverter(tSrcConverterParams, SrcYuv);
+
   TFrameInfo tSrcFrameInfo = { tSrcConverterParams.tDim, tSrcConverterParams.tSrcPicFmt.uBitDepth, tSrcConverterParams.tSrcPicFmt.eChromaMode };
 
   // --------------------------------------------------------------------------------
@@ -1410,7 +1426,7 @@ void SafeMain(int32_t argc, char* argv[])
   if(RunInfo.eDeviceType == AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED)
     eArch = AL_LIB_ENCODER_ARCH_RISCV;
 
-  if(AL_Lib_Encoder_Init(eArch) != AL_SUCCESS)
+  if(!AL_IS_SUCCESS_CODE(AL_Lib_Encoder_Init(eArch)))
     throw runtime_error("Can't setup encode library");
 
   CIpDeviceParam param;

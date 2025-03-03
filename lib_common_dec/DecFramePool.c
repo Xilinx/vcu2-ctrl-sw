@@ -146,4 +146,3 @@ void AL_DecFramePool_Release(AL_TDecFramePool const* pCtx, AL_TBuffer* pBuf)
   (void)pCtx;
   AL_Buffer_Unref(pBuf);
 }
-

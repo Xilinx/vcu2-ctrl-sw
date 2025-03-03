@@ -8,8 +8,8 @@
 typedef struct AL_TDecTraceHook
 {
   void* pUserParam;
-  void (* RecordStart)(void*, AL_ECodecHook, int, int, int, int, bool);
-  void (* RecordEnd)(void*, AL_ECodecHook, int, int, int, int, bool);
+  void (* RecordStart)(void*, AL_ECodecHook, int, int, int, int);
+  void (* RecordEnd)(void*, AL_ECodecHook, int, int, int, int);
   void (* SetActiveWorker)(void*, AL_ECodecHook, int, int);
   void (* BeginTraces)(void*);
   void (* EndTraces)(void*);

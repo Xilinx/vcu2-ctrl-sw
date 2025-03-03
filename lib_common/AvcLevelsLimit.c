@@ -179,6 +179,15 @@ uint32_t AL_AVC_GetMaxDPBSize(int32_t iLevel, int32_t iWidth, int32_t iHeight, i
 }
 
 /******************************************************************************/
+uint16_t AL_AVC_GetMaxMotionVectorWidth(int32_t iLevel)
+{
+  if(iLevel < 60)
+    return 2048;
+
+  return 8192;
+}
+
+/******************************************************************************/
 uint16_t AL_AVC_GetMaxMotionVectorHeight(int32_t iLevel)
 {
   if(iLevel < 11)

@@ -29,6 +29,7 @@ typedef struct AL_THLSInfo
 {
   uint8_t uSpsId;
   uint8_t uPpsId;
+  uint8_t uLFMode;
   bool bLFOffsetChanged;
   int8_t iLFBetaOffset;
   int8_t iLFTcOffset;

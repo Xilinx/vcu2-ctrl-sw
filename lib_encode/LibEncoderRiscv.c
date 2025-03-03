@@ -1019,6 +1019,16 @@ static bool AL_Encoder_SetInputResolution_Riscv(AL_HEncoder hEnc, AL_TDimension 
   return AL_Encoder_SmartCommon(hEnc, &req);
 }
 
+static bool AL_Encoder_SetLoopFilterMode_Riscv(AL_HEncoder hEnc, uint8_t uMode)
+{
+  struct msg_interface_smart_req_full req;
+
+  req.req.cmd = SMART_CMD_SET_LOOP_FILTER_MODE;
+  req.req.uLFMode = uMode;
+
+  return AL_Encoder_SmartCommon(hEnc, &req);
+}
+
 static bool AL_Encoder_SetLoopFilterBetaOffset_Riscv(AL_HEncoder hEnc, int8_t iBetaOffset)
 {
   struct msg_interface_smart_req_full req;
@@ -1121,6 +1131,7 @@ static AL_IEncArchVtable vtable =
   .EncoderSetQPIPDelta = AL_Encoder_SetQPIPDelta_Riscv,
   .EncoderSetQPPBDelta = AL_Encoder_SetQPPBDelta_Riscv,
   .EncoderSetInputResolution = AL_Encoder_SetInputResolution_Riscv,
+  .EncoderSetLoopFilterMode = AL_Encoder_SetLoopFilterMode_Riscv,
   .EncoderSetLoopFilterBetaOffset = AL_Encoder_SetLoopFilterBetaOffset_Riscv,
   .EncoderSetLoopFilterTcOffset = AL_Encoder_SetLoopFilterTcOffset_Riscv,
   .EncoderSetQPChromaOffsets = AL_Encoder_SetQPChromaOffsets_Riscv,
@@ -1191,4 +1202,17 @@ AL_TAllocator* AL_Riscv_Encode_DmaAlloc_Create(AL_RiscV_Ctx ctx)
   AL_RiscvEncoderCtx* pCtx = ctx;
 
   return AL_RiscvGetDmaAllocator(pCtx->fd);
+}
+
+/*****************************************************************************/
+uint32_t AL_Riscv_Encode_Get_FwVersion(AL_RiscV_Ctx ctx)
+{
+  AL_RiscvEncoderCtx* pCtx = ctx;
+  struct codec_fw_info fwInfo;
+
+  /* Check RISCV FW info  */
+  if(ioctl(pCtx->fd, CODEC_GET_FW_INFO, &fwInfo))
+    return 0;
+
+  return fwInfo.version;
 }

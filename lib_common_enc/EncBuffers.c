@@ -71,6 +71,7 @@ int32_t AL_EncGetMinPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat)
     iWidth = RoundUp(iWidth, PIX_BURST_SIZE);
   }
 
+  Rtos_Assert((AL_ENC_PITCH_ALIGNMENT % HW_IP_BURST_ALIGNMENT) == 0);
   return ComputeRndPitch(iWidth, pPicFormat, AL_ENC_PITCH_ALIGNMENT);
 }
 

@@ -23,6 +23,7 @@ endif
 
 
 
+
 ifneq ($(ENABLE_DEC_JPEG),0)
   LIB_PARSING_SRC+=lib_parsing/JpegParser.c
 endif

@@ -592,6 +592,20 @@ void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int3
 }
 
 /******************************************************************************/
+static void addToStartCodes(AL_TStartCode** pStartCode, uint16_t* pCnt, uint32_t uPos, uint8_t uCode, uint8_t uTemporalId, uint8_t uSpatialId)
+{
+  (void)uTemporalId;
+  (void)uSpatialId;
+  (*pStartCode)->uPosition = uPos;
+  (*pStartCode)->uNUT = uCode;
+  (*pStartCode)->uReserved = 0;
+  (*pStartCode)->uTemporalID = 0;
+
+  (*pStartCode)++;
+  (*pCnt)++;
+}
+
+/******************************************************************************/
 static bool isRestartMarker(uint8_t markerCode)
 {
   return markerCode >= 0xD0 && markerCode <= 0xD7;
@@ -647,15 +661,8 @@ static int32_t SearchMarkers(AL_TBuffer* pStream, AL_TCircMetaData* pMeta, AL_TS
         if(pMeta->iAvailSize - p - 1 < length)
           break;
 
-        if(!isRestartMarker(markerCode))  /// skip restart Interval markers to avoid having too many SC
-        {
-          pStartCode->uPosition = i;
-          pStartCode->uNUT = markerCode;
-          pStartCode->Reserved = 0;
-          pStartCode->TemporalID = 0;
-          pStartCode++;
-          numMarkerFound++;
-        }
+        if(!isRestartMarker(markerCode)) // skip restart Interval markers to avoid having too many SC
+          addToStartCodes(&pStartCode, &numMarkerFound, i, markerCode, 0, 0);
 
         p += length;
       }
@@ -854,7 +861,7 @@ static void updateStartCodeNumber(AL_TDecCtx* pCtx, AL_TDecScdBuffers* pScdBuffe
 
   AL_TStartCode* pSC = (AL_TStartCode*)pScdBuffers->ScdBufOut.tMD.pVirtualAddr;
 
-  AL_SearchDecUnit_Update(&pCtx->SearchCtx, pSC, numSC, pMeta->iOffset, false);
+  AL_SearchDecUnit_AddNals(&pCtx->SearchCtx, pSC, numSC, pMeta->iOffset, false);
 }
 
 /*****************************************************************************/
@@ -962,7 +969,7 @@ static bool RefillStartCodes(AL_TDecCtx* pCtx, AL_TBuffer* pStream)
 /*****************************************************************************/
 static bool canStoreMoreStartCodes(AL_TDecCtx* pCtx)
 {
-  return AL_SearchDecUnit_GetStorageSize(&pCtx->SearchCtx) >= (pCtx->BufSCD.tMD.uSize / sizeof(AL_TStartCode));
+  return AL_SearchDecUnit_GetFreeNalCount(&pCtx->SearchCtx) >= (pCtx->BufSCD.tMD.uSize / sizeof(AL_TStartCode));
 }
 
 /*****************************************************************************/
@@ -977,7 +984,7 @@ static int32_t FindNextDecodingUnit(AL_TDecCtx* pCtx, AL_TBuffer* pStream, int32
     {
       // The start code table is full and doesn't contain any AU.
       // Clear the start code table to avoid a stall
-      AL_SearchDecUnit_Reset(&pCtx->SearchCtx);
+      AL_SearchDecUnit_ResetNals(&pCtx->SearchCtx);
     }
 
     if(!RefillStartCodes(pCtx, pStream))
@@ -996,7 +1003,7 @@ static int32_t FillNalInfo(AL_TDecCtx* pCtx, AL_TBuffer* pStream, int32_t* pLast
   while(RefillStartCodes(pCtx, pStream) != false)
     ;
 
-  int32_t iNalCount = AL_SearchDecUnit_GetCurNalCount(&pCtx->SearchCtx);
+  int32_t iNalCount = AL_SearchDecUnit_GetCurrentNalCount(&pCtx->SearchCtx);
 
   if(AL_IS_ITU_CODEC(pCtx->pChanParam->eCodec))
   {
@@ -1151,7 +1158,7 @@ static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TN
     AL_TStartCode CurrentStartCode = CurrentNal.tStartCode;
     AL_TStartCode NextStartCode;
 
-    if(iNal + 1 < AL_SearchDecUnit_GetCurNalCount(&pCtx->SearchCtx))
+    if(iNal + 1 < AL_SearchDecUnit_GetCurrentNalCount(&pCtx->SearchCtx))
     {
       NextStartCode = pNals[iNal + 1].tStartCode;
     }
@@ -1233,7 +1240,7 @@ UNIT_ERROR AL_Default_Decoder_TryDecodeOneUnit(AL_TDecoder* pAbsDec, AL_TBuffer*
       nal.uSize = pMeta->iAvailSize;
       nal.tStartCode.uPosition = pMeta->iOffset;
       nal.tStartCode.uNUT = 0xD8;
-      nal.tStartCode.TemporalID = 0;
+      nal.tStartCode.uTemporalID = 0;
 
       UNIT_ERROR error = handleFrameJpeg(pCtx, &StreamBuf);
 
@@ -1263,7 +1270,7 @@ UNIT_ERROR AL_Default_Decoder_TryDecodeOneUnit(AL_TDecoder* pAbsDec, AL_TBuffer*
     UNIT_ERROR ret = DecodeOneUnit(pCtx, &StreamBuf, pNals, iNalCount, iLastVclNalInAU);
 
     if(pCtx->eInputMode == AL_DEC_SPLIT_INPUT)
-      AL_SearchDecUnit_Reset(&pCtx->SearchCtx);
+      AL_SearchDecUnit_ResetNals(&pCtx->SearchCtx);
 
     pCtx->tConceal.bSkipRemainingNals = false;
 
@@ -1389,7 +1396,7 @@ void AL_Default_Decoder_FlushInput(AL_TDecoder* pAbsDec)
 {
   AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
   AL_TDecCtx* pCtx = &pDec->ctx;
-  AL_SearchDecUnit_Reset(&pCtx->SearchCtx);
+  AL_SearchDecUnit_ResetNals(&pCtx->SearchCtx);
   Rtos_GetMutex(pCtx->DecMutex);
   pCtx->iCurOffset = 0;
   Rtos_ReleaseMutex(pCtx->DecMutex);
@@ -1512,7 +1519,7 @@ static AL_ERR CheckOutputSettingsValidity(AL_TStreamSettings const* pStreamSetti
 
 static bool CheckErrorCode(AL_TDecCtx* pCtx, AL_ERR err)
 {
-  if(AL_SUCCESS != err)
+  if(!AL_IS_SUCCESS_CODE(err))
   {
     AL_Default_Decoder_SetError(pCtx, err, -1, true);
     return false;
@@ -1635,7 +1642,7 @@ int32_t AL_Default_Decoder_SkipParsedNals(AL_TDecoder* pAbsDec)
   AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
   AL_TDecCtx* pCtx = AL_sGetContext(pDec);
   Rtos_GetMutex(pCtx->DecMutex);
-  pCtx->iCurOffset = AL_SearchDecUnit_GetCurOffset(&pCtx->SearchCtx);
+  pCtx->iCurOffset = AL_SearchDecUnit_GetCurrentStreamOffset(&pCtx->SearchCtx);
   Rtos_ReleaseMutex(pCtx->DecMutex);
   return pCtx->iCurOffset;
 }
@@ -1979,8 +1986,11 @@ bool AL_Default_Decoder_AllocMv(AL_TDecCtx* pCtx, int32_t iMVSize, int32_t iPOCS
 
   for(int32_t i = 0; i < iNum; ++i)
   {
-    SAFE_MV_ALLOC(pCtx, &pCtx->PictMngr.MvBufPool.pMvBufs[i].tMD, iMVSize, "mv");
-    SAFE_MV_ALLOC(pCtx, &pCtx->PictMngr.MvBufPool.pPocBufs[i].tMD, iPOCSize, "poc");
+    if(iMVSize != 0)
+      SAFE_MV_ALLOC(pCtx, &pCtx->PictMngr.MvBufPool.pMvBufs[i].tMD, iMVSize, "mv");
+
+    if(iPOCSize != 0)
+      SAFE_MV_ALLOC(pCtx, &pCtx->PictMngr.MvBufPool.pPocBufs[i].tMD, iPOCSize, "poc");
   }
 
   return true;
@@ -2135,7 +2145,7 @@ AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler,
   pCtx->bFirstIsValid = false;
   pCtx->uNoRaslOutputFlag = 1;
   pCtx->bIsFirstPicture = true;
-  pCtx->bIsFirstSPSChecked = false;
+  pCtx->bAreFirstStreamSettingsChecked = false;
   pCtx->bAreBuffersAllocated = false;
   pCtx->iNumSlicesRemaining = 0;
 

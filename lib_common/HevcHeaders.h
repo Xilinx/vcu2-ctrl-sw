@@ -294,8 +294,8 @@ typedef struct AL_THevcPps
   uint16_t num_tile_rows_minus1;
 
   uint8_t uniform_spacing_flag;
-  uint16_t tile_column_width[AL_MAX_COLUMNS_TILE];
-  uint16_t tile_row_height[AL_MAX_ROWS_TILE];
+  uint16_t pTileColWidths[AL_MAX_COLUMNS_TILE];
+  uint16_t pTileRowHeights[AL_MAX_ROWS_TILE];
   uint32_t TileTopology[AL_MAX_NUM_TILE];
   uint8_t loop_filter_across_tiles_enabled_flag;
 

@@ -426,7 +426,7 @@ static bool avc_vui_parameters(AL_TVuiParam* pVuiParam, AL_TRbspParser* pRP)
     pVuiParam->max_bits_per_min_cu_denom = ue(pRP);
     pVuiParam->log2_max_mv_length_horizontal = ue(pRP);
     pVuiParam->log2_max_mv_length_vertical = ue(pRP);
-    pVuiParam->num_reorder_frames = ue(pRP);
+    pVuiParam->max_num_reorder_frames = ue(pRP);
     pVuiParam->max_dec_frame_buffering = ue(pRP);
   }
   return true;

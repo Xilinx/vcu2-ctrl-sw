@@ -356,6 +356,13 @@ static bool AL_Encoder_SetInputResolution_Host(AL_HEncoder hEnc, AL_TDimension t
 }
 
 /****************************************************************************/
+static bool AL_Encoder_SetLoopFilterMode_Host(AL_HEncoder hEnc, uint8_t uMode)
+{
+  AL_TEncoder* pEnc = (AL_TEncoder*)hEnc;
+  return AL_Common_Encoder_SetLoopFilterMode(pEnc->pCtx, uMode);
+}
+
+/****************************************************************************/
 static bool AL_Encoder_SetLoopFilterBetaOffset_Host(AL_HEncoder hEnc, int8_t iBetaOffset)
 {
   AL_TEncoder* pEnc = (AL_TEncoder*)hEnc;
@@ -434,6 +441,7 @@ static AL_IEncArchVtable vtable =
   .EncoderSetQPIPDelta = AL_Encoder_SetQPIPDelta_Host,
   .EncoderSetQPPBDelta = AL_Encoder_SetQPPBDelta_Host,
   .EncoderSetInputResolution = AL_Encoder_SetInputResolution_Host,
+  .EncoderSetLoopFilterMode = AL_Encoder_SetLoopFilterMode_Host,
   .EncoderSetLoopFilterBetaOffset = AL_Encoder_SetLoopFilterBetaOffset_Host,
   .EncoderSetLoopFilterTcOffset = AL_Encoder_SetLoopFilterTcOffset_Host,
   .EncoderSetQPChromaOffsets = AL_Encoder_SetQPChromaOffsets_Host,

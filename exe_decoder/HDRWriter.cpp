@@ -250,4 +250,3 @@ void HDRWriter::BuildST2094_40PeakLuminance(AL_TDisplayPeakLuminance_ST2094_40& 
     }
   }
 }
-

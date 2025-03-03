@@ -588,10 +588,10 @@ static void writePpsData(AL_TBitStreamLite* pBS, AL_THevcPps const* pPps)
     AL_BitStreamLite_PutBit(pBS, 0);
 
     for(iClmn = 0; iClmn < pPps->num_tile_columns_minus1; ++iClmn)
-      AL_BitStreamLite_PutUE(pBS, pPps->tile_column_width[iClmn] - 1);
+      AL_BitStreamLite_PutUE(pBS, pPps->pTileColWidths[iClmn] - 1);
 
     for(iRow = 0; iRow < pPps->num_tile_rows_minus1; ++iRow)
-      AL_BitStreamLite_PutUE(pBS, pPps->tile_row_height[iRow] - 1);
+      AL_BitStreamLite_PutUE(pBS, pPps->pTileRowHeights[iRow] - 1);
 
     AL_BitStreamLite_PutBit(pBS, pPps->loop_filter_across_tiles_enabled_flag);
   }

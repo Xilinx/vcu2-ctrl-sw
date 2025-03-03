@@ -13,17 +13,14 @@
 /*****************************************************************************/
 int32_t AL_GetNumLinesInPitch(AL_EFbStorageMode eFrameBufferStorageMode)
 {
-  switch(eFrameBufferStorageMode)
+  if(!IsTile(eFrameBufferStorageMode))
   {
-  case AL_FB_RASTER: return 1;
-  case AL_FB_TILE_32x4:
-  case AL_FB_TILE_64x4: return 4;
-  default:
-  {
-    Rtos_Assert(false);
-    return 0;
+    return 1;
   }
-  }
+
+  int32_t iVal = 4;
+
+  return iVal;
 }
 
 /******************************************************************************/
@@ -37,6 +34,11 @@ static inline int32_t GetWidthRound(AL_EFbStorageMode eStorageMode, uint8_t uBit
   case AL_FB_TILE_32x4: return 32;
   default:
   {
+    if(IsTile(eStorageMode))
+    {
+      return GetTileWidth(eStorageMode, uBitDepth);
+    }
+
     Rtos_Assert(false);
     return 0;
   }
@@ -48,9 +50,14 @@ int32_t ComputeRndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t
 {
   int32_t iVal = 0;
   int32_t const iRndWidth = RoundUp(iWidth, GetWidthRound(pPicFormat->eStorageMode, pPicFormat->uBitDepth));
-  switch(pPicFormat->eStorageMode)
+
+  if(IsTile(pPicFormat->eStorageMode))
   {
-  case AL_FB_RASTER:
+    uint8_t uBitDepth = (pPicFormat->uBitDepth + 1) & 0xFE; // Prevent 9 and 11 bitdepth -> 10/12
+    iVal = iRndWidth * AL_GetNumLinesInPitch(pPicFormat->eStorageMode) * uBitDepth / 8;
+
+  }
+  else
   {
     if(pPicFormat->ePlaneMode == AL_PLANE_MODE_INTERLEAVED && pPicFormat->eChromaMode != AL_CHROMA_4_0_0)
     {
@@ -68,33 +75,22 @@ int32_t ComputeRndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t
       if(pPicFormat->eSamplePackMode == AL_SAMPLE_PACK_MODE_BYTE && (pPicFormat->uBitDepth == 12 || pPicFormat->uBitDepth == 10))
         iPixSize = sizeof(AL_64U);
       iVal = iRndWidth * iPixSize / iHorizontalScale;
-      break;
     }
-
-    if(pPicFormat->uBitDepth == 8)
-      iVal = iRndWidth;
     else
     {
-      iVal = iRndWidth * 2;
+      if(pPicFormat->uBitDepth == 8)
+        iVal = iRndWidth;
+      else
+      {
+        iVal = iRndWidth * 2;
 
-      if(pPicFormat->eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED_XV)
-        iVal = (iRndWidth + 2) / 3 * 4;
+        if(pPicFormat->eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED_XV)
+          iVal = (iRndWidth + 2) / 3 * 4;
+      }
     }
-    break;
-  }
-  case AL_FB_TILE_32x4:
-  case AL_FB_TILE_64x4:
-  {
-    uint8_t uBitDepth = (pPicFormat->uBitDepth + 1) & 0xFE; // Prevent 9 and 11 bitdepth -> 10/12
-    iVal = iRndWidth * AL_GetNumLinesInPitch(pPicFormat->eStorageMode) * uBitDepth / 8;
-    break;
-  }
-  default:
-    Rtos_Assert(false);
   }
 
   Rtos_Assert(iBurstAlignment > 0);
-  Rtos_Assert((iBurstAlignment % HW_IP_BURST_ALIGNMENT) == 0);
   return RoundUp(iVal, iBurstAlignment);
 }
 

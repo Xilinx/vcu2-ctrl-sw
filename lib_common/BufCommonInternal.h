@@ -8,6 +8,7 @@
 #include "lib_common/BufConst.h"
 #include "lib_common/Planes.h"
 #include "lib_common/MemDesc.h"
+#include "lib_rtos/lib_rtos.h"
 
 /*****************************************************************************
    \brief Generic Buffer
@@ -61,3 +62,5 @@ uint32_t AL_GetAllocSize_Frame_Full(AL_TDimension tDim, AL_TPicFormat const* pPi
 uint32_t AL_GetAllocSize_Frame_PixPlane(AL_TPicFormat const* pPicFormat, AL_TPitch tPitchDim, AL_EPlaneId ePlaneId);
 
 uint32_t AL_GetAllocSize_Frame_MapPlane(AL_TPicFormat const* pPicFormat, AL_TDimension tDim, AL_EPlaneId ePlaneId, int32_t iRoundVal);
+
+void AL_CleanupMemory(void* pDst, size_t uSize);

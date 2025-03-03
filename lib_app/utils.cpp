@@ -3,6 +3,7 @@
 
 #include <fstream>
 #include <stdexcept>
+#include <sstream>
 #include <cstdlib>
 #include <cstdarg>
 #include <mutex>
@@ -128,4 +129,14 @@ void OpenOutput(std::ofstream& fp, std::string const& filename, bool binary)
 
   if(!fp.is_open())
     throw std::runtime_error("Can't open file for writing: '" + filename + "'");
+}
+
+const std::string VersionToStr(uint32_t const& version)
+{
+  std::stringstream ss;
+  ss << std::to_string((uint8_t)(version >> 20)) << ".";
+  ss << std::to_string((uint8_t)(version >> 12)) << ".";
+  ss << std::to_string((uint8_t)(version));
+
+  return ss.str();
 }

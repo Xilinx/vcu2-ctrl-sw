@@ -187,7 +187,7 @@ struct AL_TDecCtx
     AL_THevcSliceHdr HevcSliceHdr[2]; // Slice headers
   };
   AL_ERR error;
-  bool bIsFirstSPSChecked;
+  bool bAreFirstStreamSettingsChecked;
   bool bAreBuffersAllocated;
   bool bUseIFramesAsSyncPoint;
   AL_TStreamSettings tCurrentStreamSettings;

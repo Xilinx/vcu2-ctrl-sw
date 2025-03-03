@@ -66,7 +66,8 @@ typedef enum
   AL_OPT_UPDATE_COST_MODE = 0x01000,
   AL_OPT_SET_QP = 0x00100,
   AL_OPT_SET_INPUT_RESOLUTION = 0x00200,
-  AL_OPT_SET_LF_OFFSETS = 0x00400,
+  AL_OPT_SET_LF_MODE = 0x00400,
+  AL_OPT_SET_LF_OFFSETS = 0x00800,
   AL_OPT_SET_AUTO_QP = 0x08000,
   AL_OPT_UPDATE_AUTO_QP_VALUES = 0x20000,
   AL_OPT_SET_QP_OFFSET = 0x40000,
@@ -93,6 +94,7 @@ typedef struct
   AL_TGopParam gop;
   int16_t iQPSet;
   int16_t iQPOffset;
+  uint8_t uLFMode;
   int8_t iLFBetaOffset;
   int8_t iLFTcOffset;
   bool costMode;

@@ -3099,6 +3099,7 @@ static int32_t get_size_struct_msg_interface_smart_req(void)
 	res += get_size_int16_t();
 	res += get_size_int16_t();
 	res += get_size_AL_TDimension();
+	res += get_size_uint8_t();
 	res += get_size_int8_t();
 	res += get_size_int8_t();
 	res += get_size_int8_t();
@@ -3132,6 +3133,7 @@ static void marshall_struct_msg_interface_smart_req(struct msg_interface_smart_r
 	marshall_int16_t(&in->iIPDelta, write_cb, arg);
 	marshall_int16_t(&in->iPBDelta, write_cb, arg);
 	marshall_AL_TDimension(&in->tDim, write_cb, arg);
+	marshall_uint8_t(&in->uLFMode, write_cb, arg);
 	marshall_int8_t(&in->iBetaOffset, write_cb, arg);
 	marshall_int8_t(&in->iTcOffset, write_cb, arg);
 	marshall_int8_t(&in->iQp1Offset, write_cb, arg);
@@ -3163,6 +3165,7 @@ static void unmarshall_struct_msg_interface_smart_req(struct msg_interface_smart
 	unmarshall_int16_t(&in->iIPDelta, read_cb, arg);
 	unmarshall_int16_t(&in->iPBDelta, read_cb, arg);
 	unmarshall_AL_TDimension(&in->tDim, read_cb, arg);
+	unmarshall_uint8_t(&in->uLFMode, read_cb, arg);
 	unmarshall_int8_t(&in->iBetaOffset, read_cb, arg);
 	unmarshall_int8_t(&in->iTcOffset, read_cb, arg);
 	unmarshall_int8_t(&in->iQp1Offset, read_cb, arg);

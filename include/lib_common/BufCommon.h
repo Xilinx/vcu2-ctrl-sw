@@ -45,7 +45,6 @@ int32_t AL_GetChromaHeight(TFourCC tFourCC, int32_t iLumaHeight);
 
 /****************************************************************************/
 /* Useful for traces */
-void AL_CleanupMemory(void* pDst, size_t uSize);
 extern int32_t AL_CLEAN_BUFFERS;
 
 /*!@}*/

@@ -232,7 +232,17 @@ static void writeSpsData(AL_TBitStreamLite* pBS, AL_TAvcSps const* pSps)
 
     AL_BitStreamLite_PutU(pBS, 1, pSps->vui_param.pic_struct_present_flag);
     AL_BitStreamLite_PutU(pBS, 1, pSps->vui_param.bitstream_restriction_flag);
-    Rtos_Assert(pSps->vui_param.bitstream_restriction_flag == 0);
+
+    if(pSps->vui_param.bitstream_restriction_flag)
+    {
+      AL_BitStreamLite_PutU(pBS, 1, pSps->vui_param.motion_vectors_over_pic_boundaries_flag);
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.max_bytes_per_pic_denom);
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.max_bits_per_min_cu_denom); // max_bits_per_mb_denom
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.log2_max_mv_length_horizontal);
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.log2_max_mv_length_vertical);
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.max_num_reorder_frames);
+      AL_BitStreamLite_PutUE(pBS, pSps->vui_param.max_dec_frame_buffering);
+    }
   }
 }
 

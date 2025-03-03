@@ -41,6 +41,7 @@ public:
   void setQPIPDelta(int32_t iQPDelta) override;
   void setQPPBDelta(int32_t iQPDelta) override;
   void setDynamicInput(int32_t iInputIdx) override;
+  void setLFMode(int32_t iMode) override;
   void setLFBetaOffset(int32_t iBetaOffset) override;
   void setLFTcOffset(int32_t iTcOffset) override;
   void setCostMode(bool bCostMode) override;

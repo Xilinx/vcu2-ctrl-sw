@@ -871,3 +871,16 @@ AL_TAllocator* AL_Riscv_Decode_DmaAlloc_Create(AL_RiscV_Ctx ctx)
 
   return AL_RiscvGetDmaAllocator(pCtx->fd);
 }
+
+/*****************************************************************************/
+uint32_t AL_Riscv_Decode_Get_FwVersion(AL_RiscV_Ctx ctx)
+{
+  AL_RiscvDecoderCtx* pCtx = ctx;
+  struct codec_fw_info fwInfo;
+
+  /* Check RISCV FW info  */
+  if(ioctl(pCtx->fd, CODEC_GET_FW_INFO, &fwInfo))
+    return 0;
+
+  return fwInfo.version;
+}

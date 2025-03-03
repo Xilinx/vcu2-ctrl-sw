@@ -34,11 +34,19 @@ extern "C"
 
 void CIpDevice::ConfigureRiscv(void)
 {
+  uint32_t const sw_version = (uint32_t)((AL_VERSION_MAJOR << 20) + (AL_VERSION_MINOR << 12) + (AL_VERSION_PATCH));
+  uint32_t fw_version;
+
   m_pScheduler = nullptr;
   m_ctx = AL_Riscv_Decode_CreateCtx(this->m_tSelectedDevice.c_str());
 
   if(!m_ctx)
     throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevice + ")");
+
+  fw_version = AL_Riscv_Decode_Get_FwVersion(m_ctx);
+
+  if(!fw_version || (fw_version != sw_version))
+    throw runtime_error("FW Version " + VersionToStr(fw_version) + ", it should be " + VersionToStr(sw_version));
 
   AL_TAllocator* pRiscvAllocator = AL_Riscv_Decode_DmaAlloc_Create(m_ctx);
   m_pTimer = nullptr;

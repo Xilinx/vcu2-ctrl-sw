@@ -16,7 +16,4 @@ ifneq ($(ENABLE_SECOND_OUTPUT),0)
 endif
 
 
-ifneq ($(ENABLE_DEC_CODEC),0)
-  LIB_COMMON_DEC_SRC+=lib_common_dec/BufferStatisticsMeta.c
-endif
 

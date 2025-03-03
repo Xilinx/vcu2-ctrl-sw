@@ -144,6 +144,14 @@ bool AL_IsCompressed(TFourCC tFourCC);
 bool AL_Is10bPacked(TFourCC tFourCC);
 
 /*****************************************************************************
+   \brief Returns true if tFourCC specifies that the yuv buffer stores
+          significant bits in MSBs
+   \param[in] tFourCC FourCC format of the current picture
+   \return return true indicates that buffer uses MSBs
+*****************************************************************************/
+bool AL_IsRasterMSB(TFourCC tFourCC);
+
+/*****************************************************************************
    \brief Returns FourCC from AL_TPicFormat
    \param[in] tPicFormat the pict format
    \return return corresponding FourCC, 0 if picFormat does not exist
@@ -164,5 +172,13 @@ bool AL_GetPicFormat(TFourCC tFourCC, AL_TPicFormat* tPicFormat);
    \return return the string that corresponds to the given FourCC
 *****************************************************************************/
 AL_StringFourCC AL_FourCCToString(TFourCC tFourCC);
+
+/*****************************************************************************
+   \brief Checks if tInFourCC can directly be used as tOutFourCC
+   \param[in] tInFourCC the FourCC
+   \param[in] tOutFourCC the FourCC
+   \return return true if tInFourCC is compatible with tOutFourCC
+*****************************************************************************/
+bool AL_IsCompatible(TFourCC tInFourCC, TFourCC tOutFourCC);
 
 /*!@}*/

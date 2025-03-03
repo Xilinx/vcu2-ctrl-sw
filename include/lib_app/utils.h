@@ -20,6 +20,9 @@ void LogVerbose(EConColor Color, const char* sMsg, ...);
 void OpenInput(std::ifstream& fp, std::string const& filename, bool binary = true);
 void OpenOutput(std::ofstream& fp, std::string const& filename, bool binary = true);
 
+/* Version Utils */
+const std::string VersionToStr(uint32_t const& version);
+
 /*****************************************************************************/
 
 template<typename Lambda>

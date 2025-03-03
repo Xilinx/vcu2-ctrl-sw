@@ -324,6 +324,13 @@ bool AL_Is10bPacked(TFourCC tFourCC)
 }
 
 /*****************************************************************************/
+bool AL_IsRasterMSB(TFourCC tFourCC)
+{
+  AL_TPicFormat tPicFormat;
+  return AL_GetPicFormat(tFourCC, &tPicFormat) && tPicFormat.bMSB;
+}
+
+/*****************************************************************************/
 bool AL_IsTiled(TFourCC tFourCC)
 {
   AL_EFbStorageMode eStorageMode = AL_GetStorageMode(tFourCC);
@@ -361,4 +368,19 @@ AL_StringFourCC AL_FourCCToString(TFourCC tFourCC)
   tStringFourCC.cFourcc[3] = (tFourCC & 0xFF000000) >> 24;
   tStringFourCC.cFourcc[4] = '\0';
   return tStringFourCC;
+}
+
+bool AL_IsCompatible(TFourCC tInFourCC, TFourCC tOutFourCC)
+{
+  if(tInFourCC == tOutFourCC)
+    return true;
+
+  if(AL_IsMonochrome(tOutFourCC))
+    return (AL_GetPlaneMode(tInFourCC) == AL_PLANE_MODE_PLANAR || AL_GetPlaneMode(tInFourCC) == AL_PLANE_MODE_SEMIPLANAR)
+           && (AL_GetBitDepth(tInFourCC) == AL_GetBitDepth(tOutFourCC))
+           && (AL_IsRasterMSB(tInFourCC) == AL_IsRasterMSB(tOutFourCC))
+           && (AL_IsTiled(tInFourCC) == AL_IsTiled(tOutFourCC))
+           && (AL_IsCompressed(tInFourCC) == AL_IsCompressed(tOutFourCC));
+
+  return false;
 }

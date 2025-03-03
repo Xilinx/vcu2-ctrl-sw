@@ -191,17 +191,15 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal)
 
   bool bAllocatedBuffers = false;
 
-  if(!pCtx->bIsFirstSPSChecked)
+  if(!pCtx->bAreFirstStreamSettingsChecked)
   {
-    pCtx->bIsFirstSPSChecked = true;
+    pCtx->bAreFirstStreamSettingsChecked = true;
 
     if(!pCtx->bAreBuffersAllocated)
     {
       pCtx->tCurrentStreamSettings = tCurStreamSettings;
       pCtx->tInitialStreamSettings = tCurStreamSettings;
     }
-
-    pCtx->bIsFirstSPSChecked = true;
 
     bAllocatedBuffers = true;
 

@@ -6,9 +6,8 @@ EXE_DECODER_SRC:=\
   $(THIS_EXE_DECODER)/CmdParser.cpp\
   $(THIS_EXE_DECODER)/IpDevice.cpp\
   $(THIS_EXE_DECODER)/CodecUtils.cpp\
-  $(THIS_EXE_DECODER)/InputLoader.cpp\
-  $(THIS_EXE_DECODER)/SinkCheckSum.cpp\
-  $(THIS_EXE_DECODER)/SinkStatistics.cpp\
+  $(THIS_EXE_DECODER)/InputLoader.cpp
+
 
 
 
@@ -16,6 +15,7 @@ EXE_DECODER_SRC:=\
 ifneq ($(ENABLE_HIGH_DYNAMIC_RANGE),0)
   EXE_DECODER_SRC+=$(THIS_EXE_DECODER)/HDRWriter.cpp
 endif
+
 
 -include $(THIS_EXE_DECODER)/site.mk
 

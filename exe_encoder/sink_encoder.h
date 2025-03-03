@@ -145,7 +145,7 @@ private:
                                          tLayerChParam.eProfile, tLayerChParam.uLog2MaxCuSize, iQPTableDepth,
                                          frameNum, AL_Buffer_GetData(pQpBuf) + EP2_BUF_QP_BY_MB.Offset);
 
-      if(bRetROI != AL_SUCCESS)
+      if(!AL_IS_SUCCESS_CODE(bRetROI))
       {
         releaseBuffer(pQpBuf);
         switch(bRetROI)

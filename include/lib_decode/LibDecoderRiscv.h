@@ -30,4 +30,10 @@ void AL_Riscv_Decode_DestroyCtx(AL_RiscV_Ctx ctx);
 *****************************************************************************/
 AL_TAllocator* AL_Riscv_Decode_DmaAlloc_Create(AL_RiscV_Ctx ctx);
 
+/*************************************************************************//*!
+    \brief Get the RISCV firmware version.
+    \param[in] ctx The AL_RiscV_Ctx that contains the infos about the riscv driver.
+*****************************************************************************/
+uint32_t AL_Riscv_Decode_Get_FwVersion(AL_RiscV_Ctx ctx);
+
 /*!@}*/

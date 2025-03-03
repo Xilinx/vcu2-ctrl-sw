@@ -169,7 +169,7 @@ typedef struct AL_TVuiParam
 
   uint8_t low_delay_hrd_flag;
   uint8_t pic_struct_present_flag;
-  uint32_t num_reorder_frames;
+  uint32_t max_num_reorder_frames;
   uint32_t max_dec_frame_buffering;
 
   uint8_t bitstream_restriction_flag;

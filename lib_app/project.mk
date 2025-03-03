@@ -11,7 +11,6 @@ LIB_APP_SRC:=\
   lib_app/JsonFile.cpp\
   lib_app/FileUtils.cpp\
   lib_app/MD5.cpp\
-  lib_app/Parser.cpp\
   lib_app/Tokenizer.cpp\
   lib_app/FrameReader.cpp\
   lib_app/UnCompFrameReader.cpp\
@@ -31,6 +30,15 @@ LIB_APP_SRC:=\
   $(LIB_LOG_SRC)\
   $(LIB_COMMON_SRC)\
   $(LIB_RTOS_SRC)
+
+NEED_PARSER=0
+ifneq ($(ENABLE_EXE_ENCODER),0)
+  NEED_PARSER = 1
+endif
+
+ifneq ($(NEED_PARSER),0)
+  LIB_APP_SRC+=lib_app/Parser.cpp
+endif
 
 
 

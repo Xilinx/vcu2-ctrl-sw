@@ -378,7 +378,7 @@ void AL_TerminateCurrentCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, AL
 {
   AL_TDecBuffers* pBufs = &pCtx->PoolPB[pCtx->uToggle];
 
-  pSP->NextSliceSegment = pPP->LcuPicWidth * pPP->LcuPicHeight;
+  pSP->NextSliceSegment = DecPicParam_GetNumLcuInFrame(pPP);
   pSP->NextIsDependent = false;
 
   AL_sSaveCommandBlk2(pCtx, pPP, pBufs);
@@ -403,7 +403,7 @@ void AL_TerminatePreviousCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPP, A
   AL_TDecSliceParam* pPrevSP = &(((AL_TDecSliceParam*)pCtx->PoolSP[pCtx->uToggle].tMD.pVirtualAddr)[pCtx->tCurrentFrameCtx.uNumSlice - 1]);
 
   if(bIsLastVclNalInAU)
-    pPrevSP->NextSliceSegment = pPP->LcuPicWidth * pPP->LcuPicHeight;
+    pPrevSP->NextSliceSegment = DecPicParam_GetNumLcuInFrame(pPP);
   else
     pPrevSP->NextSliceSegment = pSP->FirstLcuSliceSegment;
 

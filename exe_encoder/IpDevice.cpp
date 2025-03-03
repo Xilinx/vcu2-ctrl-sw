@@ -26,6 +26,8 @@ extern "C"
 void CIpDevice::ConfigureRiscv(CIpDeviceParam& param)
 {
   int32_t iEncDevicePathscount;
+  uint32_t const sw_version = (uint32_t)((AL_VERSION_MAJOR << 20) + (AL_VERSION_MINOR << 12) + (AL_VERSION_PATCH));
+  uint32_t fw_version;
 
   m_pScheduler = nullptr;
   m_ctx = nullptr;
@@ -44,6 +46,11 @@ void CIpDevice::ConfigureRiscv(CIpDeviceParam& param)
 
   if(!m_ctx)
     throw std::runtime_error("Failed to create context");
+
+  fw_version = AL_Riscv_Encode_Get_FwVersion(m_ctx);
+
+  if(!fw_version || (fw_version != sw_version))
+    throw runtime_error("FW Version " + VersionToStr(fw_version) + ", it should be " + VersionToStr(sw_version));
 
   AL_TAllocator* pRiscvAllocator = AL_Riscv_Encode_DmaAlloc_Create(m_ctx);
   m_pTimer = nullptr;

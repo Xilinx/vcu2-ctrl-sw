@@ -55,6 +55,7 @@ typedef struct AL_IEncArchVtable
   bool (* EncoderSetQPIPDelta)(AL_HEncoder hEnc, int16_t iIPDelta);
   bool (* EncoderSetQPPBDelta)(AL_HEncoder hEnc, int16_t iPBDelta);
   bool (* EncoderSetInputResolution)(AL_HEncoder hEnc, AL_TDimension tDim);
+  bool (* EncoderSetLoopFilterMode)(AL_HEncoder hEnc, uint8_t uMode);
   bool (* EncoderSetLoopFilterBetaOffset)(AL_HEncoder hEnc, int8_t iBetaOffset);
   bool (* EncoderSetLoopFilterTcOffset)(AL_HEncoder hEnc, int8_t iTcOffset);
   bool (* EncoderSetQPChromaOffsets)(AL_HEncoder hEnc, int8_t iQp1Offset, int8_t iQp2Offset);

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/BufferAPIInternal.h"
+#include "lib_common/BufCommonInternal.h"
 #include "lib_common/BufCommon.h"
 
 #define AL_BUFFER_META_ALLOC_COUNT 4
@@ -374,13 +375,13 @@ bool AL_Buffer_RemoveMetaData(AL_TBuffer* hBuf, AL_TMetaData* pMeta)
 }
 
 /****************************************************************************/
-uint8_t* AL_Buffer_GetData(const AL_TBuffer* hBuf)
+uint8_t* AL_Buffer_GetData(AL_TBuffer const* hBuf)
 {
   return AL_Buffer_GetDataChunk(hBuf, 0);
 }
 
 /****************************************************************************/
-uint8_t* AL_Buffer_GetDataChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
+uint8_t* AL_Buffer_GetDataChunk(AL_TBuffer const* hBuf, int32_t iChunkIdx)
 {
   if(!AL_Buffer_HasChunk(hBuf, iChunkIdx))
     return NULL;
@@ -389,13 +390,13 @@ uint8_t* AL_Buffer_GetDataChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
 }
 
 /****************************************************************************/
-AL_PADDR AL_Buffer_GetPhysicalAddress(const AL_TBuffer* hBuf)
+AL_PADDR AL_Buffer_GetPhysicalAddress(AL_TBuffer const* hBuf)
 {
   return AL_Buffer_GetPhysicalAddressChunk(hBuf, 0);
 }
 
 /****************************************************************************/
-AL_PADDR AL_Buffer_GetPhysicalAddressChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
+AL_PADDR AL_Buffer_GetPhysicalAddressChunk(AL_TBuffer const* hBuf, int32_t iChunkIdx)
 {
   if(!AL_Buffer_HasChunk(hBuf, iChunkIdx))
     return 0;
@@ -404,13 +405,13 @@ AL_PADDR AL_Buffer_GetPhysicalAddressChunk(const AL_TBuffer* hBuf, int32_t iChun
 }
 
 /****************************************************************************/
-AL_VADDR AL_Buffer_GetVirtualAddress(const AL_TBuffer* hBuf)
+AL_VADDR AL_Buffer_GetVirtualAddress(AL_TBuffer const* hBuf)
 {
   return AL_Buffer_GetVirtualAddressChunk(hBuf, 0);
 }
 
 /****************************************************************************/
-AL_VADDR AL_Buffer_GetVirtualAddressChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
+AL_VADDR AL_Buffer_GetVirtualAddressChunk(AL_TBuffer const* hBuf, int32_t iChunkIdx)
 {
   if(!AL_Buffer_HasChunk(hBuf, iChunkIdx))
     return 0;
@@ -419,13 +420,13 @@ AL_VADDR AL_Buffer_GetVirtualAddressChunk(const AL_TBuffer* hBuf, int32_t iChunk
 }
 
 /****************************************************************************/
-size_t AL_Buffer_GetSize(const AL_TBuffer* hBuf)
+size_t AL_Buffer_GetSize(AL_TBuffer const* hBuf)
 {
   return AL_Buffer_GetSizeChunk(hBuf, 0);
 }
 
 /****************************************************************************/
-size_t AL_Buffer_GetSizeChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
+size_t AL_Buffer_GetSizeChunk(AL_TBuffer const* hBuf, int32_t iChunkIdx)
 {
   if(!AL_Buffer_HasChunk(hBuf, iChunkIdx))
     return 0;
@@ -433,7 +434,7 @@ size_t AL_Buffer_GetSizeChunk(const AL_TBuffer* hBuf, int32_t iChunkIdx)
   return hBuf->zSizes[iChunkIdx];
 }
 
-void AL_Buffer_MemSet(const AL_TBuffer* pBuf, int32_t iVal)
+void AL_Buffer_MemSet(AL_TBuffer* pBuf, int32_t iVal)
 {
   int32_t iChunkCnt = AL_Buffer_GetChunkCount(pBuf);
 
@@ -443,7 +444,7 @@ void AL_Buffer_MemSet(const AL_TBuffer* pBuf, int32_t iVal)
 
 typedef void (* BufferChunkCB)(uint8_t* pChunk, size_t zChunkSize);
 
-static void BufferForEachChunk(const AL_TBuffer* pBuf, BufferChunkCB pfnChunkCB)
+static void BufferForEachChunk(AL_TBuffer const* pBuf, BufferChunkCB pfnChunkCB)
 {
   int8_t iChunkCount = AL_Buffer_GetChunkCount(pBuf);
   int8_t iChunk;
@@ -456,12 +457,12 @@ static void BufferForEachChunk(const AL_TBuffer* pBuf, BufferChunkCB pfnChunkCB)
   }
 }
 
-void AL_Buffer_InvalidateMemory(const AL_TBuffer* pBuf)
+void AL_Buffer_InvalidateMemory(AL_TBuffer const* pBuf)
 {
   BufferForEachChunk(pBuf, (BufferChunkCB)Rtos_InvalidateCacheMemory);
 }
 
-void AL_Buffer_FlushMemory(const AL_TBuffer* pBuf)
+void AL_Buffer_FlushMemory(AL_TBuffer const* pBuf)
 {
   BufferForEachChunk(pBuf, (BufferChunkCB)Rtos_FlushCacheMemory);
 }

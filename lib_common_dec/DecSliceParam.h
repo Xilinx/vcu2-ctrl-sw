@@ -41,8 +41,8 @@ typedef struct AL_TDecSliceParam
   int8_t tc_offset_div2;
   int8_t beta_offset_div2;
 
-  uint16_t TileWidth;
-  uint16_t TileHeight;
+  uint16_t uTileWidth;
+  uint16_t uTileHeight;
   uint16_t FirstTileLCU;
   uint16_t FirstLcuTileID;
   uint16_t LcuTileWidth;
@@ -80,6 +80,7 @@ typedef struct AL_TDecSliceParam
    * necessary entry_point_offset content.
    */
   uint32_t entry_point_offset[AL_MAX_ENTRY_POINT + 1];
+
 }AL_TDecSliceParam;
 
 typedef struct AL_TDecJpegParam

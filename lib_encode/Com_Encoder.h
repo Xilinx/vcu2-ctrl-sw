@@ -328,6 +328,18 @@ bool AL_Common_Encoder_SetInputResolution(AL_TEncCtx* pCtx, AL_TDimension tDim);
 /*****************************************************************************
    \brief Changes the loop filter beta offset
    \param[in] pEnc Pointer on an encoder object
+   \param[in] iMode The new loop filter Mode
+     0: loop filter disabled
+     1: loop filter enabled only inside slice/tile
+     3: loop filter enabled inside slice/tile + cross slice boundaries
+   \return true on success, false on error : call AL_Common_Encoder_GetLastError to
+   retrieve the error code
+*****************************************************************************/
+bool AL_Common_Encoder_SetLoopFilterMode(AL_TEncCtx* pCtx, uint8_t uMode);
+
+/*****************************************************************************
+   \brief Changes the loop filter beta offset
+   \param[in] pEnc Pointer on an encoder object
    \param[in] iBetaOffset The new loop filter beta offset
    \return true on success, false on error : call AL_Common_Encoder_GetLastError to
    retrieve the error code

@@ -8,6 +8,7 @@ extern "C"
 {
 #include "lib_common/PixMapBuffer.h"
 #include "lib_common/DisplayInfoMeta.h"
+#include "lib_common/FbcMapSize.h"
 }
 
 #include <iostream>
@@ -71,16 +72,17 @@ void CompFrameWriter::DimInTileMapCalculus(void)
 {
   static const uint32_t MIN_HEIGHT_ROUNDING = 8;
 
-  int32_t iMapWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
   int32_t iMapHeight = GetTileHeight(m_tPicFormat.eStorageMode);
-  int32_t iMapSize = 1;
 
-  m_uPitchMapFile = AL_RoundUpAndDivide(m_tPicDim.iWidth, 4096, iMapWidth * 2) * iMapSize;
-  m_uHeightInMapTileY = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
+  m_uPitchMapFile = AL_GetFbcMapPitch(m_tPicDim.iWidth, m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth, true);
+
+  uint8_t uTileVerticalAlignment = 1;
+  m_uHeightInMapTileY = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
 
   if(AL_PLANE_MODE_SEMIPLANAR == m_tPicFormat.ePlaneMode)
   {
-    m_uHeightInMapTileC = AL_RoundUp(m_uHeightInMapTileY, m_iChromaVertScale) / m_iChromaVertScale;
+    m_uHeightInMapTileC = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
+    m_uHeightInMapTileC = AL_RoundUp(m_uHeightInMapTileC, m_iChromaVertScale) / m_iChromaVertScale;
   }
   else
   {

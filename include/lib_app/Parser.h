@@ -60,9 +60,6 @@ static inline std::vector<Codec> filterCodecs(std::vector<Codec> inputCodecs)
 
     if(codec == Codec::Avc)
       filteredCodecs.push_back(Codec::Avc);
-
-    if(codec == Codec::Jpeg)
-      filteredCodecs.push_back(Codec::Jpeg);
   }
 
   return filteredCodecs;

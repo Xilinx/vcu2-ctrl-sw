@@ -63,8 +63,8 @@ void AL_AVC_FillPictParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx* 
   const AL_TAvcSps* pSps = pSlice->pSPS;
   const AL_TAvcPps* pPps = pSlice->pPPS;
 
-  pPP->num_tile_columns = 1;
-  pPP->num_tile_rows = 1;
+  pPP->uNumTileCols = 1;
+  pPP->uNumTileRows = 1;
 
   // Reg 0
   pPP->Log2MaxTUSize = pPps->transform_8x8_mode_flag ? 3 : 2;
@@ -72,8 +72,8 @@ void AL_AVC_FillPictParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx* 
   pPP->Codec = AL_CODEC_AVC;
 
   // Reg 1
-  pPP->PicWidth = (pSps->pic_width_in_mbs_minus1 + 1) << 1;
-  pPP->PicHeight = AL_AVC_GetFrameHeight(pSps, pSlice->field_pic_flag) << 1;
+  AL_TDimension const tDim = { (pSps->pic_width_in_mbs_minus1 + 1) << 4, AL_AVC_GetFrameHeight(pSps, pSlice->field_pic_flag) << 4 };
+  DecPicParam_SetPicDim(pPP, tDim);
 
   // Reg 2
   pPP->eEntMode = pPps->entropy_coding_mode_flag ? AL_MODE_CABAC : AL_MODE_CAVLC;
@@ -83,10 +83,6 @@ void AL_AVC_FillPictParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx* 
   AL_SET_DEC_OPT(pPP, IntraPCM, 1);
   AL_SET_DEC_OPT(pPP, LossLess, pSps->qpprime_y_zero_transform_bypass_flag);
   AL_SET_DEC_OPT(pPP, Direct8x8Infer, pSps->direct_8x8_inference_flag);
-
-  // StandBy
-  pPP->LcuPicWidth = pSps->pic_width_in_mbs_minus1 + 1;
-  pPP->LcuPicHeight = AL_AVC_GetFrameHeight(pSps, pSlice->field_pic_flag);
 
   // Reg 0x10
   if(!pSps->seq_scaling_matrix_present_flag && !pPps->pic_scaling_matrix_present_flag)
@@ -156,7 +152,7 @@ void AL_AVC_FillSliceParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx*
   pSP->NumRefIdxL1Minus1 = pSlice->num_ref_idx_l1_active_minus1;
 
   // Reg 6
-  pSP->SliceNumLCU = pPP->LcuPicWidth * pPP->LcuPicHeight;
+  pSP->SliceNumLCU = DecPicParam_GetNumLcuInFrame(pPP);
   pSP->SliceHeaderLength = pSlice->slice_header_length;
 
   // Reg 0x11
@@ -216,8 +212,8 @@ void AL_HEVC_FillPictParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx
 
   pPP->MaxTransfoDepthIntra = pSps->max_transform_hierarchy_depth_intra;
   pPP->MaxTransfoDepthInter = pSps->max_transform_hierarchy_depth_inter;
-  pPP->num_tile_columns = pPps->num_tile_columns_minus1 + 1;
-  pPP->num_tile_rows = pPps->num_tile_rows_minus1 + 1;
+  pPP->uNumTileCols = pPps->num_tile_columns_minus1 + 1;
+  pPP->uNumTileRows = pPps->num_tile_rows_minus1 + 1;
   pPP->Log2MaxTUSkipSize = pPps->log2_transform_skip_block_size_minus2 + 2;
   pPP->Log2MinTUSize = pSps->log2_min_transform_block_size_minus2 + 2;
   pPP->Log2MaxTUSize = pPP->Log2MinTUSize + pSps->log2_diff_max_min_transform_block_size;
@@ -229,8 +225,9 @@ void AL_HEVC_FillPictParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx
   AL_SET_DEC_OPT(pPP, Tile, pPps->tiles_enabled_flag);
 
   // Reg 1
-  pPP->PicWidth = pSps->pic_width_in_luma_samples >> 3;
-  pPP->PicHeight = pSps->pic_height_in_luma_samples >> 3;
+  AL_TDimension const tDim = { pSps->pic_width_in_luma_samples, pSps->pic_height_in_luma_samples };
+  DecPicParam_SetPicDim(pPP, tDim);
+
   pPP->PcmBitDepthY = pSps->pcm_enabled_flag ? pSps->pcm_sample_bit_depth_luma_minus1 + 1 : 0;
   pPP->PcmBitDepthC = pSps->pcm_enabled_flag ? pSps->pcm_sample_bit_depth_chroma_minus1 + 1 : 0;
 
@@ -262,10 +259,6 @@ void AL_HEVC_FillPictParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx
 
   // Reg 4
   pPP->ChromaQpOffsetDepth = pPps->chroma_qp_offset_list_enabled_flag ? pPps->diff_cu_chroma_qp_offset_depth : 0;
-
-  // StandBy
-  pPP->LcuPicWidth = (pSps->pic_width_in_luma_samples + (1 << pPP->Log2MaxCUSize) - 1) >> pPP->Log2MaxCUSize;
-  pPP->LcuPicHeight = (pSps->pic_height_in_luma_samples + (1 << pPP->Log2MaxCUSize) - 1) >> pPP->Log2MaxCUSize;
 
   // Reg D
   AL_SET_DEC_OPT(pPP, IntraSmoothDisable, pSps->intra_smoothing_disabled_flag);
@@ -300,10 +293,10 @@ void AL_HEVC_FillPictParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx
   if(pPps->tiles_enabled_flag)
   {
     for(int32_t i = 0; i <= pPps->num_tile_columns_minus1; ++i)
-      pPP->tile_column_width[i] = pPps->tile_column_width[i];
+      pPP->pTileColWidths[i] = pPps->pTileColWidths[i];
 
     for(int32_t i = 0; i <= pPps->num_tile_rows_minus1; ++i)
-      pPP->tile_row_height[i] = pPps->tile_row_height[i];
+      pPP->pTileRowHeights[i] = pPps->pTileRowHeights[i];
   }
 
   AL_SET_DEC_OPT(pPP, CrossCompPred, pPps->cross_component_prediction_enabled_flag);

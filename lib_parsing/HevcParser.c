@@ -181,22 +181,22 @@ AL_PARSE_RESULT AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
 
       for(uint8_t i = 0; i < pPPS->num_tile_columns_minus1; ++i)
       {
-        pPPS->tile_column_width[i] = ue(pRP) + 1;
-        uClmnOffset += pPPS->tile_column_width[i];
+        pPPS->pTileColWidths[i] = ue(pRP) + 1;
+        uClmnOffset += pPPS->pTileColWidths[i];
       }
 
       COMPLY(uClmnOffset < uLCUPicWidth);
 
       for(uint8_t i = 0; i < pPPS->num_tile_rows_minus1; ++i)
       {
-        pPPS->tile_row_height[i] = ue(pRP) + 1;
-        uLineOffset += pPPS->tile_row_height[i];
+        pPPS->pTileRowHeights[i] = ue(pRP) + 1;
+        uLineOffset += pPPS->pTileRowHeights[i];
       }
 
       COMPLY(uLineOffset < uLCUPicHeight);
 
-      pPPS->tile_column_width[pPPS->num_tile_columns_minus1] = uLCUPicWidth - uClmnOffset;
-      pPPS->tile_row_height[pPPS->num_tile_rows_minus1] = uLCUPicHeight - uLineOffset;
+      pPPS->pTileColWidths[pPPS->num_tile_columns_minus1] = uLCUPicWidth - uClmnOffset;
+      pPPS->pTileRowHeights[pPPS->num_tile_rows_minus1] = uLCUPicHeight - uLineOffset;
     }
     else /* tile of same size */
     {
@@ -204,10 +204,10 @@ AL_PARSE_RESULT AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
       uint16_t num_line = pPPS->num_tile_rows_minus1 + 1;
 
       for(uint8_t i = 0; i <= pPPS->num_tile_columns_minus1; ++i)
-        pPPS->tile_column_width[i] = (((i + 1) * uLCUPicWidth) / num_clmn) - ((i * uLCUPicWidth) / num_clmn);
+        pPPS->pTileColWidths[i] = (((i + 1) * uLCUPicWidth) / num_clmn) - ((i * uLCUPicWidth) / num_clmn);
 
       for(uint8_t i = 0; i <= pPPS->num_tile_rows_minus1; ++i)
-        pPPS->tile_row_height[i] = (((i + 1) * uLCUPicHeight) / num_line) - ((i * uLCUPicHeight) / num_line);
+        pPPS->pTileRowHeights[i] = (((i + 1) * uLCUPicHeight) / num_line) - ((i * uLCUPicHeight) / num_line);
     }
 
     /* register tile topology within the frame */
@@ -221,10 +221,10 @@ AL_PARSE_RESULT AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
         uint8_t uLine = 0;
 
         while(line < i)
-          uLine += pPPS->tile_row_height[line++];
+          uLine += pPPS->pTileRowHeights[line++];
 
         while(clmn < j)
-          uClmn += pPPS->tile_column_width[clmn++];
+          uClmn += pPPS->pTileColWidths[clmn++];
 
         pPPS->TileTopology[(i * (pPPS->num_tile_columns_minus1 + 1)) + j] = uLine * uLCUPicWidth + uClmn;
       }
@@ -503,10 +503,9 @@ static void hevc_profile_tier_level(AL_THevcProfilevel* pPrfLvl, int32_t iMaxSub
 
   pPrfLvl->general_level_idc = u(pRP, 8);
 
-  Rtos_Assert(iMaxSubLayersMinus1 <= MAX_SUB_LAYER);
-
-  for(int32_t i = 0; i < iMaxSubLayersMinus1; ++i)
+  for(int32_t i = 0; i < iMaxSubLayersMinus1; i++)
   {
+    Rtos_Assert(iMaxSubLayersMinus1 <= MAX_SUB_LAYER);
     pPrfLvl->sub_layer_profile_present_flag[i] = u(pRP, 1);
     pPrfLvl->sub_layer_level_present_flag[i] = u(pRP, 1);
   }

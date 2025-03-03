@@ -1441,40 +1441,70 @@ static bool IsScalingListModeAllowed(AL_EProfile eProfile, AL_EPicFormat ePicFor
   return (eMode <= SL_8x8_Y_INTRA) || (eMode == SL_8x8_Y_INTER);
 }
 
-static bool ParseMatrice(std::ifstream& SLFile, string& sLine, int& iLine, AL_TEncSettings& Settings, ESLMode Mode)
+static bool ParseMatriceLine(string& sLine, uint8_t iNumCoefW, uint8_t* pMatrixLine)
 {
-  int32_t iNumCoefW = (Mode < SL_8x8_Y_INTRA) ? 4 : 8;
-  int32_t iNumCoefH = (Mode == SL_DC) ? 1 : iNumCoefW;
-  static constexpr int32_t MAX_LUMA_DC_COEFF = 50;
+  stringstream ss(sLine);
 
-  int32_t iSizeID = (Mode < SL_8x8_Y_INTRA) ? 0 : (Mode < SL_16x16_Y_INTRA) ? 1 : (Mode < SL_32x32_Y_INTRA) ? 2 : 3;
-  int32_t iMatrixID = (Mode < SL_32x32_Y_INTRA) ? Mode % 6 : (Mode == SL_32x32_Y_INTRA) ? 0 : 3;
+  for(uint8_t i = 0; i < iNumCoefW; ++i)
+  {
+    string sVal;
+    ss >> sVal;
 
-  uint8_t* pMatrix = (Mode == SL_DC) ? Settings.DcCoeff : Settings.ScalingList[iSizeID][iMatrixID];
+    if(!sVal.empty() && isdigit(sVal[0]))
+    {
+      uint8_t iVal = std::stoi(sVal);
 
-  for(int32_t i = 0; i < iNumCoefH; ++i)
+      if(iVal == 0)
+        return false;
+
+      if(pMatrixLine)
+        pMatrixLine[i] = iVal;
+    }
+    else
+      return false;
+  }
+
+  return true;
+}
+
+static bool SkipMatrice(std::ifstream& SLFile, string& sLine, int& iLine, ESLMode Mode)
+{
+  uint8_t iNumCoefW = (Mode < SL_8x8_Y_INTRA) ? 4 : 8;
+  uint8_t iNumCoefH = (Mode == SL_DC) ? 1 : ((Mode < SL_8x8_Y_INTRA) ? 4 : 8);
+
+  for(uint8_t i = 0; i < iNumCoefH; i++)
   {
     getline(SLFile, sLine);
     ++iLine;
 
-    stringstream ss(sLine);
+    if(SLFile.eof())
+      return false;
 
-    for(int32_t j = 0; j < iNumCoefW; ++j)
-    {
-      string sVal;
-      ss >> sVal;
+    if(!ParseMatriceLine(sLine, iNumCoefW, NULL))
+      return false;
+  }
 
-      if(!sVal.empty() && isdigit(sVal[0]))
-      {
-        int32_t iVal = std::stoi(sVal);
+  return true;
+}
 
-        if(iVal == 0)
-          return false;
-        pMatrix[j + i * iNumCoefH] = iVal;
-      }
-      else
-        return false;
-    }
+static bool ParseMatrice(std::ifstream& SLFile, string& sLine, int& iLine, AL_TEncSettings& Settings, ESLMode Mode)
+{
+  uint8_t iNumCoefW = (Mode < SL_8x8_Y_INTRA) ? 4 : 8;
+  uint8_t iNumCoefH = (Mode == SL_DC) ? 1 : iNumCoefW;
+  static constexpr uint8_t MAX_LUMA_DC_COEFF = 50;
+
+  uint8_t iSizeID = (Mode < SL_8x8_Y_INTRA) ? 0 : (Mode < SL_16x16_Y_INTRA) ? 1 : (Mode < SL_32x32_Y_INTRA) ? 2 : 3;
+  uint8_t iMatrixID = (Mode < SL_32x32_Y_INTRA) ? Mode % 6 : (Mode == SL_32x32_Y_INTRA) ? 0 : 3;
+
+  uint8_t* pMatrix = (Mode == SL_DC) ? Settings.DcCoeff : Settings.ScalingList[iSizeID][iMatrixID];
+
+  for(uint8_t i = 0; i < iNumCoefH; ++i)
+  {
+    getline(SLFile, sLine);
+    ++iLine;
+
+    if(!ParseMatriceLine(sLine, iNumCoefW, &pMatrix[i * iNumCoefH]))
+      return false;
   }
 
   if(Mode == SL_8x8_Y_INTRA || Mode == SL_8x8_Y_INTER || Mode == SL_4x4_Y_INTER || Mode == SL_4x4_Y_INTRA)
@@ -1497,7 +1527,6 @@ static bool ParseScalingListFile(const string& sSLFileName, AL_TEncSettings& Set
     return false;
   }
   ESLMode eMode;
-
   int32_t iLine = 0;
 
   ::memset(Settings.SclFlag, 0, sizeof(Settings.SclFlag));
@@ -1524,10 +1553,23 @@ static bool ParseScalingListFile(const string& sSLFileName, AL_TEncSettings& Set
     }
     else if(sLine[0] == '[') // Mode select
     {
-      if(!ParseScalingListMode(sLine, eMode) || !IsScalingListModeAllowed(Settings.tChParam[0].eProfile, Settings.tChParam[0].ePicFormat, eMode))
+      if(!ParseScalingListMode(sLine, eMode))
       {
         warnstream << iLine << " => Invalid command line in Scaling list file, using Default" << endl;
         return false;
+      }
+
+      if(!IsScalingListModeAllowed(Settings.tChParam[0].eProfile, Settings.tChParam[0].ePicFormat, eMode))
+      {
+        warnstream << iLine << " => Scaling List mode is nor supported, skipping it" << endl;
+
+        if(!SkipMatrice(SLFile, sLine, iLine, eMode))
+        {
+          warnstream << iLine << " => Invalid Matrice in Scaling list file, using Default" << endl;
+          return false;
+        }
+
+        continue;
       }
 
       if(eMode < SL_ERR)

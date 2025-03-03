@@ -512,6 +512,20 @@ bool AL_Encoder_SetQPPBDelta(AL_HEncoder hEnc, int16_t iPBDelta);
 bool AL_Encoder_SetInputResolution(AL_HEncoder hEnc, AL_TDimension tDim);
 /* allegro-doc-end: smartfeature_setinputresolution */
 
+/* allegro-doc-start: smartfeature_setloopfiltermode */
+/*****************************************************************************
+   \brief Changes the loop filter Mode
+   \param[in] hEnc Handle to an encoder object
+   \param[in] uMode The new loop filter Mode,
+   0: loop filter disabled
+   1: loop filter enabled only inside slice/tile
+   3: loop filter enabled inside slice/tile + cross slice boundaries
+   \return true on success, false on error : call AL_Encoder_GetLastError to
+   retrieve the error code
+*****************************************************************************/
+bool AL_Encoder_SetLoopFilterMode(AL_HEncoder hEnc, uint8_t uMode);
+/* allegro-doc-end: smartfeature_setloopfiltermode */
+
 /* allegro-doc-start: smartfeature_setloopfilterbetaoffset */
 /*****************************************************************************
    \brief Changes the loop filter beta offset

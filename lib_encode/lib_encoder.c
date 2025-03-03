@@ -353,6 +353,15 @@ bool AL_Encoder_SetInputResolution(AL_HEncoder hEnc, AL_TDimension tDim)
 }
 
 /*****************************************************************************/
+bool AL_Encoder_SetLoopFilterMode(AL_HEncoder hEnc, uint8_t uMode)
+{
+  if(!pArch)
+    return false;
+
+  return pArch->vtable->EncoderSetLoopFilterMode(hEnc, uMode);
+}
+
+/*****************************************************************************/
 bool AL_Encoder_SetLoopFilterBetaOffset(AL_HEncoder hEnc, int8_t iBetaOffset)
 {
   if(!pArch)

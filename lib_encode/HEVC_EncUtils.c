@@ -521,7 +521,7 @@ void AL_HEVC_GeneratePPS(AL_TPps* pIPPS, AL_TEncSettings const* pSettings, AL_TE
   pPPS->uniform_spacing_flag = 1;
   pPPS->loop_filter_across_tiles_enabled_flag = (pChParam->eEncTools & AL_OPT_LF_X_TILE) ? 1 : 0;
 
-  pPPS->loop_filter_across_slices_enabled_flag = (pChParam->eEncTools & AL_OPT_LF_X_SLICE) ? 1 : 0;
+  pPPS->loop_filter_across_slices_enabled_flag = AL_GET_PPS_LF_X_SLICE_EN_FLAG(pChParam->uPpsParam);
 
   bool bIsGdr = false;
   bIsGdr |= AL_IsGdrEnabled(pChParam);
@@ -624,10 +624,10 @@ bool AL_HEVC_UpdatePPS(AL_TPps* pIPPS, AL_TEncSettings const* pSettings, AL_TEnc
     pPPS->tiles_enabled_flag = 1;
 
     for(int32_t iClmn = 0; iClmn < iNumClmn - 1; ++iClmn)
-      pPPS->tile_column_width[iClmn] = pTileWidth[iClmn];
+      pPPS->pTileColWidths[iClmn] = pTileWidth[iClmn];
 
     for(int32_t iRow = 0; iRow < iNumRow - 1; ++iRow)
-      pPPS->tile_row_height[iRow] = pTileHeight[iRow];
+      pPPS->pTileRowHeights[iRow] = pTileHeight[iRow];
   }
   pPPS->diff_cu_qp_delta_depth = pPicStatus->uCuQpDeltaDepth;
   pPPS->pps_seq_parameter_set_id = pHLSInfo->uSpsId;

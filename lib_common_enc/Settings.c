@@ -776,15 +776,14 @@ int32_t AL_Settings_CheckValidity(AL_TEncSettings* pSettings, AL_TEncChanParam* 
     }
   }
 
-  if(pChParam->uNumCore != NUMCORE_AUTO)
+  if(AL_IS_HEVC(pChParam->eProfile) && pSettings->tChParam[0].uCabacInitIdc > 1)
   {
+    ++err;
+    MSG_ERROR("Invalid parameter: CabacInit");
+  }
 
-    if(AL_IS_HEVC(pChParam->eProfile) && pSettings->tChParam[0].uCabacInitIdc > 1)
-    {
-      ++err;
-      MSG_ERROR("Invalid parameter: CabacInit");
-    }
-
+  if(pChParam->uNumCore != NUMCORE_AUTO && pChParam->uNumCore > 1)
+  {
     int32_t MinCoreWidth = 256;
 
     if(AL_IS_HEVC(pChParam->eProfile) && (pChParam->uEncWidth < MinCoreWidth * pChParam->uNumCore))

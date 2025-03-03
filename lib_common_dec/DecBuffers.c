@@ -13,6 +13,7 @@ int32_t RndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat)
 {
   int32_t const iBurstAlignment = pPicFormat->eStorageMode == AL_FB_RASTER ? AL_DEC_PITCH_ALIGNMENT : HW_IP_BURST_ALIGNMENT;
   int32_t const iRndWidth = RoundUp(iWidth, 64);
+  Rtos_Assert((iBurstAlignment % HW_IP_BURST_ALIGNMENT) == 0);
   return ComputeRndPitch(iRndWidth, pPicFormat, iBurstAlignment);
 }
 

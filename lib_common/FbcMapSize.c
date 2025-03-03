@@ -29,15 +29,13 @@ static AL_TDimension getTileDimension(AL_EFbStorageMode eFBStorageMode, uint8_t 
 uint16_t AL_GetFbcMapPitch(uint32_t uWidth, AL_EFbStorageMode eFBStorageMode, uint8_t uBitDepth, bool bIsLuma)
 {
   (void)bIsLuma;
-  uint8_t uTileVerticalAlignment = 1;
-
   int32_t const NumTilePerMapUnit = 2;
 
   int32_t MapSize = 1;
 
   AL_TDimension TileDimension = getTileDimension(eFBStorageMode, uBitDepth);
 
-  uint16_t uMapPitch = MapSize * RoundUp(uWidth * uTileVerticalAlignment, 4096) / (NumTilePerMapUnit * TileDimension.iWidth);
+  uint16_t uMapPitch = MapSize * RoundUp(uWidth, 4096) / (NumTilePerMapUnit * TileDimension.iWidth);
   return uMapPitch;
 }
 
@@ -47,11 +45,10 @@ static uint32_t GetFbcMapPlaneSize(AL_TDimension tDimension, AL_EFbStorageMode e
   static const uint32_t HW_ENC_MAP_BURST = 16;
 
   AL_TDimension const TileDimension = getTileDimension(eFBStorageMode, uBitDepth);
-  uint8_t uTileVerticalAlignment = 1;
 
   // Should have two map pitches if we really want to dissociate luma and chroma, so we default it to luma
   uint32_t uPitch = AL_GetFbcMapPitch(tDimension.iWidth, eFBStorageMode, uBitDepth, true);
-  uint32_t uH = DivideRoundUp(tDimension.iHeight / uTileVerticalAlignment, TileDimension.iHeight); // Ensure that a HW reading burst is reading allocated memory
+  uint32_t uH = DivideRoundUp(tDimension.iHeight, TileDimension.iHeight); // Ensure that a HW reading burst is reading allocated memory
   uH = RoundUp(uH, HW_ENC_MAP_BURST);
   uint32_t uSize = uH * uPitch;
   return uSize;

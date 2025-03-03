@@ -122,6 +122,11 @@ void CommandsSender::setDynamicInput(int32_t iInputIdx)
   this->iInputIdx = iInputIdx;
 }
 
+void CommandsSender::setLFMode(int32_t iMode)
+{
+  CHECK(AL_Encoder_SetLoopFilterMode(hEnc, iMode));
+}
+
 void CommandsSender::setLFBetaOffset(int32_t iBetaOffset)
 {
   CHECK(AL_Encoder_SetLoopFilterBetaOffset(hEnc, iBetaOffset));

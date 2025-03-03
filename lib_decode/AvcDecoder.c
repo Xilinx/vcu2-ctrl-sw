@@ -108,36 +108,22 @@ static int32_t getMaxNumberOfSlices(AL_TDecCtx const* pCtx, AL_TAvcSps const* pS
 static AL_ERR isSPSCompatibleWithHardware(AL_TAvcSps const* pSPS, bool bHasFields)
 {
   int32_t iSPSMaxBitDepth = getMaxBitDepthFromSPSPBitDepth(pSPS);
+  AL_ERR eErr = AL_HWConfig_Dec_CheckBitDepth(iSPSMaxBitDepth);
 
-  if(iSPSMaxBitDepth > AL_HWConfig_Dec_GetSupportedBitDepth())
-  {
-    Rtos_Log(AL_LOG_ERROR, "Bitdepth '%i' is not supported by the HARDWARE. Maximum supported bitdepth is '%i'.\n", iSPSMaxBitDepth, AL_HWConfig_Dec_GetSupportedBitDepth());
-    return AL_WARN_SPS_BITDEPTH_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   AL_TDimension tSPSDim = extractDimension(pSPS, bHasFields);
+  eErr = AL_HWConfig_Dec_CheckFrameResolution(tSPSDim, AL_CORE_AVC_LOG2_MAX_CU_SIZE, AL_CORE_AVC_LOG2_MAX_CU_SIZE);
 
-  int32_t iMinResolution = AL_CORE_MIN_CU_NB << AL_CORE_AVC_LOG2_MAX_CU_SIZE;
-
-  if(tSPSDim.iWidth < iMinResolution)
-  {
-    Rtos_Log(AL_LOG_ERROR, "Width '%i' is not supported by the HARDWARE. Minimum supported width is '%i'.\n", tSPSDim.iWidth, iMinResolution);
-    return AL_WARN_SPS_MIN_RESOLUTION_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
-
-  if(tSPSDim.iHeight < iMinResolution)
-  {
-    Rtos_Log(AL_LOG_ERROR, "Height '%i' is not supported by the HARDWARE. Minimum supported height is '%i'.\n", tSPSDim.iHeight, iMinResolution);
-    return AL_WARN_SPS_MIN_RESOLUTION_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   AL_EChromaMode eSPSChromaMode = (AL_EChromaMode)pSPS->chroma_format_idc;
+  eErr = AL_HWConfig_Dec_CheckChromaMode(eSPSChromaMode);
 
-  if(eSPSChromaMode > AL_HWConfig_Dec_GetSupportedChromaMode())
-  {
-    Rtos_Log(AL_LOG_ERROR, "Chromamode '%i' is not supported by the HARDWARE. Maximum chromamode supported is '%i'.\n", eSPSChromaMode, AL_HWConfig_Dec_GetSupportedChromaMode());
-    return AL_WARN_SPS_CHROMA_MODE_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   return AL_SUCCESS;
 }
@@ -333,11 +319,11 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_TAvcSliceHdr* pSlice)
 {
   AL_TAvcAup* aup = &pCtx->aup.avcAup;
 
-  if(!pCtx->bIsFirstSPSChecked)
+  if(!pCtx->bAreFirstStreamSettingsChecked)
   {
     AL_ERR const ret = !pCtx->bAreBuffersAllocated ? isSPSCompatibleWithHardware(pSlice->pSPS, pSlice->field_pic_flag) : isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS, pSlice->field_pic_flag);
 
-    if(ret != AL_SUCCESS)
+    if(!AL_IS_SUCCESS_CODE(ret))
     {
       Rtos_Log(AL_LOG_ERROR, "Cannot decode using the current allocated buffers\n");
       pSlice->pPPS = &aup->pPPS[pCtx->tConceal.iLastPPSId];
@@ -352,7 +338,7 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_TAvcSliceHdr* pSlice)
       pCtx->tInitialStreamSettings = pCtx->tCurrentStreamSettings;
     }
 
-    pCtx->bIsFirstSPSChecked = true;
+    pCtx->bAreFirstStreamSettingsChecked = true;
 
     if(!pCtx->bAreBuffersAllocated)
     {
@@ -709,7 +695,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
       int32_t iSPSMaxRefFrames = Max(pSPS->max_num_ref_frames, spsSettings.iMaxRef);
       AL_ERR error = resolutionFound(pCtx, &spsSettings, &tCropInfo, iSPSMaxRefFrames * (1 + pSlice->field_pic_flag));
 
-      if(error != AL_SUCCESS)
+      if(!AL_IS_SUCCESS_CODE(error))
       {
         Rtos_Log(AL_LOG_ERROR, "ResolutionFound callback returns with error\n");
         AL_Default_Decoder_SetError(pCtx, AL_WARN_RES_FOUND_CB, pPP->tBufIDs.FrmID, false);
@@ -824,7 +810,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     concealSlice(pCtx, pPP, pSP, pSlice, eNUT);
 
     if(bLastSlice)
-      pSP->NextSliceSegment = pPP->LcuPicWidth * pPP->LcuPicHeight;
+      pSP->NextSliceSegment = DecPicParam_GetNumLcuInFrame(pPP);
   }
   else // skip slice
   {

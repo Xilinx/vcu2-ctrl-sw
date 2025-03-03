@@ -204,36 +204,22 @@ static AL_ERR resolutionFound(AL_TDecCtx* pCtx, AL_TStreamSettings const* pCurre
 static AL_ERR isSPSCompatibleWithHardware(AL_THevcSps const* pSPS)
 {
   int32_t iSPSMaxBitDepth = getMaxBitDepthFromSPSPBitDepth(pSPS);
+  AL_ERR eErr = AL_HWConfig_Dec_CheckBitDepth(iSPSMaxBitDepth);
 
-  if(iSPSMaxBitDepth > AL_HWConfig_Dec_GetSupportedBitDepth())
-  {
-    Rtos_Log(AL_LOG_ERROR, "Bitdepth '%i' is not supported by the HARDWARE. Maximum supported bitdepth is '%i'.\n", iSPSMaxBitDepth, AL_HWConfig_Dec_GetSupportedBitDepth());
-    return AL_WARN_SPS_BITDEPTH_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   AL_TDimension tSPSDim = { pSPS->pic_width_in_luma_samples, pSPS->pic_height_in_luma_samples };
+  eErr = AL_HWConfig_Dec_CheckFrameResolution(tSPSDim, pSPS->Log2CtbSize, pSPS->Log2MinCbSize);
 
-  int32_t iMinResolution = ((AL_CORE_MIN_CU_NB - 1) << pSPS->Log2CtbSize) + (1 << pSPS->Log2MinCbSize);
-
-  if(tSPSDim.iWidth < iMinResolution)
-  {
-    Rtos_Log(AL_LOG_ERROR, "Width '%i' is not supported by the HARDWARE. Minimum supported width is '%i'.\n", tSPSDim.iWidth, iMinResolution);
-    return AL_WARN_SPS_MIN_RESOLUTION_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
-
-  if(tSPSDim.iHeight < iMinResolution)
-  {
-    Rtos_Log(AL_LOG_ERROR, "Height '%i' is not supported by the HARDWARE. Minimum supported height is '%i'.\n", tSPSDim.iHeight, iMinResolution);
-    return AL_WARN_SPS_MIN_RESOLUTION_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   AL_EChromaMode eSPSChromaMode = (AL_EChromaMode)pSPS->chroma_format_idc;
+  eErr = AL_HWConfig_Dec_CheckChromaMode(eSPSChromaMode);
 
-  if(eSPSChromaMode > AL_HWConfig_Dec_GetSupportedChromaMode())
-  {
-    Rtos_Log(AL_LOG_ERROR, "Chromamode '%i' is not supported by the HARDWARE. Maximum chromamode supported is '%i'.\n", eSPSChromaMode, AL_HWConfig_Dec_GetSupportedChromaMode());
-    return AL_WARN_SPS_CHROMA_MODE_NOT_COMPATIBLE_WITH_CHANNEL_SETTINGS;
-  }
+  if(!AL_IS_SUCCESS_CODE(eErr))
+    return eErr;
 
   AL_ESequenceMode sequenceMode = getSequenceMode(pSPS);
 
@@ -419,11 +405,11 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_THevcSliceHdr* pSlice)
   AL_TAup* pIAup = &pCtx->aup;
   AL_THevcAup* pAup = &pIAup->hevcAup;
 
-  if(!pCtx->bIsFirstSPSChecked)
+  if(!pCtx->bAreFirstStreamSettingsChecked)
   {
     AL_ERR const ret = !pCtx->bAreBuffersAllocated ? isSPSCompatibleWithHardware(pSlice->pSPS) : isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS);
 
-    if(ret != AL_SUCCESS)
+    if(!AL_IS_SUCCESS_CODE(ret))
     {
       Rtos_Log(AL_LOG_ERROR, "Cannot decode using the current allocated buffers\n");
       pSlice->pPPS = &pAup->pPPS[pCtx->tConceal.iLastPPSId];
@@ -438,7 +424,7 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_THevcSliceHdr* pSlice)
       pCtx->tInitialStreamSettings = pCtx->tCurrentStreamSettings;
     }
 
-    pCtx->bIsFirstSPSChecked = true;
+    pCtx->bAreFirstStreamSettingsChecked = true;
     pCtx->bIntraOnlyProfile = isIntraProfileSPS(pSlice->pSPS);
     pCtx->bStillPictureProfile = isStillPictureProfileSPS(pSlice->pSPS);
 
@@ -801,7 +787,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
   {
     AL_THevcSps* pSPS = pSlice->pSPS;
     AL_ERR const ret = isSPSCompatibleWithInitialStreamSettings(pCtx, pSPS);
-    isValid = ret == AL_SUCCESS;
+    isValid = AL_IS_SUCCESS_CODE(ret);
     AL_TStreamSettings spsSettings;
 
     if(isValid)
@@ -824,7 +810,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
       AL_HEVC_GetCropInfo(pSPS, &tCropInfo);
       AL_ERR error = resolutionFound(pCtx, &spsSettings, &tCropInfo);
 
-      if(error != AL_SUCCESS)
+      if(!AL_IS_SUCCESS_CODE(error))
       {
         Rtos_Log(AL_LOG_ERROR, "ResolutionFound callback returns with error\n");
         AL_Default_Decoder_SetError(pCtx, AL_WARN_RES_FOUND_CB, pPP->tBufIDs.FrmID, false);
@@ -958,7 +944,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     concealSlice(pCtx, pPP, pSP, pSlice, isSliceHdrValid);
 
     if(bLastSlice)
-      pSP->NextSliceSegment = pPP->LcuPicWidth * pPP->LcuPicHeight;
+      pSP->NextSliceSegment = DecPicParam_GetNumLcuInFrame(pPP);
   }
   else // skip slice
   {

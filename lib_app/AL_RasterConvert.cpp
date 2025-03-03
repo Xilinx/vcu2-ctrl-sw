@@ -80,6 +80,8 @@ static void convertToY800(AL_TBuffer const* pSrcIn, TFourCC inFourCC, AL_TBuffer
   case FOURCC(I420):
   case FOURCC(I422):
   case FOURCC(I444):
+  case FOURCC(NV12):
+  case FOURCC(NV16):
     return I420_To_Y800(pSrcIn, pSrcOut);
   default: return NoConversionFound(inFourCC, FOURCC(Y800));
   }

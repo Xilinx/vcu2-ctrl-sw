@@ -7,6 +7,8 @@
 extern "C"
 {
 #include "lib_common/PixMapBuffer.h"
+#include "lib_common/BufCommonInternal.h"
+#include "lib_common/FbcMapSize.h"
 }
 
 #include <iostream>
@@ -36,22 +38,23 @@ void BaseFrameWriter::DimInTileCalculus(void)
 {
   static const uint32_t MIN_HEIGHT_ROUNDING = 8;
 
-  int32_t iTileWidth = GetTileWidth(m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth);
   int32_t iTileHeight = GetTileHeight(m_tPicFormat.eStorageMode);
 
   FactorsCalculus();
 
-  {
-    m_uPitchYFile = AL_RoundUpAndMul(m_tPicDim.iWidth, iTileWidth, iTileHeight) * m_tPicFormat.uBitDepth >> 3;
-  }
+  m_uPitchYFile = ComputeRndPitch(m_tPicDim.iWidth, &m_tPicFormat, HW_IP_BURST_ALIGNMENT);
 
   m_uPitchCFile = m_uPitchYFile;
-  m_uHeightInTileYFile = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
+
+  uint8_t uTileVerticalAlignment = 1;
+
+  m_uHeightInTileYFile = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
   switch(m_tPicFormat.ePlaneMode)
   {
   case AL_PLANE_MODE_SEMIPLANAR:
   case AL_PLANE_MODE_PLANAR:
-    m_uHeightInTileCFile = AL_RoundUp(m_uHeightInTileYFile, m_iChromaVertScale) / m_iChromaVertScale;
+    m_uHeightInTileCFile = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
+    m_uHeightInTileCFile = AL_RoundUp(m_uHeightInTileCFile, m_iChromaVertScale) / m_iChromaVertScale;
     break;
 
   default:

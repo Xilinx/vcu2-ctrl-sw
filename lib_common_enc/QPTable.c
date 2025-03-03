@@ -208,7 +208,7 @@ static AL_ERR CheckValidity_CUQP(const uint8_t* pQPByte, AL_ECodec eCodec, int8_
     {
       AL_ERR eErr = CheckValidity_CUQP(pQPByte + iSubQuad, eCodec, iDepth + 1, iSubQuad, tConstraints);
 
-      if(eErr != AL_SUCCESS)
+      if(!AL_IS_SUCCESS_CODE(eErr))
         return eErr;
     }
   }
@@ -226,7 +226,7 @@ static AL_ERR CheckValidity_QPs(const uint8_t* pQP, AL_TDimension tDim, AL_ECode
   {
     AL_ERR eErr = CheckValidity_CUQP(pQP, eCodec, 0, 0, tConstraints);
 
-    if(eErr != AL_SUCCESS)
+    if(!AL_IS_SUCCESS_CODE(eErr))
       return eErr;
 
     pQP += uLCUSize;

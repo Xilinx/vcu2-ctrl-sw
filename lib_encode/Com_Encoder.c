@@ -76,9 +76,12 @@ static void releaseSource(AL_TEncCtx* pCtx, AL_TBuffer* pSrc, AL_TFrameInfo* pFI
   RemoveSourceSent(pCtx, pSrc);
   AL_Buffer_Unref(pSrc);
 
-  if(pFI && pFI->pQpTable)
-    AL_Buffer_Unref(pFI->pQpTable);
+  if(pFI != NULL)
+  {
+    if(pFI->pQpTable != NULL)
+      AL_Buffer_Unref(pFI->pQpTable);
 
+  }
 }
 
 /****************************************************************************/
@@ -423,6 +426,9 @@ static void SetHLSInfos(AL_TEncCtx* pCtx, AL_TEncRequestInfo* pReqInfo, AL_TFram
   pFI->tHLSUpdateInfo.iCbPicQpOffset = pChParam->iCbPicQpOffset;
   pFI->tHLSUpdateInfo.iCrPicQpOffset = pChParam->iCrPicQpOffset;
 
+  if(pReqInfo->eReqOptions & AL_OPT_SET_LF_MODE)
+    pFI->tHLSUpdateInfo.uLFMode = pReqInfo->smartParams.uLFMode;
+
   if(pReqInfo->eReqOptions & AL_OPT_SET_LF_OFFSETS)
   {
     pFI->tHLSUpdateInfo.bLFOffsetChanged = true;
@@ -514,7 +520,7 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
     AL_ERR eErr = AL_QPTable_CheckValidity(pQP, tEncDim, AL_GET_CODEC(pCtx->pSettings->tChParam[iLayerID].eProfile), iQPTableDepth,
                                            pCtx->pSettings->tChParam[iLayerID].uLog2MaxCuSize, pCtx->pSettings->bDisIntra, pCtx->pSettings->tChParam[iLayerID].eEncOptions & AL_OPT_QP_TAB_RELATIVE);
 
-    if(eErr != AL_SUCCESS)
+    if(!AL_IS_SUCCESS_CODE(eErr))
     {
       AL_Common_SetError(pCtx, eErr);
       return false;
@@ -1425,6 +1431,25 @@ bool AL_Common_Encoder_SetInputResolution(AL_TEncCtx* pCtx, AL_TDimension tDim)
   }
 
   Rtos_ReleaseMutex(pCtx->Mutex);
+
+  return true;
+}
+
+bool AL_Common_Encoder_SetLoopFilterMode(AL_TEncCtx* pCtx, uint8_t uMode)
+{
+  for(int32_t i = 0; i < pCtx->pSettings->NumLayer; ++i)
+  {
+    AL_TLayerCtx* pLayerCtx = &pCtx->tLayerCtx[i];
+
+    bool bValidCmd = uMode <= 0x7;
+
+    if(!bValidCmd)
+      AL_RETURN_ERROR(AL_ERR_INVALID_CMD_VALUE);
+
+    AL_TEncRequestInfo* pReqInfo = getCurrentCommands(pLayerCtx);
+    pReqInfo->eReqOptions |= AL_OPT_SET_LF_MODE;
+    pReqInfo->smartParams.uLFMode = uMode;
+  }
 
   return true;
 }
