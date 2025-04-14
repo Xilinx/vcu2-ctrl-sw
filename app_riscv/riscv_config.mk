@@ -28,20 +28,5 @@ ifneq ($(AL_ENABLE_GPROF),0)
 CFLAGS_COMMON+=-pg
 endif
 
-CFLAGS_COMMON+=-DCOMPILE_FOR_MCU=1
-
-ifeq ($(GCC),1)
-# force the mabi to lp64, and the march to
-# (rv64imac_zicsr / rv64gc if floating point is enabled). only for gcc targets.
-CFLAGS_COMMON+=-gdwarf-2
-# Check riscv compiler standards, if the F(float) or D(double) are enabled.
-IS_FD_SUPPORTED := $(shell $(CC) -dM -E  - < /dev/null | grep -iw '__RISCV_F\|__RISCV_D')
-ifeq ($(IS_FD_SUPPORTED),)
-CFLAGS_COMMON+=-march=rv64imac_zicsr_zifencei -mabi=lp64
-else
-# F and D are both enabled.
-# WARNING : Change this config to match with the toolchain you are using.
-# in case of only F or D is enabled
-CFLAGS_COMMON+=-march=rv64gc -mabi=lp64d
-endif
-endif
+CFLAGS = -march=rv64imac_zicsr_zifencei -mabi=lp64 -O2 -gdwarf-2 -Wall -Werror -DCOMPILE_FOR_MCU=1
+LDFLAGS += -march=rv64imac -mabi=lp64
