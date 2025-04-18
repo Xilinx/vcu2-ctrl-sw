@@ -7,6 +7,9 @@ MEMORY
 
 SECTIONS
 {
+  /DISCARD/ : {
+    *(.note.gnu.build-id)
+  }
   . = ORIGIN(if_dbus);
   .text_plugin ALIGN(8) : {
     KEEP (*(.text_plugin))
