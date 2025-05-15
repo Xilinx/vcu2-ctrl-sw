@@ -11,7 +11,7 @@ static void audWrite(IRbspWriter* writer, AL_TBitStreamLite* bitstream, void con
   writer->WriteAUD(bitstream, param);
 }
 
-AL_TNalUnit AL_CreateNalUnit(void (* Write)(IRbspWriter*, AL_TBitStreamLite*, void const*, int), void const* param, int32_t nut, int32_t nalRefIdc, int32_t layerId, int32_t tempId)
+AL_TNalUnit AL_CreateNalUnit(void (* Write)(IRbspWriter*, AL_TBitStreamLite*, void const*, int32_t), void const* param, int32_t nut, int32_t nalRefIdc, int32_t layerId, int32_t tempId)
 {
   AL_TNalUnit nal = { 0 };
   nal.Write = Write;

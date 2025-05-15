@@ -72,7 +72,7 @@ int32_t AL_EncGetMinPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat)
   }
 
   Rtos_Assert((AL_ENC_PITCH_ALIGNMENT % HW_IP_BURST_ALIGNMENT) == 0);
-  return ComputeRndPitch(iWidth, pPicFormat, AL_ENC_PITCH_ALIGNMENT);
+  return AL_GetLumaPixPlanePitch(iWidth, pPicFormat, AL_ENC_PITCH_ALIGNMENT);
 }
 
 /****************************************************************************/
@@ -207,7 +207,7 @@ uint32_t AL_GetEncoderFbcMapSize(AL_EChromaMode eChromaMode, AL_TDimension tDim,
 }
 
 /****************************************************************************/
-static uint32_t GetRecPitch(AL_TDimension tTileDim, uint32_t uBitDepth, AL_EFbStorageMode eStorageMode, uint32_t uWidth, bool bIsLuma)
+uint32_t AL_GetRecPitch(AL_TDimension tTileDim, uint32_t uBitDepth, AL_EFbStorageMode eStorageMode, uint32_t uWidth, bool bIsLuma)
 {
   (void)eStorageMode;
   (void)bIsLuma;
@@ -389,7 +389,7 @@ void AL_FillPlaneDesc_EncReference(AL_TPlaneDescription* pPlaneDesc, AL_TDimensi
 
   if(AL_Plane_IsPixelPlane(pPlaneDesc->ePlaneId))
   {
-    pPlaneDesc->iPitch = GetRecPitch(tTileDim, tPicFormat.uBitDepth, tPicFormat.eStorageMode, tDim.iWidth, AL_Plane_IsLumaPlane(pPlaneDesc->ePlaneId));
+    pPlaneDesc->iPitch = AL_GetRecPitch(tTileDim, tPicFormat.uBitDepth, tPicFormat.eStorageMode, tDim.iWidth, AL_Plane_IsLumaPlane(pPlaneDesc->ePlaneId));
     pPlaneDesc->iOffset = 0;
 
     if(pPlaneDesc->ePlaneId != AL_PLANE_Y)

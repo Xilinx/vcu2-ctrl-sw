@@ -1241,7 +1241,7 @@ AL_TBuffer* AL_PictMngr_GetUnusedDisplayBuffer(AL_TPictMngrCtx* pCtx)
 }
 
 /*****************************************************************************/
-static void FillPocAndLongtermLists(AL_TDpb const* pDpb, TBufferPOC* pPoc, AL_TDecSliceParam const* pSP)
+static void FillPocAndLongtermLists(AL_TDpb const* pDpb, TBufferPOC* pPoc, AL_TDecSliceParam const* pSliceParam)
 {
   int32_t* pPocList = (int32_t*)(pPoc->tMD.pVirtualAddr);
 
@@ -1252,7 +1252,7 @@ static void FillPocAndLongtermLists(AL_TDpb const* pDpb, TBufferPOC* pPoc, AL_TD
   uint16_t* pAvailableRefList = (uint16_t*)(pPoc->tMD.pVirtualAddr + POCBUFF_AVAILABLE_REF_OFFSET);
   uint32_t* pSubpicList = (uint32_t*)(pPoc->tMD.pVirtualAddr + POCBUFF_SUBPIC_OFFSET);
 
-  if(!pSP->FirstLcuSliceSegment)
+  if(!pSliceParam->uFirstLcuSliceSegment)
   {
     *pLongTermList = 0;
     *pAvailableRefList = 0;
@@ -1266,7 +1266,7 @@ static void FillPocAndLongtermLists(AL_TDpb const* pDpb, TBufferPOC* pPoc, AL_TD
 }
 
 /*****************************************************************************/
-bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSP, TBuffer* pListVirtAddr, TBuffer* pListAddr, TBufferPOC* pPOC, TBufferMV* pMV, AL_TRecBuffers* pRecs)
+bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSliceParam, TBuffer* pListVirtAddr, TBuffer* pListAddr, TBufferPOC* pPOC, TBufferMV* pMV, AL_TRecBuffers* pRecs)
 {
   Rtos_Assert(pCtx->bCompleteInit);
   (void)pListVirtAddr; // only used for traces
@@ -1288,7 +1288,7 @@ bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSP,
     pMV->tMD = pCtx->MvBufPool.pMvBufs[pCtx->uMvID].tMD;
     pPOC->tMD = pCtx->MvBufPool.pPocBufs[pCtx->uMvID].tMD;
 
-    FillPocAndLongtermLists(&pCtx->DPB, pPOC, (AL_TDecSliceParam const*)pSP);
+    FillPocAndLongtermLists(&pCtx->DPB, pPOC, (AL_TDecSliceParam const*)pSliceParam);
   }
 
   TFourCC tFourCC = AL_PixMapBuffer_GetFourCC(pRecs->pFrame);
@@ -1314,8 +1314,8 @@ bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSP,
 
       if(uNodeID == UndefID)
       {
-        if(pSP->ValidConceal && pCtx->DPB.uCountPic)
-          uNodeID = AL_Dpb_ConvertPicIDToNodeID(&pCtx->DPB, pSP->ConcealPicID);
+        if(pSliceParam->bValidConceal && pCtx->DPB.uCountPic)
+          uNodeID = AL_Dpb_ConvertPicIDToNodeID(&pCtx->DPB, pSliceParam->uConcealPicID);
       }
 
       AL_TBuffer const* pRefBuf = NULL;

@@ -164,6 +164,7 @@ private:
   uint32_t uFirstFrame = 0;
   TFourCC tOutputFourCC = FOURCC(NULL);
   TFourCC tInputFourCC = FOURCC(NULL);
+  AL_TDimension m_tDisplayDimension = { 0, 0 };
 
   bool bHasOutput = false;
   bool bEnableYuvOutput = false;
@@ -477,7 +478,7 @@ static void ShowStreamInfo(int32_t BufferNumber, int32_t BufferSize, AL_TStreamS
 }
 
 /******************************************************************************/
-static int32_t sConfigureDecBufPool(PixMapBufPool& SrcBufPool, AL_TPicFormat const& tPicFormat, AL_TDimension const& tDim, int32_t iPitchY, bool bConfigurePlanarAndSemiplanar, bool bSetMultiChunk)
+static int32_t sConfigureDecBufPool(PixMapBufPool& SrcBufPool, AL_TPicFormat const& tPicFormat, AL_TDimension const& tDim, int32_t iPitchY, bool bSetMultiChunk)
 {
   /* When using multichunk option, we over-allocate each plane. It ensures it makes a difference for
      memory layout, compared to single-chunk mode. That way, we are sure SW/HW code access properly
@@ -502,11 +503,11 @@ static int32_t sConfigureDecBufPool(PixMapBufPool& SrcBufPool, AL_TPicFormat con
     int32_t iPitch = (usedPlanes[iPlane] == AL_PLANE_Y || usedPlanes[iPlane] == AL_PLANE_YUV) ? iPitchY : AL_GetChromaPitch(tFourCC, iPitchY);
     vPlaneDesc.push_back(AL_TPlaneDescription { usedPlanes[iPlane], iOffset, iPitch });
 
-    /* We ensure compatibility with 420/422. Only required when we use prealloc configured for
-     * 444 chroma-mode (worst case) and the real chroma-mode is unknown. Breaks planes agnostic
-     * allocation. */
+    /* We ensure compatibility with 420/422. Required when we use prealloc when input chroma mode
+     * to ensure we can handle chroma mode change in the stream. In that case, the UV plane is set
+     * just like the U plane. Breaks planes agnostic allocation. */
 
-    if(bConfigurePlanarAndSemiplanar && usedPlanes[iPlane] == AL_PLANE_U)
+    if(usedPlanes[iPlane] == AL_PLANE_U)
       vPlaneDesc.push_back(AL_TPlaneDescription { AL_PLANE_UV, iOffset, iPitch });
 
     iOffset += AL_DecGetAllocSize_Frame_PixPlane(&tPicFormat, tDim, iPitch, usedPlanes[iPlane]);
@@ -533,7 +534,7 @@ static int32_t sConfigureDecBufPool(PixMapBufPool& SrcBufPool, AL_TPicFormat con
       vPlaneDesc.push_back(AL_TPlaneDescription { usedPlanes[iPlane], iOffset, iPitch });
 
       /* Ensures 420/422 compatibility, see pixel plane. */
-      if(bConfigurePlanarAndSemiplanar && usedPlanes[iPlane] == AL_PLANE_MAP_U)
+      if(usedPlanes[iPlane] == AL_PLANE_MAP_U)
         vPlaneDesc.push_back(AL_TPlaneDescription { AL_PLANE_MAP_UV, iOffset, iPitch });
 
       iOffset += AL_DecGetAllocSize_Frame_MapPlane(&tPicFormat, tDim, usedPlanes[iPlane]);
@@ -596,7 +597,7 @@ private:
   void PrintSyncedSeiMetaData(AL_TBuffer* pFrame);
   AL_TDimension ComputeBaseDecoderFinalResolution(AL_TStreamSettings const* pStreamSettings);
   int32_t ComputeBaseDecoderRecBufferSizing(AL_TStreamSettings const* pStreamSettings, AL_TDecOutputSettings const* pUserOutputSettings);
-  void AttachMetaDataToBaseDecoderRecBuffer(AL_TStreamSettings const* pStreamSettings, AL_TBuffer* pDecPict);
+  void AttachMetaDataToBaseDecoderRecBuffer(AL_TDimension const& tDimension, AL_TBuffer* pDecPict);
 
   bool bAddHDRMetaData = false;
 
@@ -696,10 +697,7 @@ int32_t DecoderContext::ComputeBaseDecoderRecBufferSizing(AL_TStreamSettings con
   if(tBaseBufPool.IsInit())
     iBufferSize = AL_DecGetAllocSize_Frame(tOutputDim, minPitch, pUserOutputSettings->tPicFormat);
   else
-  {
-    bool bConfigurePlanarAndSemiplanar = bUsePreAlloc;
-    iBufferSize = sConfigureDecBufPool(tBaseBufPool, pUserOutputSettings->tPicFormat, tOutputDim, minPitch, bConfigurePlanarAndSemiplanar, bSetRecPoolInMultiChunk);
-  }
+    iBufferSize = sConfigureDecBufPool(tBaseBufPool, pUserOutputSettings->tPicFormat, tOutputDim, minPitch, bSetRecPoolInMultiChunk);
 
   return iBufferSize;
 }
@@ -717,9 +715,9 @@ static void AddHDRMetaData(AL_TBuffer* pBufStream)
 }
 
 /******************************************************************************/
-void DecoderContext::AttachMetaDataToBaseDecoderRecBuffer(AL_TStreamSettings const* pStreamSettings, AL_TBuffer* pDecPict)
+void DecoderContext::AttachMetaDataToBaseDecoderRecBuffer(AL_TDimension const& tDimension, AL_TBuffer* pDecPict)
 {
-  (void)pStreamSettings;
+  (void)tDimension;
 
   if(bAddHDRMetaData)
     AddHDRMetaData(pDecPict);
@@ -809,7 +807,7 @@ AL_ERR DecoderContext::SetupBaseDecoderPool(int32_t iBufferNumber, AL_TStreamSet
 
     AL_Buffer_Cleanup(pDecPict.get());
 
-    AttachMetaDataToBaseDecoderRecBuffer(pStreamSettings, pDecPict.get());
+    AttachMetaDataToBaseDecoderRecBuffer(pStreamSettings->tDim, pDecPict.get());
     bool const bAdded = AL_Decoder_PutDisplayPicture(GetBaseDecoderHandle(), pDecPict.get());
 
     if(!bAdded)
@@ -927,6 +925,26 @@ void DisplayManager::ProcessFrame(AL_TBuffer& tRecBuf, AL_TInfoDecode info, int3
 
   if(pMeta)
     pMeta->tCrop = tCrop;
+
+  AL_TDimension tDisplayDimension = AL_PixMapBuffer_GetDimension(&tRecBuf);
+
+  if(tCrop.bCropping)
+  {
+    auto uCropWidth = tCrop.uCropOffsetLeft + tCrop.uCropOffsetRight;
+    auto uCropHeight = tCrop.uCropOffsetTop + tCrop.uCropOffsetBottom;
+    tDisplayDimension.iWidth = tDisplayDimension.iWidth - uCropWidth;
+    tDisplayDimension.iHeight = tDisplayDimension.iHeight - uCropHeight;
+  }
+
+  if(m_tDisplayDimension.iWidth != tDisplayDimension.iWidth ||
+     m_tDisplayDimension.iHeight != tDisplayDimension.iHeight)
+  {
+    m_tDisplayDimension = tDisplayDimension;
+    stringstream ss;
+    ss << "Display resolution: " << m_tDisplayDimension.iWidth << "x" << m_tDisplayDimension.iHeight << std::endl;
+    LogInfo(CC_DARK_BLUE, "%s\n", ss.str().c_str());
+    FFLUSH(stdout);
+  }
 
   if(bConvert)
   {
@@ -1193,9 +1211,9 @@ AL_TPixMapMetaData* CreateAndFillPixMapMeta(TFourCC tFourCC, AL_TDimension tDim,
     }
     else
     {
-      AL_PixMapMetaData_AddPlane(pMeta, tPlaneU, AL_PLANE_UV);
       uPlaneOffset += uSizeC;
     }
+    AL_PixMapMetaData_AddPlane(pMeta, tPlaneU, AL_PLANE_UV);
   }
 
   pMeta->tDim = tDim;
@@ -1300,7 +1318,7 @@ void AsyncFileInput::ConfigureStreamInput(string const& sPath, string const& sPa
     if(AL_IS_ITU_CODEC(eCodec))
       m_StreamLoader.reset(new SplitInput(m_pBufPool->GetBufSize(), eCodec, bVclSplit));
 
-    if(eCodec == AL_CODEC_JPEG)
+    if(AL_IS_JPEG_OR_JPEG_XS_CODEC(eCodec))
       m_StreamLoader.reset(new SplitInput(m_pBufPool->GetBufSize(), eCodec, false));
   }
   else
@@ -1336,9 +1354,10 @@ void AsyncFileInput::Run(void)
     uint8_t uBufFlags;
     bool bInputFinished = false;
     uint32_t uAvailSize = 0;
-
-    uAvailSize = m_StreamLoader->ReadStream(m_ifFileStream, pInputBuf.get(), uBufFlags);
-    bInputFinished = !uAvailSize;
+    {
+      uAvailSize = m_StreamLoader->ReadStream(m_ifFileStream, pInputBuf.get(), uBufFlags);
+      bInputFinished = (uAvailSize == 0);
+    }
 
     if(bInputFinished)
     {
@@ -1584,9 +1603,8 @@ static std::shared_ptr<CIpDevice> CreateAndConfigureBaseDecoderIpDevice(Config c
 
   param.eSchedulerType = pConfig->eSchedulerType;
   param.eDeviceType = pConfig->eDeviceType;
-  param.bTrackDma = pConfig->trackDma;
+  param.eTrackDmaMode = pConfig->eTrackDmaMode;
   param.uNumCore = pConfig->tDecSettings.uNumCore;
-  param.iHangers = pConfig->hangers;
   param.ipCtrlMode = pConfig->ipCtrlMode;
   param.apbFile = pConfig->apbFile;
   static std::set<std::string> decDevicePath = pConfig->sDecDevicePath;

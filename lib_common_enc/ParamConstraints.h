@@ -25,3 +25,4 @@ bool AL_ParamConstraints_CheckChromaOffsets(AL_EProfile eProfile, int8_t iCbPicQ
 
 void AL_ParamConstraints_GetQPBounds(AL_ECodec eCodec, int32_t* pMinQP, int32_t* pMaxQP);
 
+uint8_t AL_ParamConstraints_CheckNumCore(AL_TEncChanParam* pChParam);

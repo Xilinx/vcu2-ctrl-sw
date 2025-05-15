@@ -775,12 +775,12 @@ static bool AL_Decoder_PreallocateBuffers_Riscv(AL_HDecoder hDec)
 
 static int32_t AL_Decoder_GetMinPitch_Riscv(int32_t iWidth, AL_TPicFormat const* pPicFormat)
 {
-  return RndPitch(iWidth, pPicFormat);
+  return AL_DecGetLumaPixPlanePitch(iWidth, pPicFormat);
 }
 
 static int32_t AL_Decoder_GetMinStrideHeight_Riscv(int32_t iHeight, AL_TPicFormat const* pPicFormat)
 {
-  return RndHeight(iHeight, pPicFormat);
+  return AL_DecGetPixPlaneHeight(iHeight, pPicFormat);
 }
 
 static void AL_Deinit_Riscv(void)

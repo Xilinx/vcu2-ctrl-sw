@@ -79,8 +79,8 @@ typedef enum
 typedef struct
 {
   int32_t iFrameNum;
-  int16_t GMV_x;
-  int16_t GMV_y;
+  int16_t iGMV_x;
+  int16_t iGMV_y;
 }AL_TGmvParam;
 
 typedef struct
@@ -210,8 +210,12 @@ typedef struct
 
 typedef struct
 {
+  AL_PADDR pPAddr;
+  AL_PTR64 pVAddr;
+}AL_TQpTableAddrs;
+typedef struct
+{
   AL_TSrcAddrs tSrcAddrs;
   AL_TSrcInfo tSrcInfo;
-  AL_PADDR pEP2;
-  AL_PTR64 pEP2_v;
+  AL_TQpTableAddrs tQpTableAddrs[3];
 }AL_TEncPicBufAddrs;

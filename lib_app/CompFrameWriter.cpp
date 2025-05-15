@@ -76,12 +76,11 @@ void CompFrameWriter::DimInTileMapCalculus(void)
 
   m_uPitchMapFile = AL_GetFbcMapPitch(m_tPicDim.iWidth, m_tPicFormat.eStorageMode, m_tPicFormat.uBitDepth, true);
 
-  uint8_t uTileVerticalAlignment = 1;
-  m_uHeightInMapTileY = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
+  m_uHeightInMapTileY = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
 
   if(AL_PLANE_MODE_SEMIPLANAR == m_tPicFormat.ePlaneMode)
   {
-    m_uHeightInMapTileC = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
+    m_uHeightInMapTileC = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iMapHeight), MIN_HEIGHT_ROUNDING), iMapHeight);
     m_uHeightInMapTileC = AL_RoundUp(m_uHeightInMapTileC, m_iChromaVertScale) / m_iChromaVertScale;
   }
   else

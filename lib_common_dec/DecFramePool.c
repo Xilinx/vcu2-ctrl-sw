@@ -48,7 +48,7 @@ bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL
 
   TFourCC tFourCC = AL_GetFourCC(tPicFormat);
 
-  int32_t minPitch = RndPitch(tDim.iWidth, &tPicFormat);
+  int32_t minPitch = AL_DecGetLumaPixPlanePitch(tDim.iWidth, &tPicFormat);
   int32_t iSizeYuv = AL_DecGetAllocSize_Frame(tDim, minPitch, tPicFormat);
 
   while(pCtx->uFrameNum < uFrameNum)

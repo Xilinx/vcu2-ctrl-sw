@@ -201,10 +201,10 @@ DECLARE_FULL_REPLY(msg_interface_get_last_error_reply);
 struct msg_interface_notify_req {
   uint64_t hEnc;
   uint32_t cmd;
-  uint32_t iAhead;
-  uint32_t iNumFrame;
-  int32_t GMV_x;
-  int32_t GMV_y;
+  int32_t iAhead;
+  int32_t iNumFrame;
+  int32_t iGMV_x;
+  int32_t iGMV_y;
 };
 DECLARE_FULL_REQ(msg_interface_notify_req);
 

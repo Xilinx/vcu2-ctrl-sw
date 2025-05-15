@@ -361,6 +361,23 @@ static AL_ERR AL_Encoder_Create_Riscv(AL_HEncoder* hEnc, AL_IEncScheduler* pSche
   return AL_ERROR;
 }
 
+static void convertHandleToPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE* const pHandle)
+{
+  Rtos_Assert(pHandle);
+
+  if(*pHandle)
+    *pHandle = (AL_HANDLE)(intptr_t)AL_Allocator_GetPhysicalAddr(pAllocator, *pHandle);
+}
+
+static void convertHandlesToPhysicalAddr(AL_TAllocator* pAllocator, AL_TEncSettings* pSettings)
+{
+  (void)pAllocator;
+  (void)pSettings;
+
+  convertHandleToPhysicalAddr(pAllocator, &pSettings->hRcPluginDmaContext);
+
+}
+
 static AL_ERR AL_Encoder_CreateWithCtx_Riscv(AL_HEncoder* hEnc, AL_RiscV_Ctx ctx, AL_TAllocator* pAlloc, AL_TEncSettings const* pSettings, AL_CB_EndEncoding callback)
 {
   struct msg_interface_create_encoder_req_full req;
@@ -389,8 +406,7 @@ static AL_ERR AL_Encoder_CreateWithCtx_Riscv(AL_HEncoder* hEnc, AL_RiscV_Ctx ctx
   req.req.hWrapper = (intptr_t)pWrapper;
   req.req.settings = *pSettings;
 
-  if(req.req.settings.hRcPluginDmaContext)
-    req.req.settings.hRcPluginDmaContext = (AL_HANDLE)(intptr_t)AL_Allocator_GetPhysicalAddr(pAlloc, req.req.settings.hRcPluginDmaContext);
+  convertHandlesToPhysicalAddr(pAlloc, &req.req.settings);
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_create_encoder);
   ret = ioctl(pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
@@ -511,14 +527,14 @@ static void AL_Encoder_NotifyIsSkip_Riscv(AL_HEncoder hEnc)
   AL_Encoder_NotifyCommon(hEnc, &req);
 }
 
-static void AL_Encoder_NotifyGMV_Riscv(AL_HEncoder hEnc, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
+static void AL_Encoder_NotifyGMV_Riscv(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   struct msg_interface_notify_req_full req;
 
   req.req.cmd = NOTIFY_CMD_GMV;
   req.req.iNumFrame = iNumFrame;
-  req.req.GMV_x = GMV_x;
-  req.req.GMV_y = GMV_y;
+  req.req.iGMV_x = iGMV_x;
+  req.req.iGMV_y = iGMV_y;
 
   AL_Encoder_NotifyCommon(hEnc, &req);
 }

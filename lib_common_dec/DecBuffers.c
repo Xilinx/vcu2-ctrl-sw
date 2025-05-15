@@ -9,16 +9,16 @@
 #include "lib_common/FbcMapSize.h"
 
 /*****************************************************************************/
-int32_t RndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat)
+int32_t AL_DecGetLumaPixPlanePitch(int32_t iWidth, AL_TPicFormat const* pPicFormat)
 {
   int32_t const iBurstAlignment = pPicFormat->eStorageMode == AL_FB_RASTER ? AL_DEC_PITCH_ALIGNMENT : HW_IP_BURST_ALIGNMENT;
   int32_t const iRndWidth = RoundUp(iWidth, 64);
   Rtos_Assert((iBurstAlignment % HW_IP_BURST_ALIGNMENT) == 0);
-  return ComputeRndPitch(iRndWidth, pPicFormat, iBurstAlignment);
+  return AL_GetLumaPixPlanePitch(iRndWidth, pPicFormat, iBurstAlignment);
 }
 
 /******************************************************************************/
-int32_t RndHeight(int32_t iHeight, AL_TPicFormat const* pPicFormat)
+int32_t AL_DecGetPixPlaneHeight(int32_t iHeight, AL_TPicFormat const* pPicFormat)
 {
   // Height alignment required by customers to the LCU size
   int32_t const iLcuAlignment = 64;
@@ -31,9 +31,6 @@ int32_t AL_GetAllocSize_HevcCompData(AL_TDimension tDim, AL_EChromaMode eChromaM
   int32_t iBlk16x16 = GetSquareBlkNumber(tDim, 64) * 16;
   return HEVC_LCU_CMP_SIZE[eChromaMode] * iBlk16x16;
 }
-
-#if AL_ENABLE_DEC_AOM_D400
-#endif
 
 /****************************************************************************/
 int32_t AL_GetAllocSize_AvcCompData(AL_TDimension tDim, AL_EChromaMode eChromaMode)
@@ -66,7 +63,7 @@ int32_t AL_GetAllocSize_AvcMV(AL_TDimension tDim)
 /*****************************************************************************/
 inline int32_t AL_DecGetAllocSize_Frame_PixPlane(AL_TPicFormat const* pPicFormat, AL_TDimension tDim, int32_t iPitch, AL_EPlaneId ePlaneId)
 {
-  return AL_GetAllocSize_Frame_PixPlane(pPicFormat, (AL_TPitch) {iPitch, RndHeight(tDim.iHeight, pPicFormat) }, ePlaneId);
+  return AL_GetAllocSize_Frame_PixPlane(pPicFormat, (AL_TPitch) {iPitch, AL_DecGetPixPlaneHeight(tDim.iHeight, pPicFormat) }, ePlaneId);
 }
 
 /*****************************************************************************/
@@ -151,7 +148,7 @@ uint32_t AL_GetRefListOffsets(TRefListOffsets* pOffsets, AL_ECodec eCodec, AL_TP
 /*****************************************************************************/
 inline int32_t AL_DecGetAllocSize_Frame(AL_TDimension tDim, int32_t iPitch, AL_TPicFormat tPicFormat)
 {
-  return AL_GetAllocSize_Frame_Full(tDim, &tPicFormat, (AL_TPitch) {iPitch, RndHeight(tDim.iHeight, &tPicFormat) }, 64);
+  return AL_GetAllocSize_Frame_Full(tDim, &tPicFormat, (AL_TPitch) {iPitch, AL_DecGetPixPlaneHeight(tDim.iHeight, &tPicFormat) }, 64);
 }
 
 /*****************************************************************************/
@@ -164,7 +161,7 @@ int32_t AL_GetAllocSize_Frame(AL_TDimension tDim, AL_EChromaMode eChromaMode, ui
   tPicFormat.eStorageMode = eFbStorageMode;
   tPicFormat.bCompressed = bFbCompression;
   tPicFormat.eSamplePackMode = GetInternalBufSamplePackMode(eFbStorageMode, uBitDepth);
-  int32_t iPitch = RndPitch(tDim.iWidth, &tPicFormat);
+  int32_t iPitch = AL_DecGetLumaPixPlanePitch(tDim.iWidth, &tPicFormat);
   return AL_DecGetAllocSize_Frame(tDim, iPitch, tPicFormat);
 }
 

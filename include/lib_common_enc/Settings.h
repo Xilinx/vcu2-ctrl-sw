@@ -17,6 +17,7 @@
 #include "EncChanParam.h"
 #include "lib_common/HDR.h"
 #include "lib_common/SEI.h"
+#include "lib_common/AllocatorTracker.h"
 
 /*****************************************************************************
    \brief Aspect Ratio identifier
@@ -114,6 +115,7 @@ typedef AL_INTROSPECT (category = "debug") struct AL_TEncSettings
   bool bEnableFirstPassSceneChangeDetection; /*!< Enables the quick firstpass mode for scene change detection only. This option is exclusive with LookAhead and TwoPass. */
   AL_HANDLE hRcPluginDmaContext; /*!< Handle to the dma buffer given to the rate control plugin to pass user defined data to the plugin. This should be allocated with a dma allocator */
   bool bDiagnostic; /*!< Additional checks meant for debugging. Not to be used on default usecase. */
+  AL_ETrackDmaMode eTrackDmaMode;
 }AL_TEncSettings;
 
 /*****************************************************************************
@@ -122,6 +124,8 @@ typedef AL_INTROSPECT (category = "debug") struct AL_TEncSettings
    default Settings.
 *****************************************************************************/
 void AL_Settings_SetDefaults(AL_TEncSettings* pSettings);
+
+void AL_Settings_SetDefaultChannelParam(AL_TEncChanParam* pChan);
 
 void AL_Settings_SetDefaultParam(AL_TEncSettings* pSettings);
 

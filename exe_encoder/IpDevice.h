@@ -24,7 +24,7 @@ struct CIpDeviceParam
   AL_EDeviceType eDeviceType;
   AL_ESchedulerType eSchedulerType;
   ConfigFile* pCfgFile;
-  bool bTrackDma = false;
+  AL_ETrackDmaMode eTrackDmaMode = AL_ETrackDmaMode::AL_TRACK_DMA_MODE_NONE;
 };
 
 /*****************************************************************************/

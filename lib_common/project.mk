@@ -51,11 +51,10 @@ ifneq ($(ENABLE_CODEC),0)
 
 
 ifneq ($(ENABLE_RISCV),0)
-  LIB_COMMON_SRC+=\
-    lib_common/RiscvDmaAllocator.c
+  LIB_COMMON_SRC+=lib_common/RiscvDmaAllocator.c
 endif
 
-ifneq ($(ENABLE_ENC_SW_MULTIPASS),0)
+ifneq ($(ENABLE_MULTIPASS_OR_LOOKAHEAD),0)
   LIB_COMMON_SRC+=lib_common/BufferLookAheadMeta.c
 endif
 

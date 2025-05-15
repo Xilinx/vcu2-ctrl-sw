@@ -120,4 +120,3 @@ void AL_CreateHevcEncoder(HighLevelEncoder* pCtx)
   pCtx->generateNals = &generateNals;
   pCtx->updateHlsAndWriteSections = &updateHlsAndWriteSections;
 }
-

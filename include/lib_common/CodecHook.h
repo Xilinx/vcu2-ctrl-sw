@@ -31,5 +31,6 @@ typedef enum AL_ECodecHook
   AL_HOOK_AOM,
   AL_HOOK_TOP,
   AL_HOOK_A2P,
+  AL_HOOK_JPEGXS,
   AL_HOOK_MAX_ENUM,
 }AL_ECodecHook;

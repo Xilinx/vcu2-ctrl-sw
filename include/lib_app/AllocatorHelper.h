@@ -6,6 +6,7 @@
 extern "C"
 {
 #include "lib_common/Allocator.h"
+#include "lib_common/AllocatorTracker.h"
 #include "lib_fpga/DmaAlloc.h"
 }
 #include <memory>
@@ -21,16 +22,15 @@ AL_TAllocator* CreateDmaAllocator(const char* deviceName)
   return h;
 }
 
-AL_TAllocator* createAllocatorTracker(AL_TAllocator* pAllocator);
+AL_TAllocator* createAllocatorTracker(AL_TAllocator* pAllocator, AL_ETrackDmaMode eTrackDmaMode);
 
 static inline
-std::shared_ptr<AL_TAllocator> CreateBoardAllocator(char const* sDevicePath, bool bTrackDma)
+std::shared_ptr<AL_TAllocator> CreateBoardAllocator(char const* sDevicePath, AL_ETrackDmaMode eTrackDmaMode)
 {
   std::shared_ptr<AL_TAllocator> p;
   AL_TAllocator* pAllocator = CreateDmaAllocator(sDevicePath);
 
-  if(bTrackDma)
-    pAllocator = createAllocatorTracker(pAllocator);
+  pAllocator = createAllocatorTracker(pAllocator, eTrackDmaMode);
 
   p.reset(pAllocator, &AL_Allocator_Destroy);
 

@@ -135,9 +135,9 @@ void UpdateContextAtEndOfFrame(AL_TDecCtx* pCtx)
   pCtx->tConceal.bValidFrame = false;
   pCtx->tCurrentFrameCtx.uNumSlice = 0;
 
-  Rtos_Memset(&pCtx->PoolPP[pCtx->uToggle], 0, sizeof(AL_TDecPicParam));
-  Rtos_Memset(&pCtx->PoolPB[pCtx->uToggle], 0, sizeof(AL_TDecBuffers));
-  AL_SET_DEC_OPT(&pCtx->PoolPP[pCtx->uToggle], IntraOnly, 1);
+  Rtos_Memset(&pCtx->tPoolPicParams[pCtx->uToggle], 0, sizeof(AL_TDecPicParam));
+  Rtos_Memset(&pCtx->tPoolPicBuffers[pCtx->uToggle], 0, sizeof(AL_TDecBuffers));
+  AL_SET_DEC_OPT(&pCtx->tPoolPicParams[pCtx->uToggle], IntraOnly, 1);
 }
 
 /*****************************************************************************/

@@ -13,6 +13,7 @@ extern "C"
 #include "lib_fpga/DmaAlloc.h"
 #include "lib_log/LoggerDefault.h"
 #include "lib_common_dec/DecoderTraceHook.h"
+#include "lib_common/AllocatorTracker.h"
 }
 
 /*****************************************************************************/
@@ -25,9 +26,8 @@ struct CIpDeviceParam
 {
   AL_EDeviceType eDeviceType;
   AL_ESchedulerType eSchedulerType;
-  bool bTrackDma = false;
+  AL_ETrackDmaMode eTrackDmaMode = AL_ETrackDmaMode::AL_TRACK_DMA_MODE_NONE;
   uint8_t uNumCore = 0;
-  int32_t iHangers = 0;
   AL_EIpCtrlMode ipCtrlMode;
   std::string apbFile;
   int32_t iDecMaxAxiBurstSize = 0;

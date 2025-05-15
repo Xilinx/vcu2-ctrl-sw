@@ -37,30 +37,33 @@ static bool initChannel(AL_TDecCtx* pCtx)
 }
 
 /*****************************************************************************/
-static bool DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP, int32_t* pParsedBytes)
+static AL_PARSE_RESULT DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP, int32_t* pParsedBytes)
 {
   AL_TRbspParser rp;
+  AL_PARSE_RESULT eResult = AL_CONCEAL;
+  pJP->eType = AL_TYPE_UNKNOWN;
   InitRbspParser(pBufStream, NULL, 0, false, &rp);
 
   uint8_t uByte = u(&rp, 8);
-
-  if(uByte != 0xFF)
-    return false;
+  COMPLY(uByte == 0xFF);
 
   while(uByte == 0xFF && get_avail_size(&rp) >= 8)
     uByte = u(&rp, 8);
 
-  EJpeg_Marker eMarker = UNKNOWN_MARKER | uByte;
+  if(AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec))
+  {
+    pJP->eType = AL_TYPE_JPEG;
+    EJpeg_Marker eMarker = UNKNOWN_MARKER | uByte;
+    COMPLY(eMarker == SOI_MARKER);
 
-  if(eMarker != SOI_MARKER)
-    return false;
-
-  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
-  bool bRet = AL_JPEG_ParseHeaders(pJP, &rp, &pCtx->QuantBuffer[iOffset], &pCtx->HuffmanBuffer[iOffset], &pCtx->MinMaxBuf[iOffset]);
-
+    int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+    eResult = AL_JPEG_ParseHeaders(pJP, &rp, &pCtx->QuantBuffer[iOffset], &pCtx->HuffmanBuffer[iOffset], &pCtx->MinMaxBuf[iOffset]);
+  }
   *pParsedBytes = offset(&rp) >> 3;
 
-  return bRet;
+  COMPLY(pJP->eType != AL_TYPE_UNKNOWN);
+
+  return eResult;
 }
 
 /*****************************************************************************/
@@ -172,7 +175,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal)
 
   int32_t iParsedBytes = 0;
 
-  if(!DecodeHeader(pCtx, &tBufStream, &tJpegParam, &iParsedBytes))
+  if(DecodeHeader(pCtx, &tBufStream, &tJpegParam, &iParsedBytes) != AL_OK)
   {
     AL_Default_Decoder_SetError(pCtx, AL_ERR_INVALID_OR_UNSUPPORTED_FILE_FORMAT, -1, true);
     return false;
@@ -256,7 +259,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal)
   tJpegParam.FrmID = AL_PictMngr_GetCurrentFrmID(&pCtx->PictMngr);
   tJpegParam.MvID = AL_PictMngr_GetCurrentMvID(&pCtx->PictMngr);
   tJpegParam.FrmNum = pCtx->iNumFrmBlk1;
-  tJpegParam.UserParam = pCtx->uToggle;
+  tJpegParam.uUserParam = pCtx->uToggle;
 
   AL_TJpegBufferAddrs tPicBufAddrs;
   FillAddrs(pCtx, &tPicBufAddrs);

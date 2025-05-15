@@ -51,16 +51,15 @@ int32_t AL_DecSettings_CheckValidity(AL_TDecSettings const* pSettings, FILE* pOu
   Rtos_Assert(pSettings);
 
   int32_t err = 0;
-
-  uint8_t uMaxNumCore = AL_DEC_NUM_CORES;
+  int32_t iMaxNumCore = AL_DEC_NUM_CORES;
 
   if(pSettings->eCodec == AL_CODEC_JPEG)
-    uMaxNumCore = AL_DEC_NUM_CORE_JPEG;
+    iMaxNumCore = AL_DEC_NUM_CORE_JPEG;
 
-  if(pSettings->uNumCore > uMaxNumCore)
+  if(pSettings->uNumCore > iMaxNumCore)
   {
     ++err;
-    MSGF("Invalid parameter: NumCore. You can use up to %d core(s) for this codec.", uMaxNumCore);
+    MSGF("Invalid parameter: NumCore. You can use up to %d core(s) for this codec.", iMaxNumCore);
   }
 
   if(pSettings->uDDRWidth != 16 && pSettings->uDDRWidth != 32 && pSettings->uDDRWidth != 64)

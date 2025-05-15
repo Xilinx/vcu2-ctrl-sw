@@ -2,43 +2,77 @@ INCLUDE constants.lds
 
 MEMORY
 {
-    if_dbus (wxa) : org = __FW_BASE_ADDR + __BOOT_HEADER_MAX_SIZE, len = __PLUGIN_MAX_SIZE
+    RAM (rw!x) : ORIGIN = (__FW_BASE_ADDR + __BOOT_HEADER_MAX_SIZE), LENGTH = __PLUGIN_MAX_SIZE
+}
+
+/* Program Headers with explicit permission flags */
+PHDRS
+{
+  text    PT_LOAD FLAGS(5);    /* 5 = RX: Executable sections (code) */
+  rodata  PT_LOAD FLAGS(4);    /* 4 = R: Read-only data */
+  data    PT_LOAD FLAGS(6);    /* 6 = RW: Writable data (NO execute) */
 }
 
 SECTIONS
 {
-  /DISCARD/ : {
-    *(.note.gnu.build-id)
-  }
-  . = ORIGIN(if_dbus);
-  .text_plugin ALIGN(8) : {
+  . = ORIGIN(RAM);
+
+  .text_plugin : ALIGN(4) {
     KEEP (*(.text_plugin))
-  } >if_dbus
-  .rodata ALIGN(8) : {
+  } > RAM : text
+
+  /* Read-only data section */
+  .rodata : ALIGN(8) {
+
+    /* Regular read-only data */
     *(.rodata)
     *(.rodata.*)
     *($.rodata.*)
+
+    /* Small read-only data */
+    *(.srodata)
+    *(.srodata.*)
+    *($.srodata.*)
+
+    /* C++ typeinfo and vtables */
     *(.gnu.linkonce.r.*)
-  } >if_dbus
-  .data ALIGN(8) : {
+
+  } > RAM : rodata
+
+  /* Data section - Initialized global/static variables */
+  .data : ALIGN(8) {
+
+    /* Regular data section */
     *(.data)
     *(.data.*)
     *($.data.*)
     *(.gnu.linkonce.d.*)
-    *(.sbss)
-    *(.sbss.*)
-    *($.sbss.*)
-    *(.gnu.linkonce.sb.*)
-    *(.bss)
-    *(.bss.*)
-    *($.bss.*)
-    *(.gnu.linkonce.b.*)
-    *(COMMON)
-  } >if_dbus
-  .sdata ALIGN(8) : {
+
+    /* Small data section for RISC-V */
     *(.sdata)
     *(.sdata.*)
     *($.sdata.*)
     *(.gnu.linkonce.s.*)
-  } >if_dbus
+
+  } > RAM : data
+
+  /* BSS section - Uninitialized global/static variables */
+  .bss ALIGN(8) : {
+
+    /* Small BSS section for RISC-V */
+    *(.sbss)
+    *(.sbss.*)
+    *($.sbss.*)
+    *(.gnu.linkonce.sb.*)
+
+    /* Regular BSS section */
+    *(.bss)
+    *(.bss.*)
+    *($.bss.*)
+    /* Common symbol section */
+    *(COMMON)
+    *(.gnu.linkonce.b.*)
+
+    . = ALIGN(8);
+  } > RAM : data
 }

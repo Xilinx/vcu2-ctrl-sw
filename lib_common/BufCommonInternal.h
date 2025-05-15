@@ -55,8 +55,6 @@ static inline void CircBuffer_Init(AL_TCircBuffer* pBuf)
 
 typedef AL_TDimension AL_TPitch;
 
-int32_t ComputeRndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t iAlignment);
-
 uint32_t AL_GetAllocSize_Frame_Full(AL_TDimension tDim, AL_TPicFormat const* pPicFormat, AL_TPitch tPitchDim, int32_t iRoundVal);
 
 uint32_t AL_GetAllocSize_Frame_PixPlane(AL_TPicFormat const* pPicFormat, AL_TPitch tPitchDim, AL_EPlaneId ePlaneId);

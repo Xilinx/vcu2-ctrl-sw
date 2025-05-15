@@ -692,6 +692,12 @@ static void marshall_enum_AL_EDecInputMode(enum AL_EDecInputMode *in, void (*wri
 __attribute__ ((unused))
 static void unmarshall_enum_AL_EDecInputMode(enum AL_EDecInputMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ETrackDmaMode(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EAlphaMode(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_EAlphaMode(enum AL_EAlphaMode *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -811,6 +817,12 @@ __attribute__ ((unused))
 static void marshall_AL_EDecInputMode(AL_EDecInputMode *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_AL_EDecInputMode(AL_EDecInputMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_ETrackDmaMode(void);
+__attribute__ ((unused))
+static void marshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_TDecSettings(void);
 __attribute__ ((unused))
@@ -1464,6 +1476,7 @@ static int32_t get_size_struct_AL_TDecSettings(void)
 	res += get_size_uint32_t();
 	res += get_size__Bool();
 	res += get_size_AL_EDecInputMode();
+	res += get_size_AL_ETrackDmaMode();
 
 	return res;
 }
@@ -1493,6 +1506,7 @@ static void marshall_struct_AL_TDecSettings(struct AL_TDecSettings *in, void (*w
 	marshall_uint32_t(&in->uNumBuffersHeldByNextComponent, write_cb, arg);
 	marshall__Bool(&in->bUseEarlyCallback, write_cb, arg);
 	marshall_AL_EDecInputMode(&in->eInputMode, write_cb, arg);
+	marshall_AL_ETrackDmaMode(&in->eTrackDmaMode, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_AL_TDecSettings(struct AL_TDecSettings *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -1520,6 +1534,7 @@ static void unmarshall_struct_AL_TDecSettings(struct AL_TDecSettings *in, void (
 	unmarshall_uint32_t(&in->uNumBuffersHeldByNextComponent, read_cb, arg);
 	unmarshall__Bool(&in->bUseEarlyCallback, read_cb, arg);
 	unmarshall_AL_EDecInputMode(&in->eInputMode, read_cb, arg);
+	unmarshall_AL_ETrackDmaMode(&in->eTrackDmaMode, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_create_decoder_req(void)
@@ -3852,6 +3867,21 @@ static void unmarshall_enum_AL_EDecInputMode(enum AL_EDecInputMode *in, void (*r
 	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ETrackDmaMode(void)
+{
+	return sizeof(enum AL_ETrackDmaMode);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EAlphaMode(void)
 {
 	return sizeof(enum AL_EAlphaMode);
@@ -4148,6 +4178,21 @@ static void marshall_AL_EDecInputMode(AL_EDecInputMode *in, void (*write_cb)(int
 }
 __attribute__ ((unused))
 static void unmarshall_AL_EDecInputMode(AL_EDecInputMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_ETrackDmaMode(void)
+{
+	return sizeof(AL_ETrackDmaMode);
+}
+__attribute__ ((unused))
+static void marshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }

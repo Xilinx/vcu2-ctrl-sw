@@ -107,7 +107,7 @@ void AL_PixMapBuffer_ComputePlaneSizes(AL_TDimension tDim, AL_TPicFormat tPicFor
     iAlignedWidth = AL_RoundUp(tDim.iWidth, uWidthAlignment);
     iAlignedHeight = AL_RoundUp(tDim.iHeight, 8);
   }
-  iPixPitch = ComputeRndPitch(iAlignedWidth, &tPicFormat, uWidthAlignment);
+  iPixPitch = AL_GetLumaPixPlanePitch(iAlignedWidth, &tPicFormat, uWidthAlignment);
 
   if(tPicFormat.bCompressed)
   {

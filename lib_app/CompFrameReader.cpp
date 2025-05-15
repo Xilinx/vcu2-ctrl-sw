@@ -68,7 +68,7 @@ void CompFrameReader::ParseHeader(void)
     m_tCompFrameHeader.tPicFormat = ParsePicFormat();
 
   ParseValue(m_mapFile, m_tCompFrameHeader.eTileMode);
-  ParseValue(m_mapFile, m_tCompFrameHeader.uCompMode);
+  ParseValue(m_mapFile, m_tCompFrameHeader.uCompressMode);
 }
 
 void CompFrameReader::ParseResolutions(void)
@@ -82,7 +82,7 @@ void CompFrameReader::ParseResolutions(void)
     if(tResInfo.uResFrameCnt != 0)
     {
       m_vResolutions.push_back(tResInfo);
-      m_uTotalFrameCnt += tResInfo.uResFrameCnt;
+      m_uTotalFrameCount += tResInfo.uResFrameCnt;
     }
   }
   while(!tResInfo.bLastResolution);
@@ -95,7 +95,7 @@ void CompFrameReader::ParseResolution(TResolutionInfos& tResInfo)
   if(m_uVersion >= 3)
   {
     tResInfo.tHead.eTileMode = m_tCompFrameHeader.eTileMode;
-    tResInfo.tHead.uCompMode = m_tCompFrameHeader.uCompMode;
+    tResInfo.tHead.uCompressMode = m_tCompFrameHeader.uCompressMode;
     tResInfo.tHead.tPicFormat = ParsePicFormat();
   }
   else
@@ -288,7 +288,7 @@ CompFrameReader::CompFrameReadResult CompFrameReader::GetNextStatus(void)
 
 bool CompFrameReader::ReadFrame(uint8_t* pBufY, size_t bufYSize, uint8_t* pBufC1, size_t bufC1Size, uint8_t* pBufC2, size_t bufC2Size, uint8_t* pBufMapY, size_t bufMapYSize, uint8_t* pBufMapC1, size_t bufMapC1Size, uint8_t* pBufMapC2, size_t bufMapC2Size)
 {
-  if(m_uTotalFrameCnt == 0)
+  if(m_uTotalFrameCount == 0)
     return false;
 
   if((m_recFile.peek() == EOF) && !m_bLoopFile)
@@ -396,14 +396,14 @@ bool CompFrameReader::ReadFrame(AL_TBuffer* pBuffer)
                    pMapY, res.uBufSizeMapY, pMapC1, res.uBufSizeMapC, pMapC2, res.uBufSizeMapC);
 }
 
-void CompFrameReader::SeekA(uint32_t uFrameIdx)
+void CompFrameReader::SeekAbsolute(uint32_t uFrameIdx)
 {
   GoTo(uFrameIdx);
 }
 
-void CompFrameReader::SeekR(int32_t iFrameDlt)
+void CompFrameReader::SeekRelative(int32_t iFrameIdxDelta)
 {
-  int32_t iFrameIdx = int(GetCurrentFrameIdx()) + iFrameDlt;
+  int32_t iFrameIdx = int(GetCurrentFrameIdx()) + iFrameIdxDelta;
 
   if(iFrameIdx < 0)
     iFrameIdx = 0;

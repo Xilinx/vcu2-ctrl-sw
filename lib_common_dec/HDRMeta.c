@@ -54,4 +54,3 @@ void AL_HDRMetaData_Copy(AL_THDRMetaData* pMetaSrc, AL_THDRMetaData* pMetaDst)
 {
   *pMetaDst = *pMetaSrc;
 }
-

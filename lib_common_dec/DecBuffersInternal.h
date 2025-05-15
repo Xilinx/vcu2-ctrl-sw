@@ -129,6 +129,6 @@ int32_t AL_GetAllocSize_Frame(AL_TDimension tDim, AL_EChromaMode eChromaMode, ui
 *****************************************************************************/
 uint32_t AL_GetRefListOffsets(TRefListOffsets* pOffsets, AL_ECodec eCodec, AL_TPicFormat tPicFormat, uint8_t uAddrSizeInBytes);
 
-int32_t RndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat);
-int32_t RndHeight(int32_t iHeight, AL_TPicFormat const* pPicFormat);
+int32_t AL_DecGetLumaPixPlanePitch(int32_t iWidth, AL_TPicFormat const* pPicFormat);
+int32_t AL_DecGetPixPlaneHeight(int32_t iHeight, AL_TPicFormat const* pPicFormat);
 

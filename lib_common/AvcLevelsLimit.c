@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
+#include "lib_common/Profiles.h"
 #include "AvcLevelsLimit.h"
 #include "Utils.h"
 #include "LevelLimit.h"
@@ -306,4 +307,3 @@ uint8_t AL_AVC_GetLevelFromDPBSize(int32_t dpbSize)
 {
   return AL_GetRequiredLevel(dpbSize, AVC_MAX_VIDEO_DPB_SIZE, NUM_LIMIT(AVC_MAX_VIDEO_DPB_SIZE));
 }
-

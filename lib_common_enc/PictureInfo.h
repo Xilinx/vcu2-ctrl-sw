@@ -38,6 +38,12 @@ static const uint32_t AL_PICT_INFO_NOT_SHOWABLE = 0x80000000; /*!< The picture i
 #define AL_IS_SHOWABLE(PicInfo) (!((PicInfo).uFlags & AL_PICT_INFO_NOT_SHOWABLE))
 #define AL_IS_SKIP(PicInfo) ((PicInfo).uFlags & AL_PICT_INFO_IS_SKIP)
 
+typedef struct
+{
+  uint16_t uGdrPos; /*!< Gradual Refresh position */
+  AL_EGdrMode eGdrMode; /*!< Gradual Refresh Mode */
+}AL_TPicInfoGdr;
+
 /*****************************************************************************
    \brief Picture information
 *****************************************************************************/
@@ -80,8 +86,7 @@ typedef struct AL_TPictureInfo
   bool bRateCtrlQpOffset;
   int8_t iRateCtrlQpOffset;
 
-  uint16_t uGdrPos; /*!< Gradual Refresh position */
-  AL_EGdrMode eGdrMode; /*!< Gradual Refresh Mode */
-
   AL_TLookAheadParam tLAParam;
+
+  AL_TPicInfoGdr tGdrInfos;
 }AL_TPictureInfo;

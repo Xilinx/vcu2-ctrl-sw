@@ -5,6 +5,7 @@
 
 #include "lib_common_dec/DecSliceParam.h"
 #include "lib_common_dec/RbspParser.h"
+#include "lib_common_dec/ParseResult.h"
 
 typedef enum
 {
@@ -87,8 +88,7 @@ static inline bool IsAppData(EJpeg_Marker eMarker)
    \param[out] pQuant Pointer to the buffer receiving the quantification values
    \param[out] pHuff  Pointer to the buffer receiving the huffman values
    \param[out] pMinMaxVal  Pointer to the buffer receiving the min/max huffman values
-   \return return true if the current slice header is valid
+   \return return AL_OK if the current slice header is valid
    false otherwise
 *****************************************************************************/
-bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal);
-
+AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal);

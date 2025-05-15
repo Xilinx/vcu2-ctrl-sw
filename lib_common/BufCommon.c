@@ -46,7 +46,7 @@ static inline int32_t GetWidthRound(AL_EFbStorageMode eStorageMode, uint8_t uBit
 }
 
 /******************************************************************************/
-int32_t ComputeRndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t iBurstAlignment)
+int32_t AL_GetLumaPixPlanePitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t iPitchAlignment)
 {
   int32_t iVal = 0;
   int32_t const iRndWidth = RoundUp(iWidth, GetWidthRound(pPicFormat->eStorageMode, pPicFormat->uBitDepth));
@@ -90,8 +90,8 @@ int32_t ComputeRndPitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t
     }
   }
 
-  Rtos_Assert(iBurstAlignment > 0);
-  return RoundUp(iVal, iBurstAlignment);
+  Rtos_Assert(iPitchAlignment > 0);
+  return RoundUp(iVal, iPitchAlignment);
 }
 
 /****************************************************************************/

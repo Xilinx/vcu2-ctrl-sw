@@ -85,6 +85,7 @@ void AL_AVC_WriteDecHwScalingList(AL_TScl const* pSclLst, AL_EChromaMode eCMode,
     pSrc = (*pSclLst)[m].t4x4Cr;
     AL_sWriteWord(pSrc, 4, pBuf32, NULL);
     pBuf32 += 4;
+
   }
 }
 
@@ -174,6 +175,7 @@ void AL_HEVC_WriteDecHwScalingList(AL_TScl const* pSclLst, uint8_t* pBuf)
     pSrc = (*pSclLst)[m].t4x4Cr;
     AL_sWriteWord(pSrc, 4, pBuf32, AL_HEVC_DEC_SCL_ORDER_4x4);
     pBuf32 += 4;
+
   }
 
   *pBuf32++ = (*pSclLst)[0].tDC[0] | ((*pSclLst)[0].tDC[1] << 8) | ((*pSclLst)[0].tDC[2] << 16);

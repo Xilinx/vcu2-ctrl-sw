@@ -506,6 +506,29 @@ void AL_Settings_SetDefaults(AL_TEncSettings* pSettings)
   Rtos_Memset(pSettings, 0, sizeof(*pSettings));
 
   AL_TEncChanParam* pChan = &pSettings->tChParam[0];
+
+  AL_Settings_SetDefaultChannelParam(pChan);
+
+  pSettings->eEnableSEI = AL_SEI_NONE;
+  pSettings->bEnableAUD = true;
+  pSettings->eEnableFillerData = AL_FILLER_ENC;
+  pSettings->eAspectRatio = AL_ASPECT_RATIO_AUTO;
+  pSettings->tColorConfig.eColourDescription = AL_COLOUR_DESC_UNSPECIFIED;
+  pSettings->tColorConfig.eTransferCharacteristics = AL_TRANSFER_CHARAC_UNSPECIFIED;
+  pSettings->tColorConfig.eColourMatrixCoeffs = AL_COLOUR_MAT_COEFF_UNSPECIFIED;
+
+  pSettings->eQpCtrlMode = AL_QP_CTRL_NONE;
+  pSettings->eQpTableMode = AL_QP_TABLE_NONE;
+
+  pSettings->eScalingList = AL_SCL_MAX_ENUM;
+  pSettings->bForceLoad = true;
+  pSettings->NumLayer = 1;
+  pSettings->NumView = 1;
+
+}
+
+void AL_Settings_SetDefaultChannelParam(AL_TEncChanParam* pChan)
+{
   pChan->Direct8x8Infer = true;
   pChan->StrongIntraSmooth = true;
 
@@ -526,10 +549,8 @@ void AL_Settings_SetDefaults(AL_TEncSettings* pSettings)
   pGop->iGdrDuration = 0;
   pGop->uGopLength = 30;
 
-  int32_t iAdjust = 1;
-
   for(int8_t i = 0; i < 4; ++i)
-    pGop->tempDQP[i] = (i + 1) * iAdjust;
+    pGop->tempDQP[i] = (i + 1);
 
   pGop->bWriteAvcHdrSvcExt = true;
 
@@ -545,25 +566,10 @@ void AL_Settings_SetDefaults(AL_TEncSettings* pSettings)
 
   pChan->uNumSlices = 1;
 
-  pSettings->eEnableSEI = AL_SEI_NONE;
-  pSettings->bEnableAUD = true;
-  pSettings->eEnableFillerData = AL_FILLER_ENC;
-  pSettings->eAspectRatio = AL_ASPECT_RATIO_AUTO;
-  pSettings->tColorConfig.eColourDescription = AL_COLOUR_DESC_UNSPECIFIED;
-  pSettings->tColorConfig.eTransferCharacteristics = AL_TRANSFER_CHARAC_UNSPECIFIED;
-  pSettings->tColorConfig.eColourMatrixCoeffs = AL_COLOUR_MAT_COEFF_UNSPECIFIED;
-
-  pSettings->eQpCtrlMode = AL_QP_CTRL_NONE;
-  pSettings->eQpTableMode = AL_QP_TABLE_NONE;
-
   pChan->eLdaCtrlMode = AL_AUTO_LDA;
   Rtos_Assert(sizeof(pChan->LdaFactors) == sizeof(LAMBDA_FACTORS));
   Rtos_Memcpy(pChan->LdaFactors, LAMBDA_FACTORS, sizeof(LAMBDA_FACTORS));
   pChan->iQPTableDepth = 2;
-
-  pSettings->eScalingList = AL_SCL_MAX_ENUM;
-
-  pSettings->bForceLoad = true;
 
   for(uint8_t uInterFrameType = 0; uInterFrameType < AL_MAX_INTER_FRAME_TYPE; uInterFrameType++)
   {
@@ -578,8 +584,6 @@ void AL_Settings_SetDefaults(AL_TEncSettings* pSettings)
   pChan->uMaxTransfoDepthIntra = 1;
   pChan->uMaxTransfoDepthInter = 1;
 
-  pSettings->NumLayer = 1;
-  pSettings->NumView = 1;
   pChan->eEntropyMode = AL_MODE_CABAC;
   pChan->eWPMode = AL_WP_DEFAULT;
 
@@ -763,34 +767,12 @@ int32_t AL_Settings_CheckValidity(AL_TEncSettings* pSettings, AL_TEncChanParam* 
     MSG_ERROR("Invalid parameter: Log2MaxCuSize");
   }
 
-  uint16_t uNumTile = pChParam->uNumCore != NUMCORE_AUTO ? pChParam->uNumCore : 1;
-
-  if(pChParam->uNumCore != NUMCORE_AUTO)
-  {
-    AL_NumCoreDiagnostic diagnostic;
-
-    if(!AL_Constraint_NumTileIsSane(AL_GET_CODEC(pChParam->eProfile), pChParam->uEncWidth, uNumTile, pChParam->uLog2MaxCuSize, &diagnostic))
-    {
-      ++err;
-      MSGF_ERROR("Invalid Number of Tile. The width should at least be %" PRIi32 "CTB per tile. With the specified number of tile, it is %" PRIi32 "CTB per tile. (Multi core alignment constraint might be the reason of this error if the CTB are equal)", diagnostic.requiredWidthInCtbPerCore, diagnostic.actualWidthInCtbPerCore);
-    }
-  }
+  err += AL_ParamConstraints_CheckNumCore(pChParam);
 
   if(AL_IS_HEVC(pChParam->eProfile) && pSettings->tChParam[0].uCabacInitIdc > 1)
   {
     ++err;
     MSG_ERROR("Invalid parameter: CabacInit");
-  }
-
-  if(pChParam->uNumCore != NUMCORE_AUTO && pChParam->uNumCore > 1)
-  {
-    int32_t MinCoreWidth = 256;
-
-    if(AL_IS_HEVC(pChParam->eProfile) && (pChParam->uEncWidth < MinCoreWidth * pChParam->uNumCore))
-    {
-      ++err;
-      MSG_ERROR("Invalid parameter: NumCore. The width should at least be 256 pixels per core for HEVC conformance");
-    }
   }
 
   if(AL_IS_AVC(pChParam->eProfile) && pSettings->tChParam[0].uCabacInitIdc > 2)
@@ -1736,7 +1718,11 @@ int32_t AL_Settings_CheckCoherency(AL_TEncSettings* pSettings, AL_TEncChanParam*
     AL_CoreConstraint_Init(&constraint, ENCODER_CORE_FREQUENCY, ENCODER_CORE_FREQUENCY_MARGIN, pCycles32x32Counts, 0, AL_ENC_CORE_MAX_WIDTH, 1);
 
     if(iNumCore == NUMCORE_AUTO)
+    {
       iNumCore = AL_CoreConstraint_GetExpectedNumberOfCores(&constraint, pChParam->uEncWidth, pChParam->uEncHeight, AL_GET_CHROMA_MODE(pChParam->ePicFormat), pChParam->tRCParam.uFrameRate * 1000, pChParam->tRCParam.uClkRatio);
+
+      numIncoherency += AL_ParamConstraints_CheckNumCore(pChParam);
+    }
 
     bool bHasTile = iNumCore > 1;
 

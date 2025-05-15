@@ -63,8 +63,7 @@ struct Config
   std::string md5File = "";
   std::string apbFile = "";
   std::string sSplitSizesFile = "";
-  bool trackDma = false;
-  int32_t hangers = 0;
+  AL_ETrackDmaMode eTrackDmaMode = AL_ETrackDmaMode::AL_TRACK_DMA_MODE_NONE;
   int32_t iLoop = 1;
   bool bMultiChunk = false;
   bool bCertCRC = false;

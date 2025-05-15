@@ -13,6 +13,7 @@
 #include "lib_common_dec/ChannelState.h"
 #include "lib_common_dec/I_Feeder.h"
 #include "lib_common_dec/RbspParser.h"
+#include "lib_common_dec/ParseResult.h"
 
 #include "lib_parsing/I_PictMngr.h"
 #include "lib_parsing/Concealment.h"
@@ -126,9 +127,9 @@ struct AL_TDecCtx
   TBufferListRef ListRef;            // Picture Reference List buffer
 
   // slice toggle management
-  TBuffer PoolSP[AL_DEC_SW_MAX_STACK_SIZE]; // Slice parameters
-  AL_TDecPicParam PoolPP[AL_DEC_SW_MAX_STACK_SIZE]; // Picture parameters
-  AL_TDecBuffers PoolPB[AL_DEC_SW_MAX_STACK_SIZE]; // Picture Buffers
+  TBuffer tPoolSliceParams[AL_DEC_SW_MAX_STACK_SIZE]; // Slice parameters
+  AL_TDecPicParam tPoolPicParams[AL_DEC_SW_MAX_STACK_SIZE]; // Picture parameters
+  AL_TDecBuffers tPoolPicBuffers[AL_DEC_SW_MAX_STACK_SIZE]; // Picture Buffers
   uint8_t uCurID; // ID of the last independent slice
 
   AL_TDecChanParam* pChanParam;

@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: MIT
 
 #include "lib_app/SinkCrop.h"
-#include <assert.h>
 
 extern "C"
 {
 #include "lib_common/PixMapBuffer.h"
 #include "lib_common/DisplayInfoMeta.h"
+#include "lib_rtos/lib_rtos.h"
 }
 
 SinkCrop::SinkCrop(std::unique_ptr<IFrameSink>& pSink, AL_TCropInfo* pCropInfo) :
   m_pSink(std::move(pSink))
 {
-  assert(m_pSink);
+  Rtos_Assert(m_pSink != nullptr);
 
   if(pCropInfo)
   {
@@ -28,7 +28,7 @@ static int32_t GetPixSize(AL_TBuffer* pBuf)
   AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuf), &tPicFormat);
 
   if(tPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED)
-    return (tPicFormat.uBitDepth == 8 || (tPicFormat.uBitDepth == 10 && tPicFormat.eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED)) ? sizeof(uint32_t) : sizeof(uint64_t);
+    return (tPicFormat.uBitDepth == 8 || (tPicFormat.uBitDepth == 10 && tPicFormat.eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED)) ? sizeof(uint32_t) : sizeof(AL_64U);
   else
     return tPicFormat.uBitDepth > 8 ? sizeof(uint16_t) : sizeof(uint8_t);
 }

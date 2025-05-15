@@ -39,12 +39,12 @@ void AL_CoreConstraint_Init(AL_CoreConstraint* constraint, int32_t coreFrequency
   constraint->enableMultiCore = true;
 }
 
-int32_t AL_CoreConstraint_GetExpectedNumberOfCores(AL_CoreConstraint* constraint, int32_t width, int32_t height, int32_t chromaModeIdc, int32_t frameRate, int32_t clockRatio)
+int32_t AL_CoreConstraint_GetExpectedNumberOfCores(AL_CoreConstraint const* constraint, int32_t width, int32_t height, int32_t chromaModeIdc, int32_t frameRate, int32_t clockRatio)
 {
   return ChoseCoresCount(width, height, frameRate, clockRatio, constraint->resources, constraint->maxWidth, constraint->cycles32x32[chromaModeIdc]);
 }
 
-int32_t AL_CoreConstraint_GetMinCoresCount(AL_CoreConstraint* constraint, int32_t width)
+int32_t AL_CoreConstraint_GetMinCoresCount(AL_CoreConstraint const* constraint, int32_t width)
 {
   return GetMinCoresCount(width, constraint->maxWidth);
 }

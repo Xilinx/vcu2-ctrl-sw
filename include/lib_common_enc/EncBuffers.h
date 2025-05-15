@@ -24,13 +24,17 @@ static const AL_TBufInfo EP2_BUF_QP_CTRL =
 {
   1, 48, 0
 }; // only 20 bytes used
+static const AL_TBufInfo EP2_BUF_QP_TABLE =
+{
+  0, 0, 48
+}; // not fixed size, includes SEG_CTRL and QP_BY_MB
 static const AL_TBufInfo EP2_BUF_SEG_CTRL =
 {
   2, AL_QPTABLE_SEGMENTS_SIZE, 48
 };
 static const AL_TBufInfo EP2_BUF_QP_BY_MB =
 {
-  4, 0, 48 + AL_QPTABLE_SEGMENTS_SIZE
+  4, 0, 64
 }; // no fixed size
 
 /*****************************************************************************

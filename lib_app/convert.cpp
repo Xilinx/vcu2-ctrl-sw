@@ -23,6 +23,7 @@ extern "C" {
 #include "lib_common/PicFormat.h"
 #include "lib_common/Utils.h"
 #include "lib_common/BufCommon.h"
+#include "lib_rtos/types.h"
 }
 
 static inline uint16_t CONV_8B_TO_10B(uint8_t val)
@@ -122,7 +123,7 @@ void CopyPixMapPlane(AL_TBuffer const* pSrc, AL_TBuffer* pDst, AL_EPlaneId ePlan
       iPixSize = sizeof(uint32_t);
 
     if(tPicFormat.eSamplePackMode == AL_SAMPLE_PACK_MODE_BYTE && (tPicFormat.uBitDepth == 12 || tPicFormat.uBitDepth == 10))
-      iPixSize = sizeof(uint64_t);
+      iPixSize = sizeof(AL_64U);
     iByteWidth = iWidth * iPixSize / iHorizontalScale;
   }
   else if(AL_SAMPLE_PACK_MODE_PACKED_XV == tPicFormat.eSamplePackMode)
@@ -3749,8 +3750,8 @@ void Y410_To_I4AL(AL_TBuffer const* pSrc, AL_TBuffer* pDst)
 void Y4XX_To_I4XL(AL_TBuffer const* pSrc, AL_TBuffer* pDst, int32_t iBitDepth, bool bIsMsb)
 {
   AL_TDimension dim = AL_PixMapBuffer_GetDimension(pSrc);
-  uint64_t* pSrcWord = (uint64_t*)AL_PixMapBuffer_GetPlaneAddress(pSrc, AL_PLANE_YUV);
-  int32_t iSrcPitch = AL_PixMapBuffer_GetPlanePitch(pSrc, AL_PLANE_YUV) / sizeof(uint64_t);
+  AL_64U* pSrcWord = (AL_64U*)AL_PixMapBuffer_GetPlaneAddress(pSrc, AL_PLANE_YUV);
+  int32_t iSrcPitch = AL_PixMapBuffer_GetPlanePitch(pSrc, AL_PLANE_YUV) / sizeof(AL_64U);
   uint16_t* pDstY = (uint16_t*)AL_PixMapBuffer_GetPlaneAddress(pDst, AL_PLANE_Y);
   int32_t iDstYPitch = AL_PixMapBuffer_GetPlanePitch(pDst, AL_PLANE_Y) / sizeof(uint16_t);
   uint16_t* pDstU = (uint16_t*)AL_PixMapBuffer_GetPlaneAddress(pDst, AL_PLANE_U);

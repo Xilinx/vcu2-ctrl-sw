@@ -40,27 +40,6 @@ static AL_TDimension extractDimension(AL_TAvcSps const* pSPS, bool bHasFields)
 }
 
 /*************************************************************************/
-/*
-static int32_t getMaxBitDepthFromSPSProfile(AL_TAvcSps const* pSPS)
-{
-  int32_t profile_idc = pSPS->profile_idc;
-
-  if(
-    (profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_BASELINE))
-    || (profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_MAIN))
-    || (profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_EXTENDED))
-    || (profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_HIGH))
-    )
-    return 8;
-  else if((profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_HIGH10))
-          || profile_idc == AL_GET_PROFILE_IDC(AL_PROFILE_AVC_HIGH_422))
-    return 10;
-
-  return 12;
-}
-*/
-
-/*************************************************************************/
 static int32_t getMaxBitDepthFromSPSPBitDepth(AL_TAvcSps const* pSPS)
 {
   int32_t iSPSLumaBitDepth = pSPS->bit_depth_luma_minus8 + 8;
@@ -411,37 +390,37 @@ static void processScalingList(AL_TAvcAup* pAUP, AL_TAvcSliceHdr* pSlice, AL_TSc
 }
 
 /******************************************************************************/
-static void concealSlice(AL_TDecCtx* pCtx, AL_TDecPicParam* pPP, AL_TDecSliceParam* pSP, AL_TAvcSliceHdr* pSlice, AL_ENut eNUT)
+static void concealSlice(AL_TDecCtx* pCtx, AL_TDecPicParam* pPicParam, AL_TDecSliceParam* pSliceParam, AL_TAvcSliceHdr* pSlice, AL_ENut eNUT)
 {
-  AL_AVC_FillPictParameters(pSlice, pCtx, pPP);
-  AL_AVC_FillSliceParameters(pSlice, pCtx, pSP, pPP, true);
+  AL_AVC_FillPictParameters(pSlice, pCtx, pPicParam);
+  AL_AVC_FillSliceParameters(pSlice, pCtx, pSliceParam, pPicParam, true);
 
-  pSP->eSliceType = AL_SLICE_CONCEAL;
-  AL_Default_Decoder_SetError(pCtx, AL_WARN_CONCEAL_DETECT, pPP->tBufIDs.FrmID, true);
+  pSliceParam->eSliceType = AL_SLICE_CONCEAL;
+  AL_Default_Decoder_SetError(pCtx, AL_WARN_CONCEAL_DETECT, pPicParam->tBufIDs.FrmID, true);
 
   if(eNUT == AL_AVC_NUT_VCL_IDR)
   {
     pCtx->PictMngr.iCurFramePOC = 0;
-    pSP->ValidConceal = false;
+    pSliceParam->bValidConceal = false;
   }
   else
   {
-    AL_SET_DEC_OPT(pPP, IntraOnly, 0);
-    AL_SetConcealParameters(pCtx, pSP);
+    AL_SET_DEC_OPT(pPicParam, IntraOnly, 0);
+    AL_SetConcealParameters(pCtx, pSliceParam);
   }
 }
 
 /*****************************************************************************/
-static void createConcealSlice(AL_TDecCtx* pCtx, AL_TDecPicParam* pPP, AL_TDecSliceParam* pSP, AL_TAvcSliceHdr* pSlice)
+static void createConcealSlice(AL_TDecCtx* pCtx, AL_TDecPicParam* pPicParam, AL_TDecSliceParam* pSliceParam, AL_TAvcSliceHdr* pSlice)
 {
   uint8_t uCurSliceType = pSlice->slice_type;
 
-  concealSlice(pCtx, pPP, pSP, pSlice, false);
-  pSP->FirstLcuSliceSegment = 0;
-  pSP->FirstLcuSlice = 0;
-  pSP->SliceFirstLCU = 0;
-  pSP->NextSliceSegment = pSlice->first_mb_in_slice;
-  pSP->SliceNumLCU = pSlice->first_mb_in_slice;
+  concealSlice(pCtx, pPicParam, pSliceParam, pSlice, false);
+  pSliceParam->uFirstLcuSliceSegment = 0;
+  pSliceParam->uFirstLcuSlice = 0;
+  pSliceParam->uSliceFirstLcu = 0;
+  pSliceParam->uNextSliceSegment = pSlice->first_mb_in_slice;
+  pSliceParam->uSliceNumLcu = pSlice->first_mb_in_slice;
 
   pSlice->slice_type = uCurSliceType;
 }
@@ -499,13 +478,13 @@ static void endFrameConceal(AL_TDecCtx* pCtx, AL_ENut eNUT, AL_TAvcSliceHdr* pSl
 static void finishPreviousFrame(AL_TDecCtx* pCtx)
 {
   AL_TAvcSliceHdr* pSlice = &pCtx->AvcSliceHdr[pCtx->uCurID];
-  AL_TDecPicParam* pPP = &pCtx->PoolPP[pCtx->uToggle];
-  AL_TDecSliceParam* pSP = &(((AL_TDecSliceParam*)pCtx->PoolSP[pCtx->uToggle].tMD.pVirtualAddr)[pCtx->tCurrentFrameCtx.uNumSlice - 1]);
-  AL_TDecBuffers* pBufs = &pCtx->PoolPB[pCtx->uToggle];
+  AL_TDecPicParam* pPicParam = &pCtx->tPoolPicParams[pCtx->uToggle];
+  AL_TDecSliceParam* pSliceParam = &(((AL_TDecSliceParam*)pCtx->tPoolSliceParams[pCtx->uToggle].tMD.pVirtualAddr)[pCtx->tCurrentFrameCtx.uNumSlice - 1]);
+  AL_TDecBuffers* pPicBuffers = &pCtx->tPoolPicBuffers[pCtx->uToggle];
 
   /* AVC doesn't have Dependent */
   bool const bUsedDependent = false;
-  AL_TerminatePreviousCommand(pCtx, pPP, pSP, pBufs, true, bUsedDependent);
+  AL_TerminatePreviousCommand(pCtx, pPicParam, pSliceParam, pPicBuffers, true, bUsedDependent);
 
   // copy stream offset from previous command
   pCtx->iStreamOffset[pCtx->iNumFrmBlk1 % pCtx->iStackSize] = pCtx->iStreamOffset[(pCtx->iNumFrmBlk1 + pCtx->iStackSize - 1) % pCtx->iStackSize];
@@ -576,15 +555,15 @@ static bool isValidSyncPoint(AL_TDecCtx* pCtx, AL_ENut eNUT, AL_ESliceType ePicT
 }
 
 /*****************************************************************************/
-static bool avcInitFrameBuffers(AL_TDecCtx* pCtx, bool bStartsNewCVS, const AL_TAvcSps* pSPS, AL_TDecPicParam* pPP, bool bHasFields, AL_TDecBuffers* pBufs)
+static bool avcInitFrameBuffers(AL_TDecCtx* pCtx, bool bStartsNewCVS, const AL_TAvcSps* pSPS, AL_TDecPicParam* pPicParam, bool bHasFields, AL_TDecBuffers* pPicBuffers)
 {
   (void)bStartsNewCVS;
   AL_TDimension const tDim = extractDimension(pSPS, bHasFields);
 
-  if(!AL_InitFrameBuffers(pCtx, pBufs, bStartsNewCVS, tDim, (AL_EChromaMode)pSPS->chroma_format_idc, pPP))
+  if(!AL_InitFrameBuffers(pCtx, pPicBuffers, bStartsNewCVS, tDim, (AL_EChromaMode)pSPS->chroma_format_idc, pPicParam))
     return false;
 
-  AL_TBuffer* pDispBuf = AL_PictMngr_GetDisplayBufferFromID(&pCtx->PictMngr, pPP->tBufIDs.FrmID);
+  AL_TBuffer* pDispBuf = AL_PictMngr_GetDisplayBufferFromID(&pCtx->PictMngr, pPicParam->tBufIDs.FrmID);
   AL_THDRMetaData* pMeta = (AL_THDRMetaData*)AL_Buffer_GetMetaData(pDispBuf, AL_META_TYPE_HDR);
 
   if(pMeta != NULL)
@@ -664,8 +643,8 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
   if(isValid)
     pConceal->iFirstLCU = pSlice->first_mb_in_slice;
 
-  AL_TDecBuffers* pBufs = &pCtx->PoolPB[pCtx->uToggle];
-  AL_TDecPicParam* pPP = &pCtx->PoolPP[pCtx->uToggle];
+  AL_TDecBuffers* pPicBuffers = &pCtx->tPoolPicBuffers[pCtx->uToggle];
+  AL_TDecPicParam* pPicParam = &pCtx->tPoolPicParams[pCtx->uToggle];
 
   if(isValid && pCtx->bAreBuffersAllocated)
   {
@@ -685,7 +664,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     if(!isValid)
     {
       Rtos_Log(AL_LOG_ERROR, "Cannot decode using the current allocated buffers\n");
-      AL_Default_Decoder_SetError(pCtx, ret, pPP->tBufIDs.FrmID, true);
+      AL_Default_Decoder_SetError(pCtx, ret, pPicParam->tBufIDs.FrmID, true);
       pSPS->bConceal = true;
     }
     else if(spsSettings.tDim.iWidth != pCtx->tCurrentStreamSettings.tDim.iWidth || spsSettings.tDim.iHeight != pCtx->tCurrentStreamSettings.tDim.iHeight)
@@ -698,7 +677,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
       if(!AL_IS_SUCCESS_CODE(error))
       {
         Rtos_Log(AL_LOG_ERROR, "ResolutionFound callback returns with error\n");
-        AL_Default_Decoder_SetError(pCtx, AL_WARN_RES_FOUND_CB, pPP->tBufIDs.FrmID, false);
+        AL_Default_Decoder_SetError(pCtx, AL_WARN_RES_FOUND_CB, pPicParam->tBufIDs.FrmID, false);
         pSPS->bConceal = true;
         isValid = false;
       }
@@ -724,21 +703,21 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
   }
 
   pCtx->uCurID = (pCtx->uCurID + 1) & 1;
-  AL_TDecSliceParam* pSP = &(((AL_TDecSliceParam*)pCtx->PoolSP[pCtx->uToggle].tMD.pVirtualAddr)[pFrmCtx->uNumSlice]);
+  AL_TDecSliceParam* pSliceParam = &(((AL_TDecSliceParam*)pCtx->tPoolSliceParams[pCtx->uToggle].tMD.pVirtualAddr)[pFrmCtx->uNumSlice]);
 
   if(isSliceHdrValid && !pSlice->pSPS->bConceal && pCtx->bAreBuffersAllocated &&
-     !(pFrmCtx->bFirstSliceValid) && pSlice->first_mb_in_slice  && !pCtx->tCurrentStreamSettings.bDecodeIntraOnly)
+     !(pFrmCtx->bFirstSliceValid) && pSlice->first_mb_in_slice && !pCtx->tCurrentStreamSettings.bDecodeIntraOnly)
   {
-    createConcealSlice(pCtx, pPP, pSP, pSlice);
+    createConcealSlice(pCtx, pPicParam, pSliceParam, pSlice);
 
-    pSP = &(((AL_TDecSliceParam*)pCtx->PoolSP[pCtx->uToggle].tMD.pVirtualAddr)[++pFrmCtx->uNumSlice]);
+    pSliceParam = &(((AL_TDecSliceParam*)pCtx->tPoolSliceParams[pCtx->uToggle].tMD.pVirtualAddr)[++pFrmCtx->uNumSlice]);
     pFrmCtx->bFirstSliceValid = true;
   }
 
   if(isValid && pSlice->slice_type != AL_SLICE_I)
-    AL_SET_DEC_OPT(pPP, IntraOnly, 0);
+    AL_SET_DEC_OPT(pPicParam, IntraOnly, 0);
 
-  pBufs->tStream.tMD = pCtx->Stream.tMD;
+  pPicBuffers->tStream.tMD = pCtx->Stream.tMD;
 
   // Compute Current POC
   if(isValid && (!pSlice->first_mb_in_slice || !bSliceBelongsToSameFrame))
@@ -753,7 +732,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
 
   if(pCtx->bAreBuffersAllocated && pFrmCtx->eBufStatus == DEC_FRAME_BUF_NONE && pSlice->pSPS)
   {
-    if(!avcInitFrameBuffers(pCtx, isRandomAccessPoint(eNUT), pSlice->pSPS, pPP, pSlice->field_pic_flag, pBufs))
+    if(!avcInitFrameBuffers(pCtx, isRandomAccessPoint(eNUT), pSlice->pSPS, pPicParam, pSlice->field_pic_flag, pPicBuffers))
       return false;
     pFrmCtx->eBufStatus = DEC_FRAME_BUF_RESERVED;
     AL_TCropInfo tCropInfo;
@@ -790,27 +769,27 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     processScalingList(pAUP, pSlice, &ScalingList);
 
     if(pFrmCtx->uNumSlice == 0)
-      AL_AVC_FillPictParameters(pSlice, pCtx, pPP);
-    AL_AVC_FillSliceParameters(pSlice, pCtx, pSP, pPP, false);
+      AL_AVC_FillPictParameters(pSlice, pCtx, pPicParam);
+    AL_AVC_FillSliceParameters(pSlice, pCtx, pSliceParam, pPicParam, false);
 
     if(!constructRefPicList(pSlice, pCtx, &pCtx->ListRef) && (pIAUP->iRecoveryCnt == 0))
     {
-      concealSlice(pCtx, pPP, pSP, pSlice, eNUT);
+      concealSlice(pCtx, pPicParam, pSliceParam, pSlice, eNUT);
     }
     else
     {
-      AL_AVC_FillSlicePicIdRegister(pCtx, pSP);
+      AL_AVC_FillSlicePicIdRegister(pCtx, pSliceParam);
       pConceal->bValidFrame = true;
-      AL_SetConcealParameters(pCtx, pSP);
+      AL_SetConcealParameters(pCtx, pSliceParam);
     }
   }
   else if((bIsLastAUNal || !pSlice->first_mb_in_slice || bLastSlice) && (*bFirstIsValid) && pFrmCtx->bFirstSliceValid &&
           !(pCtx->tCurrentStreamSettings.bDecodeIntraOnly && !pFrmCtx->bIsIntraOnly)) /* conceal the current slice data */
   {
-    concealSlice(pCtx, pPP, pSP, pSlice, eNUT);
+    concealSlice(pCtx, pPicParam, pSliceParam, pSlice, eNUT);
 
     if(bLastSlice)
-      pSP->NextSliceSegment = DecPicParam_GetNumLcuInFrame(pPP);
+      pSliceParam->uNextSliceSegment = DecPicParam_GetNumLcuInFrame(pPicParam);
   }
   else // skip slice
   {
@@ -832,7 +811,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     pFrmCtx->bFirstSliceValid = true;
 
   // Launch slice decoding
-  AL_AVC_PrepareCommand(pCtx, &ScalingList, pPP, pBufs, pSP, pSlice, bIsLastAUNal || bLastSlice, isValid);
+  AL_AVC_PrepareCommand(pCtx, &ScalingList, pPicParam, pPicBuffers, pSliceParam, pSlice, bIsLastAUNal || bLastSlice, isValid);
 
   ++pFrmCtx->uNumSlice;
   ++(*iNumSlice);
@@ -1018,9 +997,27 @@ void AL_AVC_InitAUP(AL_TAvcAup* pAUP)
 }
 
 /*****************************************************************************/
+static bool CheckAVCSettings(AL_TDecSettings const* pSettings)
+{
+  if(pSettings->bParallelWPP)
+    return false;
+
+  if((pSettings->tStream.eSequenceMode != AL_SM_UNKNOWN) &&
+     (pSettings->tStream.eSequenceMode != AL_SM_PROGRESSIVE) &&
+     (pSettings->tStream.eSequenceMode != AL_SM_MAX_ENUM))
+    return false;
+
+  return true;
+}
+
+/*****************************************************************************/
 AL_ERR CreateAvcDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler, AL_TAllocator* pAllocator, AL_TDecSettings* pSettings, AL_TDecCallBacks* pCB)
 {
   pSettings->tStream.iMaxRef = Min(MAX_REF, pSettings->tStream.iMaxRef);
+
+  if(!CheckAVCSettings(pSettings))
+    return AL_ERR_REQUEST_MALFORMED;
+
   AL_ERR errorCode = AL_CreateDefaultDecoder((AL_TDecoder**)hDec, pScheduler, pAllocator, pSettings, pCB);
 
   if(!AL_IS_ERROR_CODE(errorCode))

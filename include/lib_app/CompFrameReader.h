@@ -22,7 +22,7 @@ public:
   {
     AL_TPicFormat tPicFormat;
     ETileMode eTileMode;
-    uint8_t uCompMode; // 0 is lossless, 1 to 6 (or 8/10 in 10/12bpc) is lossy, 50 is lossy 50%
+    uint8_t uCompressMode; // 0 is lossless, 1 to 6 (or 8/10 in 10/12bpc) is lossy, 50 is lossy 50%
   };
 
   struct TCompFrameResolution
@@ -61,8 +61,8 @@ public:
   bool ReadFrame(AL_TBuffer* pFrameBuffer);
   void ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, bool bChroma);
 
-  void SeekA(uint32_t uFrameIdx); // seek to Absolution position from the beginning
-  void SeekR(int32_t iFrameDlt);      // seek to Relative position from the current position (both direction allowed)
+  void SeekAbsolute(uint32_t uFrameIdx);
+  void SeekRelative(int32_t iFrameIdxDelta);
 
 private:
   struct TResolutionInfos

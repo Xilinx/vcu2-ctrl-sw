@@ -4,7 +4,6 @@
 #pragma once
 
 #include "lib_rtos/types.h"
-#include "lib_common_dec/ParseResult.h"
 
 typedef struct AL_TConceal
 {

@@ -39,7 +39,7 @@ typedef AL_INTROSPECT (category = "debug") struct tCfgRunInfo
   AL_EIpCtrlMode ipCtrlMode;
   std::string logsFile = "";
   std::string apbFile = "";
-  bool trackDma = false;
+  AL_ETrackDmaMode eTrackDmaMode = AL_ETrackDmaMode::AL_TRACK_DMA_MODE_NONE;
   bool printPictureType = false;
   AL_ERateCtrlStatMode rateCtrlStat = AL_RATECTRL_STAT_MODE_NONE;
   std::string rateCtrlMetaPath = "";

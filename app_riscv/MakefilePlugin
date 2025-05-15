@@ -4,6 +4,8 @@ include constants.mk
 # You need to specify the position of SOFT here
 SOFT?=..
 
+CFLAGS_COMMON+=-gdwarf-2
+
 # Soft configuration
 include $(SOFT)/config.mk
 
@@ -21,15 +23,17 @@ include $(PLUGIN)/plugin.mk
 INCLUDES+=-I$(SOFT)
 INCLUDES+=-I$(SOFT)/include
 
-ifeq ($(GCC),1)
+ifeq ($(findstring gcc,$(CC)),gcc)
 LINK_SCRIPT=-Wl,--script=plugin_c906_gcc.lds
 else
 LINK_SCRIPT=-Wl,--script=plugin_bk5_clang.lds
 endif
 
+CFLAGS=$(CFLAGS_COMMON)
+
 $(BIN)/%.elf:
 	@echo "LD $@"
-	$(Q)$(CC) $(CFLAGS) -o "$@" $^ $(LIBS) $(LDFLAGS) -nostartfiles $(LINK_SCRIPT)
+	$(Q)$(CC) $(CFLAGS) -o "$@" $^ $(LIBS) $(LDFLAGS) -nostartfiles -Wl,--build-id=none $(LINK_SCRIPT)
 	@echo "SIZE $@"
 	$(Q)$(SIZE) $@
 

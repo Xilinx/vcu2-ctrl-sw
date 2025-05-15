@@ -243,26 +243,36 @@ static bool isFirstSliceNAL(AL_TDecUnitSearchCtx* pCtx, AL_TNal* pNal)
 }
 
 /******************************************************************************/
-static bool isSOI(uint8_t markerCode)
+static bool isSOI(AL_ECodec eCodec, uint8_t markerCode)
 {
-  return markerCode == 0xD8;
+
+  if(eCodec == AL_CODEC_JPEG)
+    return markerCode == 0xD8;
+  return false;
 }
 
 /******************************************************************************/
-static bool isEOI(uint8_t markerCode)
+static bool isEOI(AL_ECodec eCodec, uint8_t markerCode)
 {
-  return markerCode == 0xD9;
+
+  if(eCodec == AL_CODEC_JPEG)
+    return markerCode == 0xD9;
+  return false;
 }
 
 /******************************************************************************/
-static bool isSOFs(uint8_t markerCode)
+static bool isSOFs(AL_ECodec eCodec, uint8_t markerCode)
 {
-  return markerCode == 0xC0 || markerCode == 0xC1 || markerCode == 0xC3;
+
+  if(eCodec == AL_CODEC_JPEG)
+    return markerCode == 0xC0 || markerCode == 0xC1 || markerCode == 0xC3;
+  return false;
 }
 
 /*****************************************************************************/
 static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount, int32_t* pLastVclNalInAccessUnit)
 {
+  AL_ECodec eCodec = pCtx->eCodec;
   pCtx->iSoiIndex = 0;
   pCtx->eState = MARKER_FIND_SOI;
 
@@ -273,7 +283,7 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
     {
     case MARKER_FIND_SOI:
 
-      if(isSOI(pCurNal->tStartCode.uNUT))
+      if(isSOI(eCodec, pCurNal->tStartCode.uNUT))
       {
         pCtx->iSoiIndex = i;
         pCtx->eState = MARKER_FIND_SOFx;
@@ -282,11 +292,11 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
 
     case MARKER_FIND_SOFx:
 
-      if(isSOFs(pCurNal->tStartCode.uNUT))
+      if(isSOFs(eCodec, pCurNal->tStartCode.uNUT))
       {
         pCtx->eState = MARKER_FIND_EOI;
       }
-      else if(isEOI(pCurNal->tStartCode.uNUT))
+      else if(isEOI(eCodec, pCurNal->tStartCode.uNUT))
       {
         // if no SOF0 or SOF3 found between SOI and EOI. Ignore the frame and look for the next one.
         pCtx->eState = MARKER_FIND_SOI;
@@ -295,8 +305,15 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
 
     case MARKER_FIND_EOI:
 
-      if(isEOI(pCurNal->tStartCode.uNUT))
+      if(isEOI(eCodec, pCurNal->tStartCode.uNUT))
       {
+        if(eCodec == AL_CODEC_JPEG_XS && (i + 1) > pCtx->iNalCount && (!isSOI(eCodec, pCtx->pNals[i + 1].tStartCode.uNUT)))
+        {
+          // if it is not the end of the file, EOF is always followed by SOI
+          // If it's not there, then it's a garbage marker.
+          break;
+        }
+
         AL_TNal* pSoiNal = &pCtx->pNals[pCtx->iSoiIndex];
 
         /*To fit the JPEG decodeHeader, the whole frame needs to be squash in one unit. */
@@ -316,7 +333,7 @@ static bool SearchJpegDecodingUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCoun
         *pLastVclNalInAccessUnit = 0;
         return true;
       }
-      else if(isSOI(pCurNal->tStartCode.uNUT))
+      else if(isSOI(eCodec, pCurNal->tStartCode.uNUT) && eCodec == AL_CODEC_JPEG)
       {
         pCtx->eState = MARKER_FIND_SOFx;
       }
@@ -336,7 +353,7 @@ bool AL_SearchDecUnit_GetNextUnit(AL_TDecUnitSearchCtx* pCtx, int32_t* pNalCount
   if(pCtx->iNalCount == 0)
     return false;
 
-  if(pCtx->eCodec == AL_CODEC_JPEG)
+  if(pCtx->eCodec == AL_CODEC_JPEG || pCtx->eCodec == AL_CODEC_JPEG_XS)
     return SearchJpegDecodingUnit(pCtx, pNalCount, pLastVclNalInAccessUnit);
 
   bool bVclNalSeen = false;

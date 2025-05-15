@@ -12,6 +12,7 @@
 
 extern "C"
 {
+#include "lib_common/AllocatorTracker.h"
 #include "lib_common/RoundUp.h"
 #include "lib_common/BufCommon.h"
 }

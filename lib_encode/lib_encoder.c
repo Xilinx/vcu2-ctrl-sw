@@ -110,12 +110,12 @@ void AL_Encoder_NotifyIsSkip(AL_HEncoder hEnc)
 }
 
 /*****************************************************************************/
-void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
+void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   if(!pArch)
     return;
 
-  pArch->vtable->EncoderNotifyGMV(hEnc, iNumFrame, GMV_x, GMV_y);
+  pArch->vtable->EncoderNotifyGMV(hEnc, iNumFrame, iGMV_x, iGMV_y);
 }
 
 /*****************************************************************************/

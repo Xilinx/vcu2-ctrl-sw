@@ -35,6 +35,7 @@
 #include "lib_app/console.h"
 #include "lib_app/plateform.h"
 #include "lib_app/utils.h"
+#include "lib_app/CommonCmdParser.h"
 #include "lib_app/CompFrameReader.h"
 #include "lib_app/CompFrameCommon.h"
 #include "lib_app/UnCompFrameReader.h"
@@ -493,10 +494,10 @@ bool checkQPTableFolder(ConfigFile& cfg)
 {
   std::regex qp_file_per_frame_regex("QP(^|)(s|_[0-9]+)\\.hex");
 
-  if(!checkFolder(cfg.MainInput.sQPTablesFolder))
+  if(!FolderExists(cfg.MainInput.sQPTablesFolder))
     return false;
 
-  return checkFileAvailability(cfg.MainInput.sQPTablesFolder, qp_file_per_frame_regex);
+  return FileExists(cfg.MainInput.sQPTablesFolder, qp_file_per_frame_regex);
 }
 
 void ValidateConfig(ConfigFile& cfg)
@@ -1155,7 +1156,7 @@ unique_ptr<FrameReader> LayerResources::InitializeFrameReader(ConfigFile& cfg, i
 
   if(!bUseCompressedFormat)
     pFrameReader = unique_ptr<FrameReader>(new UnCompFrameReader(YuvFile, FileInfo, cfg.RunInfo.bLoop));
-  pFrameReader->SeekA(cfg.RunInfo.iFirstPict + iReadCount);
+  pFrameReader->SeekAbsolute(cfg.RunInfo.iFirstPict + iReadCount);
 
   return pFrameReader;
 }
@@ -1434,7 +1435,7 @@ void SafeMain(int32_t argc, char* argv[])
   param.eDeviceType = RunInfo.eDeviceType;
 
   param.pCfgFile = &cfg;
-  param.bTrackDma = RunInfo.trackDma;
+  param.eTrackDmaMode = RunInfo.eTrackDmaMode;
 
   auto pIpDevice = shared_ptr<CIpDevice>(new CIpDevice);
 

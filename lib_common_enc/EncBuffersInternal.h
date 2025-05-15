@@ -149,3 +149,13 @@ uint32_t GetAllocSize_StreamPart(AL_EProfile eProfile, int32_t iNumCores, int32_
    \param[in] eOptions Encoding option flags
 *****************************************************************************/
 void AL_FillPlaneDesc_EncReference(AL_TPlaneDescription* pPlaneDesc, AL_TDimension tDim, AL_TPicFormat tPicFormat, AL_ECodec eCodec, uint8_t uLCUSize, uint16_t uMVVRange, AL_EChEncOption eOptions);
+
+/*****************************************************************************
+   \brief Calculates the pitch of reconstructed
+   \param[in] tTileDim Dimension of tiles
+   \param[in] uBitDepth YUV bit-depth
+   \param[in] eStorageMode YUV storage mode
+   \param[in] uWidth Width of the Rec
+   \param[in] bIsLuma Is the plane Luma or Choma
+*****************************************************************************/
+uint32_t AL_GetRecPitch(AL_TDimension tTileDim, uint32_t uBitDepth, AL_EFbStorageMode eStorageMode, uint32_t uWidth, bool bIsLuma);

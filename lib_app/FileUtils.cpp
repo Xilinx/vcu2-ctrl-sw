@@ -26,7 +26,7 @@ static const char PathSeparator = '/';
 static const char WinPathSeparator = '\\';
 
 /****************************************************************************/
-void formatFolderPath(std::string& folderPath)
+void FormatFolderPath(std::string& folderPath)
 {
   if(folderPath.empty())
   {
@@ -40,23 +40,23 @@ void formatFolderPath(std::string& folderPath)
 }
 
 /****************************************************************************/
-std::string combinePath(const std::string& folder, const std::string& filename)
+std::string CombinePath(const std::string& folder, const std::string& filename)
 {
   std::string formattedFolderPath = folder;
-  formatFolderPath(formattedFolderPath);
+  FormatFolderPath(formattedFolderPath);
   return formattedFolderPath + filename;
 }
 
 /****************************************************************************/
-std::string createFileNameWithID(const std::string& path, const std::string& motif, const std::string& extension, int32_t iFrameID)
+std::string CreateFileNameWithID(const std::string& path, const std::string& motif, const std::string& extension, int32_t iFrameID)
 {
   std::ostringstream filename;
   filename << motif << "_" << iFrameID << extension;
-  return combinePath(path, filename.str());
+  return CombinePath(path, filename.str());
 }
 
 /****************************************************************************/
-bool checkFolder(std::string folderPath)
+bool FolderExists(std::string folderPath)
 {
   (void)folderPath;
 
@@ -90,7 +90,7 @@ bool checkFolder(std::string folderPath)
 }
 
 /****************************************************************************/
-bool checkFileAvailability(std::string folderPath, std::regex const& file_regex)
+bool FileExists(std::string folderPath, std::regex const& file_regex)
 {
   (void)file_regex;
 
@@ -165,6 +165,33 @@ bool checkFileAvailability(std::string folderPath, std::regex const& file_regex)
 #endif
 
   return false;
+}
+
+/****************************************************************************/
+bool GetFileSize(std::ifstream& fileStream, size_t& zSize)
+{
+  if(!fileStream.is_open())
+    return false;
+
+  auto initialPositionToRestore = fileStream.tellg();
+
+  fileStream.seekg(0, std::ios::end);
+
+  if(fileStream.fail())
+    return false;
+
+  zSize = fileStream.tellg();
+
+  fileStream.seekg(initialPositionToRestore);
+
+  return !fileStream.fail();
+}
+
+/****************************************************************************/
+bool GetFileSize(std::string const& filename, size_t& zSize)
+{
+  std::ifstream fileStream(filename, std::ios::in);
+  return GetFileSize(fileStream, zSize);
 }
 
 /****************************************************************************/

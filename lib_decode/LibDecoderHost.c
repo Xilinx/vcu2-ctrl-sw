@@ -47,6 +47,8 @@ AL_ERR AL_Decoder_Create_Host(AL_HDecoder* hDec, void* pSch, AL_TAllocator* pAll
     if(!CheckVersion(&tVersion))
       return AL_ERROR;
   }
+
+  *hDec = NULL;
   switch(pSettings->eCodec)
   {
   case AL_CODEC_AVC:
@@ -54,6 +56,7 @@ AL_ERR AL_Decoder_Create_Host(AL_HDecoder* hDec, void* pSch, AL_TAllocator* pAll
   case AL_CODEC_HEVC:
     return CreateHevcDecoder((AL_TDecoder**)hDec, pScheduler, pAllocator, pSettings, pCB);
   case AL_CODEC_JPEG:
+  case AL_CODEC_JPEG_XS:
     return CreateJpegDecoder((AL_TDecoder**)hDec, pScheduler, pAllocator, pSettings, pCB);
   default:
     return AL_ERROR;
@@ -161,12 +164,12 @@ static bool AL_Decoder_PreallocateBuffers_Host(AL_HDecoder hDec)
 
 static int32_t AL_Decoder_GetMinPitch_Host(int32_t iWidth, AL_TPicFormat const* pPicFormat)
 {
-  return RndPitch(iWidth, pPicFormat);
+  return AL_DecGetLumaPixPlanePitch(iWidth, pPicFormat);
 }
 
 static int32_t AL_Decoder_GetMinStrideHeight_Host(int32_t iHeight, AL_TPicFormat const* pPicFormat)
 {
-  return RndHeight(iHeight, pPicFormat);
+  return AL_DecGetPixPlaneHeight(iHeight, pPicFormat);
 }
 
 /*****************************************************************************/

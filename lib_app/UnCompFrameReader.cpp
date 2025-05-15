@@ -13,14 +13,14 @@ bool UnCompFrameReader::ReadFrame(AL_TBuffer* pBuffer)
   return ReadOneFrameYuv(m_recFile, pBuffer, m_bLoopFile, m_uRndDim);
 }
 
-void UnCompFrameReader::SeekA(uint32_t uFrameIdx)
+void UnCompFrameReader::SeekAbsolute(uint32_t uFrameIdx)
 {
   std::streampos iPictSize = GetPictureSize(m_tFileInfo);
   m_recFile.seekg(iPictSize * uFrameIdx, std::ios_base::beg);
 }
 
-void UnCompFrameReader::SeekR(int32_t iFrameDlt)
+void UnCompFrameReader::SeekRelative(int32_t iFrameIdxDelta)
 {
   std::streampos iPictSize = GetPictureSize(m_tFileInfo);
-  m_recFile.seekg(iPictSize * iFrameDlt, std::ios_base::cur);
+  m_recFile.seekg(iPictSize * iFrameIdxDelta, std::ios_base::cur);
 }

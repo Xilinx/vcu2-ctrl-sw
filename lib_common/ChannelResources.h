@@ -15,9 +15,8 @@ typedef struct
 }AL_CoreConstraint;
 
 void AL_CoreConstraint_Init(AL_CoreConstraint* constraint, int32_t coreFrequency, int32_t margin, int32_t const* hardwareCyclesCounts, int32_t minWidth, int32_t maxWidth, int32_t lcuSize);
-int32_t AL_CoreConstraint_GetExpectedNumberOfCores(AL_CoreConstraint* constraint, int32_t width, int32_t height, int32_t chromaModeIdc, int32_t frameRate, int32_t clockRatio);
-int32_t AL_CoreConstraint_GetMinCoresCount(AL_CoreConstraint* constraint, int32_t width);
-int32_t AL_CoreConstraint_GetCoreResources(int32_t coreFrequency, int32_t margin);
+int32_t AL_CoreConstraint_GetExpectedNumberOfCores(AL_CoreConstraint const* constraint, int32_t width, int32_t height, int32_t chromaModeIdc, int32_t frameRate, int32_t clockRatio);
+int32_t AL_CoreConstraint_GetMinCoresCount(AL_CoreConstraint const* constraint, int32_t width);
 
 uint64_t AL_GetResources(int32_t width, int32_t height, int32_t frameRate, int32_t clockRatio, int32_t cycles32x32);
 

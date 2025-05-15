@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #pragma once
+
 #include "lib_common/Profiles.h"
 
 bool AL_AVC_CheckLevel(int32_t level);

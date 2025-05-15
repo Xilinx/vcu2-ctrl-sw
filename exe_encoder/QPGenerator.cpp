@@ -5,7 +5,7 @@
    -----------------------------------------------------------------------------
 ****************************************************************************/
 #include <cstdlib>
-#include <cstring>
+#include <cctype>
 #include <sstream>
 #include <fstream>
 #include <algorithm>
@@ -14,9 +14,11 @@
 extern "C"
 {
 #include "lib_rtos/lib_rtos.h"
-#include "lib_common_enc/EncBuffers.h"
+#include "lib_common/BufferAPI.h"
 #include "lib_common/Error.h"
 #include "lib_common/RoundUp.h"
+#include "lib_common_enc/EncBuffers.h"
+#include "lib_common_enc/QpTableMeta.h"
 }
 
 #include "QPGenerator.h"
@@ -27,9 +29,83 @@ extern "C"
 using namespace std;
 
 /****************************************************************************/
+static bool GetTag(ifstream& qpFile, AL_ESliceType& eType)
+{
+  eType = AL_SLICE_MAX_ENUM;
+  streampos curPos;
+  string sTag;
+
+  do
+  {
+    curPos = qpFile.tellg();
+
+    string sLine;
+    getline(qpFile, sLine);
+    auto beg = sLine.find_first_not_of(" \t");
+    auto end = sLine.find_last_not_of(" \t");
+
+    if(beg == sLine.npos)
+      beg = 0;
+
+    if(end != sLine.npos)
+      end += 1;
+
+    sTag = sLine.substr(beg, end);
+  }
+  while(!qpFile.eof() && (sTag.empty() || sTag[0] == '#' || (sTag[0] == '/' && sTag[1] == '/')));
+
+  if(sTag == "[I]")
+    eType = AL_SLICE_I;
+  else if(sTag == "[P]")
+    eType = AL_SLICE_P;
+  else if(sTag == "[B]")
+    eType = AL_SLICE_B;
+  else
+    qpFile.seekg(curPos);
+
+  return eType != AL_SLICE_MAX_ENUM;
+}
+
+/****************************************************************************/
+static AL_TQpTableMetaData* GetQpTableMetaData(AL_TBuffer* pQpBuf)
+{
+  AL_TQpTableMetaData* pMeta = (AL_TQpTableMetaData*)AL_Buffer_GetMetaData(pQpBuf, AL_META_QP_TABLE);
+
+  if(pMeta)
+    return pMeta;
+
+  pMeta = AL_QpTableMetaData_Create();
+  AL_Buffer_AddMetaData(pQpBuf, (AL_TMetaData*)pMeta);
+
+  pMeta->tQpTable[AL_SLICE_P].iChunkIdx = pMeta->tQpTable[AL_SLICE_I].iChunkIdx = 0;
+  pMeta->tQpTable[AL_SLICE_P].uOffset = pMeta->tQpTable[AL_SLICE_I].uOffset = 0;
+
+  int32_t iChunkID = AL_Buffer_AllocateChunkNamed(pQpBuf, AL_Buffer_GetSizeChunk(pQpBuf, 0), "qp-ext");
+
+  if(iChunkID != AL_BUFFER_BAD_CHUNK)
+  {
+    Rtos_Memset(AL_Buffer_GetDataChunk(pQpBuf, iChunkID), 0, AL_Buffer_GetSizeChunk(pQpBuf, iChunkID));
+    pMeta->tQpTable[AL_SLICE_P].iChunkIdx = iChunkID;
+    pMeta->tQpTable[AL_SLICE_P].uOffset = 0;
+  }
+
+  pMeta->tQpTable[AL_SLICE_B] = pMeta->tQpTable[AL_SLICE_P];
+
+  iChunkID = AL_Buffer_AllocateChunkNamed(pQpBuf, AL_Buffer_GetSizeChunk(pQpBuf, 0), "qp-ext");
+
+  if(iChunkID != AL_BUFFER_BAD_CHUNK)
+  {
+    Rtos_Memset(AL_Buffer_GetDataChunk(pQpBuf, iChunkID), 0, AL_Buffer_GetSizeChunk(pQpBuf, iChunkID));
+    pMeta->tQpTable[AL_SLICE_B].iChunkIdx = iChunkID;
+    pMeta->tQpTable[AL_SLICE_B].uOffset = 0;
+  }
+
+  return pMeta;
+}
+
+/****************************************************************************/
 static AL_ERR ReadQPs(ifstream& qpFile, uint8_t* pQPs, int32_t iNumLCUs, int32_t iNumQPPerLCU, int32_t iNumBytesPerLCU, int32_t iQPTableDepth)
 {
-  string sLine;
   int32_t iNumQPPerLine;
   (void)iQPTableDepth;
   auto const bQPTableDepth2 = iQPTableDepth == 2;
@@ -44,6 +120,8 @@ static AL_ERR ReadQPs(ifstream& qpFile, uint8_t* pQPs, int32_t iNumLCUs, int32_t
 
   for(int32_t iLCU = 0; iLCU < iNumLCUs; ++iLCU)
   {
+    string sLine;
+
     int32_t iFirst = iNumBytesPerLCU * iLCU;
     int32_t iNumLine = 0;
 
@@ -53,8 +131,11 @@ static AL_ERR ReadQPs(ifstream& qpFile, uint8_t* pQPs, int32_t iNumLCUs, int32_t
       {
         getline(qpFile, sLine);
 
-        if(sLine.size() < uint32_t(iNumDigit))
+        if(sLine.empty())
           return AL_ERR_QPLOAD_NOT_ENOUGH_DATA;
+
+        if(sLine.size() < uint32_t(iNumDigit))
+          return AL_ERR_QPLOAD_DATA;
 
         ++iNumLine;
       }
@@ -84,6 +165,13 @@ static AL_ERR ReadQPs(ifstream& qpFile, uint8_t* pQPs, int32_t iNumLCUs, int32_t
         while(iNumLine < iLinePerLcu)
         {
           getline(qpFile, sLine);
+
+          if(sLine.empty())
+            return AL_ERR_QPLOAD_NOT_ENOUGH_DATA;
+
+          if(isxdigit(sLine.c_str()[0]) == 0)
+            return AL_ERR_QPLOAD_DATA;
+
           ++iNumLine;
         }
       }
@@ -116,7 +204,7 @@ static const string QPTablesExtension = ".hex";
 
 string createQPFileName(const string& folder, const string& motif)
 {
-  return combinePath(folder, motif + QPTablesExtension);
+  return CombinePath(folder, motif + QPTablesExtension);
 }
 
 /****************************************************************************/
@@ -124,7 +212,7 @@ static bool OpenFile(const string& sQPTablesFolder, int32_t iFrameID, string mot
 {
   string sFileFolder = sQPTablesFolder.empty() ? DefaultQPTablesFolder : sQPTablesFolder;
 
-  auto qpFileName = createFileNameWithID(sFileFolder, motif, QPTablesExtension, iFrameID);
+  auto qpFileName = CreateFileNameWithID(sFileFolder, motif, QPTablesExtension, iFrameID);
   File.open(qpFileName);
 
   if(!File.is_open())
@@ -137,15 +225,12 @@ static bool OpenFile(const string& sQPTablesFolder, int32_t iFrameID, string mot
 }
 
 /****************************************************************************/
-AL_ERR Load_QPTable_FromFile_AOM(uint8_t* pSegs, uint8_t* pQPs, int32_t iNumLCUs, int32_t iNumQPPerLCU, int32_t iNumBytesPerLCU, int32_t iQPTableDepth, const string& sQPTablesFolder, int32_t iFrameID, bool bRelative)
+static AL_ERR Load_QPTable_FromFile_AOM(ifstream& file, uint8_t* pQpData, int32_t iNumLCUs, int32_t iNumQPPerLCU, int32_t iNumBytesPerLCU, int32_t iQPTableDepth, bool bRelative)
 {
   string sLine;
-  ifstream file;
+  int16_t* pSeg = reinterpret_cast<int16_t*>(pQpData + EP2_BUF_SEG_CTRL.Offset);
 
-  if(!OpenFile(sQPTablesFolder, iFrameID, QPTablesMotif, file))
-    return AL_ERR_CANNOT_OPEN_FILE;
-
-  int16_t* pSeg = (int16_t*)pSegs;
+  Rtos_Memset(pSeg, 0, AL_QPTABLE_SEGMENTS_SIZE);
 
   for(int32_t iSeg = 0; iSeg < 8; ++iSeg)
   {
@@ -179,16 +264,15 @@ AL_ERR Load_QPTable_FromFile_AOM(uint8_t* pSegs, uint8_t* pQPs, int32_t iNumLCUs
     pSeg[iSeg] = max(iMinQP, min(iMaxQP, pSeg[iSeg]));
   }
 
+  uint8_t* pQPs = pQpData + EP2_BUF_QP_BY_MB.Offset;
+
   return ReadQPs(file, pQPs, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth);
 }
 
 /****************************************************************************/
-AL_ERR Load_QPTable_FromFile(uint8_t* pQPs, int32_t iNumLCUs, int32_t iNumQPPerLCU, int32_t iNumBytesPerLCU, int32_t iQPTableDepth, const string& sQPTablesFolder, int32_t iFrameID)
+static AL_ERR Load_QPTable_FromFile(ifstream& file, uint8_t* pQpData, int32_t iNumLCUs, int32_t iNumQPPerLCU, int32_t iNumBytesPerLCU, int32_t iQPTableDepth)
 {
-  ifstream file;
-
-  if(!OpenFile(sQPTablesFolder, iFrameID, QPTablesMotif, file))
-    return AL_ERR_CANNOT_OPEN_FILE;
+  uint8_t* pQPs = pQpData + EP2_BUF_QP_BY_MB.Offset;
 
   // Warning: the LOAD_QP is not backward compatible
   return ReadQPs(file, pQPs, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth);
@@ -459,7 +543,7 @@ AL_ERR GenerateROIBuffer(AL_TRoiMngrCtx* pRoiCtx, string const& sRoiFileName, in
 }
 
 /****************************************************************************/
-AL_ERR GenerateQPBuffer(AL_EGenerateQpMode eMode, int16_t iSliceQP, int16_t iMinQP, int16_t iMaxQP, int16_t iLCUPicWidth, int16_t iLCUPicHeight, AL_EProfile eProf, uint8_t uLog2MaxCuSize, int32_t iQPTableDepth, const string& sQPTablesFolder, int32_t iFrameID, uint8_t* pQPTable)
+AL_ERR GenerateQPBuffer(AL_EGenerateQpMode eMode, int16_t iSliceQP, int16_t iMinQP, int16_t iMaxQP, int16_t iLCUPicWidth, int16_t iLCUPicHeight, AL_EProfile eProf, uint8_t uLog2MaxCuSize, int32_t iQPTableDepth, const string& sQPTablesFolder, int32_t iFrameID, AL_TBuffer* pQpBuf)
 {
   (void)iSliceQP;
   (void)iMinQP;
@@ -468,16 +552,42 @@ AL_ERR GenerateQPBuffer(AL_EGenerateQpMode eMode, int16_t iSliceQP, int16_t iMin
 
   if(((AL_EGenerateQpMode)(eMode & AL_GENERATE_QP_TABLE_MASK)) == AL_GENERATE_LOAD_QP)
   {
-    uint8_t* pSegs = pQPTable;
-    uint8_t* pQPs = pQPTable + AL_QPTABLE_SEGMENTS_SIZE;
     bool bIsAOM = false;
 
+    uint8_t* pQPs = AL_Buffer_GetData(pQpBuf) + EP2_BUF_QP_TABLE.Offset;
     int32_t iNumQPPerLCU, iNumBytesPerLCU, iNumLCUs;
     GetQPBufferParameters(iLCUPicWidth, iLCUPicHeight, eProf, uLog2MaxCuSize, iQPTableDepth, iNumQPPerLCU, iNumBytesPerLCU, iNumLCUs, pQPs);
     Set_Block_Feature(pQPs, iNumLCUs, iNumBytesPerLCU, iQPTableDepth);
 
-    AL_ERR Err = bIsAOM ? Load_QPTable_FromFile_AOM(pSegs, pQPs, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth, sQPTablesFolder, iFrameID, bRelative) :
-                 Load_QPTable_FromFile(pQPs, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth, sQPTablesFolder, iFrameID);
+    ifstream file;
+
+    if(!OpenFile(sQPTablesFolder, iFrameID, QPTablesMotif, file))
+      return AL_ERR_CANNOT_OPEN_FILE;
+
+    bool bTagFound = false;
+    AL_ERR Err;
+
+    do
+    {
+      uint8_t* pQpData = nullptr;
+
+      AL_ESliceType eType;
+
+      if(GetTag(file, eType))
+      {
+        AL_TQpTableMetaData* pMeta = GetQpTableMetaData(pQpBuf);
+        pQpData = AL_Buffer_GetDataChunk(pQpBuf, pMeta->tQpTable[eType].iChunkIdx) + pMeta->tQpTable[eType].uOffset;
+        bTagFound = true;
+      }
+      else if(bTagFound)
+        break;
+      else
+        pQpData = AL_Buffer_GetData(pQpBuf);
+
+      Err = bIsAOM ? Load_QPTable_FromFile_AOM(file, pQpData, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth, bRelative) :
+            Load_QPTable_FromFile(file, pQpData, iNumLCUs, iNumQPPerLCU, iNumBytesPerLCU, iQPTableDepth);
+    }
+    while(Err == AL_SUCCESS && bTagFound);
 
     return Err;
   }

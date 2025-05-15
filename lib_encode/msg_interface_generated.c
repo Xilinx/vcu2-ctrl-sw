@@ -746,6 +746,12 @@ static void marshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*write
 __attribute__ ((unused))
 static void unmarshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ETrackDmaMode(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EPicStruct(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_EPicStruct(enum AL_EPicStruct *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -949,6 +955,12 @@ __attribute__ ((unused))
 static void marshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_ETrackDmaMode(void);
+__attribute__ ((unused))
+static void marshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_TEncSettings(void);
 __attribute__ ((unused))
@@ -2039,6 +2051,7 @@ static int32_t get_size_struct_AL_TEncSettings(void)
 	res += get_size__Bool();
 	res += get_size_AL_HANDLE();
 	res += get_size__Bool();
+	res += get_size_AL_ETrackDmaMode();
 
 	return res;
 }
@@ -2087,6 +2100,7 @@ static void marshall_struct_AL_TEncSettings(struct AL_TEncSettings *in, void (*w
 	marshall__Bool(&in->bEnableFirstPassSceneChangeDetection, write_cb, arg);
 	marshall_AL_HANDLE(&in->hRcPluginDmaContext, write_cb, arg);
 	marshall__Bool(&in->bDiagnostic, write_cb, arg);
+	marshall_AL_ETrackDmaMode(&in->eTrackDmaMode, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_AL_TEncSettings(struct AL_TEncSettings *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -2133,6 +2147,7 @@ static void unmarshall_struct_AL_TEncSettings(struct AL_TEncSettings *in, void (
 	unmarshall__Bool(&in->bEnableFirstPassSceneChangeDetection, read_cb, arg);
 	unmarshall_AL_HANDLE(&in->hRcPluginDmaContext, read_cb, arg);
 	unmarshall__Bool(&in->bDiagnostic, read_cb, arg);
+	unmarshall_AL_ETrackDmaMode(&in->eTrackDmaMode, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_create_encoder_req(void)
@@ -2982,8 +2997,8 @@ static int32_t get_size_struct_msg_interface_notify_req(void)
 
 	res += get_size_uint64_t();
 	res += get_size_uint32_t();
-	res += get_size_uint32_t();
-	res += get_size_uint32_t();
+	res += get_size_int32_t();
+	res += get_size_int32_t();
 	res += get_size_int32_t();
 	res += get_size_int32_t();
 
@@ -2994,20 +3009,20 @@ static void marshall_struct_msg_interface_notify_req(struct msg_interface_notify
 {
 	marshall_uint64_t(&in->hEnc, write_cb, arg);
 	marshall_uint32_t(&in->cmd, write_cb, arg);
-	marshall_uint32_t(&in->iAhead, write_cb, arg);
-	marshall_uint32_t(&in->iNumFrame, write_cb, arg);
-	marshall_int32_t(&in->GMV_x, write_cb, arg);
-	marshall_int32_t(&in->GMV_y, write_cb, arg);
+	marshall_int32_t(&in->iAhead, write_cb, arg);
+	marshall_int32_t(&in->iNumFrame, write_cb, arg);
+	marshall_int32_t(&in->iGMV_x, write_cb, arg);
+	marshall_int32_t(&in->iGMV_y, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_notify_req(struct msg_interface_notify_req *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_uint64_t(&in->hEnc, read_cb, arg);
 	unmarshall_uint32_t(&in->cmd, read_cb, arg);
-	unmarshall_uint32_t(&in->iAhead, read_cb, arg);
-	unmarshall_uint32_t(&in->iNumFrame, read_cb, arg);
-	unmarshall_int32_t(&in->GMV_x, read_cb, arg);
-	unmarshall_int32_t(&in->GMV_y, read_cb, arg);
+	unmarshall_int32_t(&in->iAhead, read_cb, arg);
+	unmarshall_int32_t(&in->iNumFrame, read_cb, arg);
+	unmarshall_int32_t(&in->iGMV_x, read_cb, arg);
+	unmarshall_int32_t(&in->iGMV_y, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_notify_req_full(void)
@@ -4540,6 +4555,21 @@ static void unmarshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*rea
 	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ETrackDmaMode(void)
+{
+	return sizeof(enum AL_ETrackDmaMode);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EPicStruct(void)
 {
 	return sizeof(enum AL_EPicStruct);
@@ -5046,6 +5076,21 @@ static void marshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*write_cb)(int, 
 }
 __attribute__ ((unused))
 static void unmarshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_ETrackDmaMode(void)
+{
+	return sizeof(AL_ETrackDmaMode);
+}
+__attribute__ ((unused))
+static void marshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_ETrackDmaMode(AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }

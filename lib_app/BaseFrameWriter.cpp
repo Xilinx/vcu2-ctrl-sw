@@ -7,7 +7,7 @@
 extern "C"
 {
 #include "lib_common/PixMapBuffer.h"
-#include "lib_common/BufCommonInternal.h"
+#include "lib_common/BufCommon.h"
 #include "lib_common/FbcMapSize.h"
 }
 
@@ -25,7 +25,7 @@ const std::string BaseFrameWriter::ErrorMessagePitch = "U and V plane pitches mu
 void BaseFrameWriter::FactorsCalculus(void)
 {
   if(m_tPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED)
-    m_iNbBytesPerPix = (m_tPicFormat.uBitDepth == 8 || (m_tPicFormat.uBitDepth == 10 && m_tPicFormat.eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED)) ? sizeof(uint32_t) : sizeof(uint64_t);
+    m_iNbBytesPerPix = (m_tPicFormat.uBitDepth == 8 || (m_tPicFormat.uBitDepth == 10 && m_tPicFormat.eSamplePackMode == AL_SAMPLE_PACK_MODE_PACKED)) ? sizeof(uint32_t) : sizeof(AL_64U);
   else
     m_iNbBytesPerPix = m_tPicFormat.uBitDepth > 8 ? sizeof(uint16_t) : sizeof(uint8_t);
 
@@ -42,18 +42,16 @@ void BaseFrameWriter::DimInTileCalculus(void)
 
   FactorsCalculus();
 
-  m_uPitchYFile = ComputeRndPitch(m_tPicDim.iWidth, &m_tPicFormat, HW_IP_BURST_ALIGNMENT);
+  m_uPitchYFile = AL_GetLumaPixPlanePitch(m_tPicDim.iWidth, &m_tPicFormat, HW_IP_BURST_ALIGNMENT);
 
   m_uPitchCFile = m_uPitchYFile;
 
-  uint8_t uTileVerticalAlignment = 1;
-
-  m_uHeightInTileYFile = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
+  m_uHeightInTileYFile = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
   switch(m_tPicFormat.ePlaneMode)
   {
   case AL_PLANE_MODE_SEMIPLANAR:
   case AL_PLANE_MODE_PLANAR:
-    m_uHeightInTileCFile = AL_RoundUpAndDivide(m_tPicDim.iHeight / uTileVerticalAlignment, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
+    m_uHeightInTileCFile = AL_RoundUpAndDivide(m_tPicDim.iHeight, std::max(uint32_t(iTileHeight), MIN_HEIGHT_ROUNDING), iTileHeight);
     m_uHeightInTileCFile = AL_RoundUp(m_uHeightInTileCFile, m_iChromaVertScale) / m_iChromaVertScale;
     break;
 

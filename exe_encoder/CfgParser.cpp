@@ -346,6 +346,7 @@ static void populateInputSection(ConfigParser& parser, ConfigFile& cfg)
     { filterCodecs({ Codec::Hevc, Codec::Vp9, Codec::Av1, Codec::Vvc }), 128, 4096 - 128 },
     { isOnlyCodec(Codec::Jpeg), 2, 16384 - 2 },
   });
+
 }
 
 static void populateOutputSection(ConfigParser& parser, ConfigFile& cfg)
@@ -639,7 +640,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addArith(curSection, "Gop.Length", GopParam.uGopLength, gopLengthDef.c_str(), {
     { aomituCodecs(), 0, 1000 }
   });
-  parser.addNote(curSection, "Gop.Length", "When [GOP]GopCtrlMode is PYRAMIDAL_GOP, the [GOP]Gop.Length shall be set to a value matching the following equation: (N x ([GOP]Gop.NumB +1) + 1) with N >= 1");
+  parser.addNote(curSection, "Gop.Length", "When [GOP]GopCtrlMode is PYRAMIDAL_GOP, the [GOP]Gop.Length shall be set to a value matching the following equation: `Gop.Length = N x (Gop.NumB + 1)` with N >= 1)");
   parser.addNote(curSection, "Gop.Length", "When [GOP]GopCtrlMode is LOW_DELAY_B, the [GOP]Gop.Length is used to determine the second reference for the B-pictures. Gop.Length shall be in range 1 to 4.");
   map<string, EnumDescription<int>> freqIdrEnums;
   freqIdrEnums["DISABLE"] = { -1, "Disable IDR insertion", ituCodecs() };
@@ -677,19 +678,29 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addNote(curSection, "Gop.WriteAVCHeaderSVC", "Temporal Scalability is also used with the Pyramidal Gop.");
   parser.addSeeAlso(curSection, "Gop.WriteAVCHeaderSVC", { Section::Gop, "GopCtrlMode" });
   map<string, EnumDescription<int>> gdrModes;
-  gdrModes["GDR_HORIZONTAL"] = { AL_GDR_HORIZONTAL, "Gradual Decoding Refresh using a horizontal bar moving from top to bottom", aomituCodecs() };
+  gdrModes["GDR_HORIZONTAL"] = { AL_GDR_HORIZONTAL, "Gradual Decoding Refresh using a horizontal intra bar moving from top to bottom", aomituCodecs() };
   gdrModes["GDR_VERTICAL"] =
   {
-    AL_GDR_VERTICAL, "Gradual Decoding Refresh using a vertical bar moving from left to right", filterCodecs({ Codec::Avc
-                                                                                                               , Codec::Vvc, Codec::Hevc
-                                                                                                             })
+    AL_GDR_VERTICAL, "Gradual Decoding Refresh using a vertical intra bar moving from left to right", filterCodecs({ Codec::Avc
+                                                                                                                     , Codec::Vvc, Codec::Hevc
+                                                                                                                   })
   };
   gdrModes["DISABLE"] = { AL_GDR_OFF, "Disable Gradual Decoding Refresh", aomituCodecs() };
   gdrModes["GDR_OFF"] = { AL_GDR_OFF, "Disable Gradual Decoding Refresh", aomituCodecs() };
-  parser.addEnum(curSection, "Gop.GdrMode", GopParam.eGdrMode, gdrModes, "When GopCtrlMode is LOW_DELAY_{P,B}, this parameter specifies whether a Gradual Decoder Refresh scheme should be used or not");
-  parser.addArith(curSection, "Gop.FreqRP", GopParam.uFreqRP, "Specifies the minimum number of frames between two recovery points.", {
+  parser.addEnum(curSection, "Gop.GdrMode", GopParam.eGdrMode, gdrModes, "When GopCtrlMode is LOW_DELAY_{P,B}, this parameter allows to enable Gradual "
+                 "Decoder Refresh scheme. This scheme uses a moving vertical or horizontal intra-encoded line to refresh the bitstream, instead of using standard "
+                 "full-intra frames. Goal is to smooth the bandwidth peaks in the bitstream.");
+  parser.addNote(curSection, "Gop.GdrMode", "When using GDR, you must specify the refresh frequency using Gop.FreqRP setting.");
+  parser.addNote(curSection, "Gop.GdrMode", "Depending on the codec, GDR might not be compatible with loop-filtering.");
+  parser.addNote(curSection, "Gop.GdrMode", "Depending on the codec, using GDR can add Recovering Point SEIs in the bitstream.");
+  parser.addSeeAlso(curSection, "Gop.GdrMode", { curSection, "GopCtrlMode" });
+  parser.addSeeAlso(curSection, "Gop.GdrMode", { curSection, "Gop.FreqRP" });
+  parser.addSeeAlso(curSection, "Gop.GdrMode", { Section::Settings, "EnableSEI" });
+  parser.addSeeAlso(curSection, "Gop.GdrMode", { Section::Settings, "LoopFilter" });
+  parser.addArith(curSection, "Gop.FreqRP", GopParam.uFreqRP, "Specifies the minimum number of frames between two recovery points. Must be used with GDR, where it defines how many frames we have between two intra-line sweep starts.", {
     { ituCodecs(), 0, UINT32_MAX }
   });
+  parser.addSeeAlso(curSection, "Gop.FreqRP", { curSection, "Gop.GdrMode" });
 }
 
 static void populateProfileAndLevel(ConfigParser& parser, ConfigFile& cfg, Section& curSection)
@@ -1608,9 +1619,10 @@ static void PostParsingChecks(AL_TEncSettings& Settings)
      && (GopParam.uNumB > 0))
     throw std::runtime_error("Unsupported Gop.NumB value in this gop mode");
 
-  if(!(GopParam.eMode & AL_GOP_FLAG_LOW_DELAY)
+  if(!(GopParam.eMode & AL_GOP_FLAG_LOW_DELAY
+       )
      && GopParam.eGdrMode != AL_GDR_OFF)
-    throw std::runtime_error("GDR mode is not supported if the gop mode is not low delay");
+    throw std::runtime_error("GDR mode is not supported only in mode low delay or hierarchical P");
 
   if((GopParam.eGdrMode != AL_GDR_OFF) && (GopParam.uFreqRP == 0))
     throw std::runtime_error("Gop.FreqRP must be set for GDR mode");

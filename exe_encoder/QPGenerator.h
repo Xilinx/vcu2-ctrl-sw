@@ -8,6 +8,7 @@
 extern "C"
 {
 #include "lib_common/Error.h"
+#include "lib_common/BufferAPI.h"
 #include "lib_common_enc/Settings.h"
 }
 #include <string>
@@ -67,11 +68,11 @@ static inline bool AL_HasQpTable(AL_EGenerateQpMode eMode)
    \param[in]  sQPTablesFolder In case QP are loaded from files, path to the folder
                containing the QP table files
    \param[in]  iFrameID   Frame identifier
-   \param[out] pQPTable       Pointer to the buffer that receives the QP Table
+   \param[out] pQpBuf     Pointer to the buffer that receives the QP Table
    \note iMinQp <= iMaxQP
    \return 0 on success, 1 if file is not found, 2 if there is an error in the file
 *****************************************************************************/
-AL_ERR GenerateQPBuffer(AL_EGenerateQpMode eMode, int16_t iSliceQP, int16_t iMinQP, int16_t iMaxQP, int16_t iLCUPicWidth, int16_t iLCUPicHeight, AL_EProfile eProf, uint8_t uLogMaxCuSize, int32_t iQPTableDepth, const std::string& sQPTablesFolder, int32_t iFrameID, uint8_t* pQPTable);
+AL_ERR GenerateQPBuffer(AL_EGenerateQpMode eMode, int16_t iSliceQP, int16_t iMinQP, int16_t iMaxQP, int16_t iLCUPicWidth, int16_t iLCUPicHeight, AL_EProfile eProf, uint8_t uLogMaxCuSize, int32_t iQPTableDepth, const std::string& sQPTablesFolder, int32_t iFrameID, AL_TBuffer* pQpBuf);
 
 /*****************************************************************************
    \brief Fill QP part of the buffer pointed to by pQP with a QP for each

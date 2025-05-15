@@ -81,7 +81,7 @@ void AL_Common_Encoder_NotifyIsSkip(AL_TEncCtx* pCtx);
    term reference picture will be used
    \param[in] pEnc Handle to an encoder object
 *****************************************************************************/
-void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y);
+void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
 
 /*****************************************************************************
    \brief The Encoder_PutStreamBuffer function push a stream buffer to be filled

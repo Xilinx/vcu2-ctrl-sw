@@ -189,10 +189,10 @@ void AL_Encoder_NotifyIsSkip(AL_HEncoder hEnc);
    \brief Informs the encoder that a Global Motion vector will be used
    \param[in] hEnc Handle to an encoder object
    \param[in] iNumFrame Number of the current frame in src order
-   \param[in] GMV_x global motion vector x
-   \param[in] GMV_y global motion vector y
+   \param[in] iGMV_x global motion vector x
+   \param[in] iGMV_y global motion vector y
 *****************************************************************************/
-void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y);
+void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
 /* allegro-doc-end: notify_gmv */
 
 /*****************************************************************************

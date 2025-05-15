@@ -30,7 +30,7 @@ static bool IsBitdepthSupported(AL_TDecJpegParam* pJP)
   if(pJP->bitdepth == 8)
     return true;
 
-  if(pJP->bitdepth == 10 && pJP->lossless)
+  if(pJP->bitdepth == 10 && pJP->tJpeg.lossless)
     return true;
 
   if(pJP->bitdepth == 12)
@@ -40,7 +40,7 @@ static bool IsBitdepthSupported(AL_TDecJpegParam* pJP)
 }
 
 /*****************************************************************************/
-static bool ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
+static AL_PARSE_RESULT ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 {
   pJP->bitdepth = u(pRP, 8);
 
@@ -52,39 +52,38 @@ static bool ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 
   int32_t num_comp = u(pRP, 8);
 
-  if(num_comp != 1 && num_comp != 3)
-    return false;
+  COMPLY(num_comp == 1 || num_comp == 3);
 
-  pJP->iID[0] = u(pRP, 8); // skip component identifier
-  pJP->luma_hi = u(pRP, 4);
-  pJP->luma_vi = u(pRP, 4);
-  pJP->quant_tab_selectY = u(pRP, 8);
+  pJP->tJpeg.iID[0] = u(pRP, 8); // skip component identifier
+  pJP->tJpeg.luma_hi = u(pRP, 4);
+  pJP->tJpeg.luma_vi = u(pRP, 4);
+  pJP->tJpeg.quant_tab_selectY = u(pRP, 8);
 
   for(int32_t i = 1; i < num_comp; ++i)
   {
-    pJP->iID[i] = u(pRP, 8); // skip component identifier
-    pJP->chroma_hi = u(pRP, 4);
-    pJP->chroma_vi = u(pRP, 4);
-    pJP->quant_tab_selectC[i - 1] = u(pRP, 8);
+    pJP->tJpeg.iID[i] = u(pRP, 8); // skip component identifier
+    pJP->tJpeg.chroma_hi = u(pRP, 4);
+    pJP->tJpeg.chroma_vi = u(pRP, 4);
+    pJP->tJpeg.quant_tab_selectC[i - 1] = u(pRP, 8);
   }
 
   if(num_comp == 1)
     pJP->chroma_mode = AL_CHROMA_MONO;
-  else if((pJP->luma_vi == 2 * pJP->chroma_vi) && (pJP->luma_hi == 2 * pJP->chroma_hi))
+  else if((pJP->tJpeg.luma_vi == 2 * pJP->tJpeg.chroma_vi) && (pJP->tJpeg.luma_hi == 2 * pJP->tJpeg.chroma_hi))
     pJP->chroma_mode = AL_CHROMA_4_2_0;
-  else if((pJP->luma_vi == pJP->chroma_vi) && (pJP->luma_hi == 2 * pJP->chroma_hi))
+  else if((pJP->tJpeg.luma_vi == pJP->tJpeg.chroma_vi) && (pJP->tJpeg.luma_hi == 2 * pJP->tJpeg.chroma_hi))
     pJP->chroma_mode = AL_CHROMA_4_2_2;
-  else if((pJP->luma_vi == pJP->chroma_vi) && (pJP->luma_hi == pJP->chroma_hi))
+  else if((pJP->tJpeg.luma_vi == pJP->tJpeg.chroma_vi) && (pJP->tJpeg.luma_hi == pJP->tJpeg.chroma_hi))
     pJP->chroma_mode = AL_CHROMA_4_4_4;
   else
-    return false;
+    return AL_CONCEAL;
 
-  pJP->loadTable = 1;
-  return true;
+  pJP->tJpeg.loadTable = 1;
+  return AL_OK;
 }
 
 /*****************************************************************************/
-static bool ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
+static AL_PARSE_RESULT ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 {
   int32_t num_comp = u(pRP, 8);
 
@@ -92,31 +91,31 @@ static bool ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
   {
     int32_t iID = u(pRP, 8);
 
-    if(iID == pJP->iID[0])
+    if(iID == pJP->tJpeg.iID[0])
     {
-      pJP->huffman_tab_select_dc_Y = u(pRP, 4);
-      pJP->huffman_tab_select_ac_Y = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_dc_Y = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_ac_Y = u(pRP, 4);
     }
-    else if(iID == pJP->iID[1])
+    else if(iID == pJP->tJpeg.iID[1])
     {
-      pJP->huffman_tab_select_dc_U = u(pRP, 4);
-      pJP->huffman_tab_select_ac_U = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_dc_U = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_ac_U = u(pRP, 4);
     }
-    else if(iID == pJP->iID[2])
+    else if(iID == pJP->tJpeg.iID[2])
     {
-      pJP->huffman_tab_select_dc_V = u(pRP, 4);
-      pJP->huffman_tab_select_ac_V = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_dc_V = u(pRP, 4);
+      pJP->tJpeg.huffman_tab_select_ac_V = u(pRP, 4);
     }
     else
       return false;
   }
 
   skip(pRP, 24); // skip ss, se, ah, al
-  return true;
+  return AL_OK;
 }
 
 /*****************************************************************************/
-static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segment_length)
+static AL_PARSE_RESULT ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segment_length)
 {
   int32_t iCurOffset = offset(pRP) >> 3;
   int32_t iEndOffset = iCurOffset + segment_length;
@@ -125,8 +124,7 @@ static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segmen
   {
     int32_t precision_flag = u(pRP, 4);
 
-    if(precision_flag > 1)
-      return false;
+    COMPLY(precision_flag <= 1);
 
     quant_jpeg_t* pBuf = (quant_jpeg_t*)pQuant->tMD.pVirtualAddr;
     int32_t iID = u(pRP, 4);
@@ -140,7 +138,7 @@ static bool ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segmen
     iCurOffset = offset(pRP) >> 3;
   }
 
-  return true;
+  return AL_OK;
 }
 
 /*****************************************************************************/
@@ -161,11 +159,11 @@ static void ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffe
     int32_t iNumOffset = iID * 2 + IsACTable;
 
     for(int32_t i = 0; i < 16; ++i)
-      pJP->iNumHuff[iNumOffset][i] = u(pRP, 8);
+      pJP->tJpeg.iNumHuff[iNumOffset][i] = u(pRP, 8);
 
     for(int32_t i = 0; i < 16; ++i)
     {
-      for(int32_t j = 0; j < pJP->iNumHuff[iNumOffset][i]; ++j)
+      for(int32_t j = 0; j < pJP->tJpeg.iNumHuff[iNumOffset][i]; ++j)
         *pBuf++ = u(pRP, 8);
     }
 
@@ -184,7 +182,7 @@ static void BuildMinMaxTable(AL_TDecJpegParam* pJP, TBuffer* pMinMaxVal)
     for(int32_t IsAC = 0; IsAC < 2; ++IsAC)
     {
       int32_t iNumOffset = iTab * 2 + IsAC;
-      int32_t* pBITS = pJP->iNumHuff[iNumOffset];
+      int32_t* pBITS = pJP->tJpeg.iNumHuff[iNumOffset];
 
       /* Figure C.1: make table of Huffman code length for each symbol */
       int32_t p = 0;
@@ -251,7 +249,7 @@ static void ResetQuantTable(uint8_t* pBuf)
 }
 
 /*****************************************************************************/
-bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal)
+AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal)
 {
   EJpeg_Marker eMarker = UNKNOWN_MARKER;
   (void)pQuant;
@@ -268,14 +266,12 @@ bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* p
     {
     case SOS_MARKER:
 
-      if(!ParseScanHeader(pJP, pRP))
-        return false;
+      COMPLY(ParseScanHeader(pJP, pRP) == AL_OK);
       break;
 
     case DQT_MARKER:
 
-      if(!ParseQuantTable(pRP, pQuant, segment_length))
-        return false;
+      COMPLY(ParseQuantTable(pRP, pQuant, segment_length) == AL_OK);
       break;
 
     case DHT_MARKER:
@@ -283,7 +279,7 @@ bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* p
       break;
 
     case DRI_MARKER:
-      pJP->restart_interval = u(pRP, 16);
+      pJP->tJpeg.restart_interval = u(pRP, 16);
       break;
 
     case DNL_MARKER:
@@ -291,15 +287,14 @@ bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* p
       break;
 
     case SOF3_MARKER:
-      pJP->lossless = true;
+      pJP->tJpeg.lossless = true;
     // fallthrough
 
     default:
 
       if(IsFrameHeader(eMarker))
       {
-        if(!ParseFrameHeader(pJP, pRP))
-          return false;
+        COMPLY(ParseFrameHeader(pJP, pRP) == AL_OK);
       }
       else
         skip(pRP, segment_length * 8);
@@ -308,6 +303,5 @@ bool AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* p
   }
 
   BuildMinMaxTable(pJP, pMinMaxVal);
-  return true;
+  return AL_OK;
 }
-

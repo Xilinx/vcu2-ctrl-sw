@@ -7,19 +7,25 @@
 #include <regex>
 
 /****************************************************************************/
-void formatFolderPath(std::string& folderPath);
+void FormatFolderPath(std::string& folderPath);
 
 /****************************************************************************/
-std::string combinePath(std::string const& folder, std::string const& filename);
+std::string CombinePath(std::string const& folder, std::string const& filename);
 
 /****************************************************************************/
-std::string createFileNameWithID(std::string const& path, std::string const& motif, std::string const& extension, int32_t iFrameID);
+std::string CreateFileNameWithID(std::string const& path, std::string const& motif, std::string const& extension, int32_t iFrameID);
 
 /****************************************************************************/
-bool checkFolder(std::string folderPath);
+bool FolderExists(std::string folderPath);
 
 /****************************************************************************/
-bool checkFileAvailability(std::string folderPath, std::regex const& regex);
+bool FileExists(std::string folderPath, std::regex const& regex);
+
+/****************************************************************************/
+bool GetFileSize(std::ifstream& fileStream, size_t& zSize);
+
+/****************************************************************************/
+bool GetFileSize(std::string const& filename, size_t& zSize);
 
 /****************************************************************************/
 #define FROM_HEX_ERROR -1

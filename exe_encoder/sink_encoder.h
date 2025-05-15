@@ -53,7 +53,7 @@ static std::string PictTypeToString(AL_ESliceType type)
   return m.at(type);
 }
 
-static AL_ERR PreprocessQP(uint8_t* pQPs, AL_EGenerateQpMode eMode, const AL_TEncChanParam& tChParam, const std::string& sQPTablesFolder, int32_t iFrameCountSent)
+static AL_ERR PreprocessQP(AL_TBuffer* pQpBuf, AL_EGenerateQpMode eMode, const AL_TEncChanParam& tChParam, const std::string& sQPTablesFolder, int32_t iFrameCountSent)
 {
   auto iQPTableDepth = 0;
   iQPTableDepth = tChParam.iQPTableDepth;
@@ -65,7 +65,7 @@ static AL_ERR PreprocessQP(uint8_t* pQPs, AL_EGenerateQpMode eMode, const AL_TEn
                           *std::min_element(tChParam.tRCParam.iMaxQP, tChParam.tRCParam.iMaxQP + minMaxQPSize),
                           AL_GetWidthInLCU(tChParam), AL_GetHeightInLCU(tChParam),
                           tChParam.eProfile, tChParam.uLog2MaxCuSize, iQPTableDepth, sQPTablesFolder,
-                          iFrameCountSent, pQPs + EP2_BUF_SEG_CTRL.Offset);
+                          iFrameCountSent, pQpBuf);
 }
 
 class QPBuffers
@@ -160,7 +160,7 @@ private:
     }
     else
     {
-      AL_ERR bRetQP = PreprocessQP(AL_Buffer_GetData(pQpBuf), mode, tLayerChParam, layerInfo.sQPTablesFolder, frameNum);
+      AL_ERR bRetQP = PreprocessQP(pQpBuf, mode, tLayerChParam, layerInfo.sQPTablesFolder, frameNum);
 
       auto releaseQPBuf = [&](std::string sErrorMsg, bool bThrow)
                           {

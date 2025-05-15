@@ -3,7 +3,7 @@
 
 #include <iostream>
 #include <algorithm>
-#include <assert.h>
+#include <cassert>
 
 #include "lib_app/UnCompFrameWriter.h"
 

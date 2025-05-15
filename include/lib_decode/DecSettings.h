@@ -16,6 +16,7 @@
 #include "lib_common_dec/DecSynchro.h"
 #include "lib_common_dec/StreamSettings.h"
 #include "lib_common_dec/DecOutputSettings.h"
+#include "lib_common/AllocatorTracker.h"
 
 /*****************************************************************************
    \brief Decoder Input Mode
@@ -58,6 +59,7 @@ typedef struct AL_TDecSettings
   bool bUseEarlyCallback; /*!< Lowlat phase 2. This only makes sense with special support for hw synchro */
   AL_EDecInputMode eInputMode; /* Send stream data by decoding unit or feed the library enough data and let it find the units. */
 
+  AL_ETrackDmaMode eTrackDmaMode;
 }AL_TDecSettings;
 
 /*****************************************************************************

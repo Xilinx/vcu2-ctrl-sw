@@ -7,6 +7,7 @@ LIB_COMMON_ENC_SRC:=\
 	lib_common_enc/ParamConstraints.c\
 	lib_common_enc/RateCtrlMeta.c\
 	lib_common_enc/QPTable.c\
+	lib_common_enc/QpTableMeta.c\
 	lib_common_enc/EncHardwareConfig.c
 
 

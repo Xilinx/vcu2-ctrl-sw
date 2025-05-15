@@ -33,9 +33,7 @@
 #include "lib_common_dec/DecHardwareConfig.h"
 
 #include "lib_common/AvcLevelsLimit.h"
-#include "lib_common/AvcUtils.h"
 #include "lib_common/HevcLevelsLimit.h"
-#include "lib_common/HevcUtils.h"
 
 #include "lib_parsing/I_PictMngr.h"
 #include "lib_decode/I_DecScheduler.h"
@@ -88,9 +86,6 @@ static bool isHEVC(AL_ECodec eCodec)
 {
   return eCodec == AL_CODEC_HEVC;
 }
-
-#if !PEY_DCP
-#endif
 
 /*****************************************************************************/
 static bool isITU(AL_ECodec eCodec)
@@ -460,7 +455,7 @@ static void InitInternalBuffers(AL_TDecCtx* pCtx)
     AL_MemDesc_Init(&pCtx->PoolSclLst[i].tMD);
     AL_MemDesc_Init(&pCtx->PoolCompData[i].tMD);
     AL_MemDesc_Init(&pCtx->PoolCompMap[i].tMD);
-    AL_MemDesc_Init(&pCtx->PoolSP[i].tMD);
+    AL_MemDesc_Init(&pCtx->tPoolSliceParams[i].tMD);
     AL_MemDesc_Init(&pCtx->PoolWP[i].tMD);
     AL_MemDesc_Init(&pCtx->PoolListRefAddr[i].tMD);
   }
@@ -495,7 +490,7 @@ static void DeinitBuffers(AL_TDecCtx* pCtx)
   {
     AL_Decoder_Free(&pCtx->PoolCompData[i].tMD);
     AL_Decoder_Free(&pCtx->PoolCompMap[i].tMD);
-    AL_Decoder_Free(&pCtx->PoolSP[i].tMD);
+    AL_Decoder_Free(&pCtx->tPoolSliceParams[i].tMD);
     AL_Decoder_Free(&pCtx->PoolWP[i].tMD);
     AL_Decoder_Free(&pCtx->PoolListRefAddr[i].tMD);
     AL_Decoder_Free(&pCtx->PoolSclLst[i].tMD);
@@ -841,7 +836,7 @@ static bool DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal* pNal, int32_t* pNumSlice, bo
   if(pCtx->tCurrentFrameCtx.uNumSlice > 0 && *pNumSlice > pCtx->pChanParam->iMaxSlices)
     return false;
 
-  if(AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec))
+  if(AL_IS_JPEG_OR_JPEG_XS_CODEC(pCtx->pChanParam->eCodec))
     return AL_JPEG_DecodeOneNAL(pCtx, pNal);
 
   return AL_DecodeOneNal(&pCtx->aup, pCtx, pNal->tStartCode.uNUT, pNal->uSize, bIsLastVclNal, pNumSlice);
@@ -1191,7 +1186,7 @@ static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TN
     {
       AL_SearchDecUnit_ConsumeNals(&pCtx->SearchCtx, iNalCount);
       ResetCurrentFrameFlags(pCtx);
-      return ERR_UNIT_FAILED;
+      return ERR_CHAN_DESTROYING;
     }
   }
 
@@ -1222,7 +1217,7 @@ UNIT_ERROR AL_Default_Decoder_TryDecodeOneUnit(AL_TDecoder* pAbsDec, AL_TBuffer*
 
   AL_ECodec eCodec = pCtx->pChanParam->eCodec;
 
-  if(AL_IS_ITU_CODEC(eCodec) || AL_IS_JPEG_CODEC(eCodec) || AL_IS_AOM_CODEC(eCodec))
+  if(AL_IS_ITU_CODEC(eCodec) || AL_IS_JPEG_OR_JPEG_XS_CODEC(eCodec) || AL_IS_AOM_CODEC(eCodec))
   {
     AL_TCircBuffer StreamBuf;
     StreamBuf.tMD.pVirtualAddr = AL_Buffer_GetData(pStream);
@@ -1231,7 +1226,7 @@ UNIT_ERROR AL_Default_Decoder_TryDecodeOneUnit(AL_TDecoder* pAbsDec, AL_TBuffer*
     StreamBuf.tMD.pAllocator = pStream->pAllocator;
     StreamBuf.tMD.hAllocBuf = pStream->hBufs[0];
 
-    if(AL_IS_JPEG_CODEC(eCodec) && pCtx->eInputMode == AL_DEC_SPLIT_INPUT)
+    if(AL_IS_JPEG_OR_JPEG_XS_CODEC(eCodec) && pCtx->eInputMode == AL_DEC_SPLIT_INPUT)
     {
       AL_TCircMetaData const* pMeta = (AL_TCircMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_CIRCULAR);
       StreamBuf.iOffset = pMeta->iOffset;
@@ -1291,7 +1286,7 @@ UNIT_ERROR AL_Default_Decoder_DecodeOneUnit(AL_TDecoder* pAbsDec, AL_TCircBuffer
   AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
 
   if(isITU(pCtx->pChanParam->eCodec)
-     || AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec)
+     || AL_IS_JPEG_OR_JPEG_XS_CODEC(pCtx->pChanParam->eCodec)
      )
   {
     return DecodeOneUnit(pCtx, pStream, pNals, iNalCount, iLastVclNalInAU);
@@ -1810,22 +1805,6 @@ static bool CheckDecodeUnit(AL_EDecUnit eDecUnit)
 }
 
 /*****************************************************************************/
-static bool CheckAVCSettings(AL_TDecSettings const* pSettings)
-{
-  Rtos_Assert(isAVC(pSettings->eCodec));
-
-  if(pSettings->bParallelWPP)
-    return false;
-
-  if((pSettings->tStream.eSequenceMode != AL_SM_UNKNOWN) &&
-     (pSettings->tStream.eSequenceMode != AL_SM_PROGRESSIVE) &&
-     (pSettings->tStream.eSequenceMode != AL_SM_MAX_ENUM))
-    return false;
-
-  return true;
-}
-
-/*****************************************************************************/
 static bool CheckRecStorageMode(AL_TDecSettings const* pSettings)
 {
   if(pSettings->eFBStorageMode == AL_FB_RASTER)
@@ -1862,12 +1841,6 @@ static bool CheckSettings(AL_TDecSettings const* pSettings)
 
   if(isSubframeUnit(pSettings->eDecUnit) && (pSettings->bParallelWPP || (pSettings->eDpbMode != AL_DPB_NO_REORDERING)))
     return false;
-
-  if(isAVC(pSettings->eCodec))
-  {
-    if(!CheckAVCSettings(pSettings))
-      return false;
-  }
 
   if(!CheckRecStorageMode(pSettings))
     return false;
@@ -1949,10 +1922,10 @@ bool AL_Default_Decoder_AllocPool(AL_TDecCtx* pCtx, AL_TDecoderPoolSizes const* 
   // Alloc Decoder buffers
   for(int32_t i = 0; i < iPoolSize; ++i)
   {
-    Rtos_Memset(&pCtx->PoolPP[i], 0, sizeof(pCtx->PoolPP[0]));
-    Rtos_Memset(&pCtx->PoolPB[i], 0, sizeof(pCtx->PoolPB[0]));
-    AL_SET_DEC_OPT(&pCtx->PoolPP[i], IntraOnly, 1);
-    SAFE_POOL_ALLOC(pCtx, &pCtx->PoolSP[i].tMD, pSizes->iSPSize, "sp");
+    Rtos_Memset(&pCtx->tPoolPicParams[i], 0, sizeof(pCtx->tPoolPicParams[0]));
+    Rtos_Memset(&pCtx->tPoolPicBuffers[i], 0, sizeof(pCtx->tPoolPicBuffers[0]));
+    AL_SET_DEC_OPT(&pCtx->tPoolPicParams[i], IntraOnly, 1);
+    SAFE_POOL_ALLOC(pCtx, &pCtx->tPoolSliceParams[i].tMD, pSizes->iSPSize, "sp");
 
     if(AL_IS_ITU_CODEC(eCodec))
     {
@@ -1965,9 +1938,17 @@ bool AL_Default_Decoder_AllocPool(AL_TDecCtx* pCtx, AL_TDecoderPoolSizes const* 
         SAFE_POOL_ALLOC(pCtx, &pCtx->PoolWP[i].tMD, pSizes->iWPSize, "wp");
         AL_CleanupMemory(pCtx->PoolWP[i].tMD.pVirtualAddr, pCtx->PoolWP[i].tMD.uSize);
       }
+    }
+
+    if(AL_IS_ITU_CODEC(eCodec) || AL_IS_AOM_CODEC(eCodec))
+    {
       {
         SAFE_POOL_ALLOC(pCtx, &pCtx->PoolCompData[i].tMD, pSizes->iCompDataSize, "comp data");
-        SAFE_POOL_ALLOC(pCtx, &pCtx->PoolCompMap[i].tMD, pSizes->iCompMapSize, "comp map");
+
+        if(AL_IS_ITU_CODEC(eCodec))
+        {
+          SAFE_POOL_ALLOC(pCtx, &pCtx->PoolCompMap[i].tMD, pSizes->iCompMapSize, "comp map");
+        }
       }
     }
   }
@@ -2034,6 +2015,7 @@ static AL_TBuffer* AllocEosBuffer(AL_ECodec eCodec, bool bSplitInput, AL_TAlloca
   case AL_CODEC_HEVC:
     return AllocEosBufferHEVC(bSplitInput, pAllocator);
   case AL_CODEC_JPEG:
+  case AL_CODEC_JPEG_XS:
     (void)bSplitInput;
     (void)pAllocator;
     return AllocEosBufferJPEG();
@@ -2043,7 +2025,7 @@ static AL_TBuffer* AllocEosBuffer(AL_ECodec eCodec, bool bSplitInput, AL_TAlloca
 }
 
 /*****************************************************************************/
-AL_TFeeder* CreateFeeder(AL_TDecoder const* pDec, AL_TDecSettings* pSettings, AL_TAllocator* pAllocator)
+static AL_TFeeder* CreateFeeder(AL_TDecoder const* pDec, AL_TDecSettings* pSettings, AL_TAllocator* pAllocator)
 {
   AL_TDecCtx const* pCtx = &pDec->ctx;
   switch(pCtx->eInputMode)
@@ -2083,8 +2065,6 @@ AL_TFeeder* CreateFeeder(AL_TDecoder const* pDec, AL_TDecSettings* pSettings, AL
 /*****************************************************************************/
 AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler, AL_TAllocator* pAllocator, AL_TDecSettings* pSettings, AL_TDecCallBacks* pCB)
 {
-  *hDec = NULL;
-
   if(!CheckSettings(pSettings))
     return AL_ERR_REQUEST_MALFORMED;
 
@@ -2166,7 +2146,7 @@ AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler,
 
   bool bIsITU = AL_IS_ITU_CODEC(pSettings->eCodec);
   bool bUseScdBuffer = bIsITU;
-  bUseScdBuffer |= AL_IS_JPEG_CODEC(pSettings->eCodec);
+  bUseScdBuffer |= AL_IS_JPEG_OR_JPEG_XS_CODEC(pSettings->eCodec);
 
 #if !PEY_DCP
 #endif

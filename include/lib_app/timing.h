@@ -5,16 +5,20 @@
 
 #include <chrono>
 #include <thread>
-#include <stdint.h>
 
-inline uint64_t GetPerfTime(void)
+extern "C"
+{
+#include "lib_rtos/types.h"
+}
+
+static inline AL_64U GetPerfTime(void)
 {
   auto now = std::chrono::high_resolution_clock::now();
   auto elapsed = now.time_since_epoch();
   return std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
 }
 
-inline void Sleep(int32_t ms)
+static inline void Sleep(int32_t ms)
 {
   std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }

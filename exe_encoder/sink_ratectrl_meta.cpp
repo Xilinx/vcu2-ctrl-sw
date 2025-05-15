@@ -42,7 +42,7 @@ public:
   {
     if(path.empty())
       throw std::runtime_error("Output directory for stat is not set");
-    else if(!checkFolder(path))
+    else if(!FolderExists(path))
       throw std::runtime_error("Output directory for stat does not exist");
     else
       output_dir_path = path;

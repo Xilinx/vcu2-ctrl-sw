@@ -8,6 +8,8 @@
  **************************************************************************/
 #pragma once
 
+#include "lib_rtos/types.h"
+
 typedef enum AL_ESectionFlags
 {
   AL_SECTION_NO_FLAG = 0, /*!< no flag */

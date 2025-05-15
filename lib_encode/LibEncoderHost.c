@@ -150,10 +150,10 @@ static void AL_Encoder_NotifyIsSkip_Host(AL_HEncoder hEnc)
 }
 
 /****************************************************************************/
-static void AL_Encoder_NotifyGMV_Host(AL_HEncoder hEnc, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
+static void AL_Encoder_NotifyGMV_Host(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   AL_TEncoder* pEnc = (AL_TEncoder*)hEnc;
-  AL_Common_Encoder_NotifyGMV(pEnc->pCtx, iNumFrame, GMV_x, GMV_y);
+  AL_Common_Encoder_NotifyGMV(pEnc->pCtx, iNumFrame, iGMV_x, iGMV_y);
 }
 
 /****************************************************************************/

@@ -14,4 +14,3 @@ bool AL_AVC_IsVcl(AL_ENut eNUT)
 {
   return eNUT == AL_AVC_NUT_VCL_IDR || eNUT == AL_AVC_NUT_VCL_NON_IDR;
 }
-

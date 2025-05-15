@@ -47,4 +47,12 @@ int32_t AL_GetChromaHeight(TFourCC tFourCC, int32_t iLumaHeight);
 /* Useful for traces */
 extern int32_t AL_CLEAN_BUFFERS;
 
+/*****************************************************************************
+   \param[in] iWidth Width of luma plane
+   \param[in] pPicFormat Picture format of the frame buffer
+   \param[in] iPitchAlignment Final alignment of the pitch value
+   \return Calculated pitch of the buffer
+*****************************************************************************/
+int32_t AL_GetLumaPixPlanePitch(int32_t iWidth, AL_TPicFormat const* pPicFormat, int32_t iPitchAlignment);
+
 /*!@}*/

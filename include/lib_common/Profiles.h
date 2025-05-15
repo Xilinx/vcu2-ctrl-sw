@@ -45,6 +45,7 @@ typedef enum AL_ECodec
   AL_CODEC_AVC_I = 7,
   AL_CODEC_LCEVC = 8,
   AL_CODEC_AV2 = 9,
+  AL_CODEC_JPEG_XS = 10,
   AL_CODEC_INVALID, /* sentinel */
 }AL_ECodec;
 
@@ -234,6 +235,18 @@ static inline bool AL_IS_ITU(AL_EProfile eProfile)
 static inline bool AL_IS_JPEG_CODEC(AL_ECodec eCodec)
 {
   return eCodec == AL_CODEC_JPEG;
+}
+
+/****************************************************************************/
+static inline bool AL_IS_JPEG_XS_CODEC(AL_ECodec eCodec)
+{
+  return eCodec == AL_CODEC_JPEG_XS;
+}
+
+/****************************************************************************/
+static inline bool AL_IS_JPEG_OR_JPEG_XS_CODEC(AL_ECodec eCodec)
+{
+  return eCodec == AL_CODEC_JPEG || eCodec == AL_CODEC_JPEG_XS;
 }
 
 /****************************************************************************/

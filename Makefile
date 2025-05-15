@@ -8,9 +8,10 @@ CXX:=$(CROSS_COMPILE)g++
 CC:=$(CROSS_COMPILE)gcc
 
 # Same as: ar/nm/ranlib --plugin=<liblto_plugin.so>
-AR:=$(CROSS_COMPILE)ar
-NM:=$(CROSS_COMPILE)nm
-RANLIB:=$(CROSS_COMPILE)ranlib
+ARCHIVER_TOOL?=gcc-
+AR:=$(CROSS_COMPILE)$(ARCHIVER_TOOL)ar
+NM:=$(CROSS_COMPILE)$(ARCHIVER_TOOL)nm
+RANLIB:=$(CROSS_COMPILE)$(ARCHIVER_TOOL)ranlib
 
 AS:=$(CROSS_COMPILE)as
 LD:=$(CROSS_COMPILE)ld
@@ -163,6 +164,7 @@ endif
 
 ifneq ($(ENABLE_JPEG) ,0)
 endif
+
 
 
 ifneq ($(ENABLE_EXE_ENCODER),0)

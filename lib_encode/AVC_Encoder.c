@@ -105,4 +105,3 @@ void AL_CreateAvcEncoder(HighLevelEncoder* pCtx)
   pCtx->generateNals = &generateNals;
   pCtx->updateHlsAndWriteSections = &updateHlsAndWriteSections;
 }
-

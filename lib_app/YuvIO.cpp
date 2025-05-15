@@ -69,7 +69,7 @@ static uint32_t GetIOLumaRowSize(TFourCC tFourCC, uint32_t uWidth)
       iPixSize = sizeof(uint32_t);
 
     if(AL_GetSamplePackMode(tFourCC) == AL_SAMPLE_PACK_MODE_BYTE && (AL_GetBitDepth(tFourCC) == 12 || AL_GetBitDepth(tFourCC) == 10))
-      iPixSize = sizeof(uint64_t);
+      iPixSize = sizeof(AL_64U);
     uRowSizeLuma = uWidth * iPixSize / iHorizontalScale;
   }
   else
@@ -114,13 +114,6 @@ int32_t GetPictureSize(AL_TYUVFileInfo FI)
   }
 
   return iPictSize;
-}
-
-/*****************************************************************************/
-void GotoFirstPicture(AL_TYUVFileInfo const& FI, ifstream& File, uint32_t iFirstPict)
-{
-  int64_t const iPictLen = GetPictureSize(FI);
-  File.seekg(iPictLen * iFirstPict);
 }
 
 struct TPaddingParams
@@ -414,16 +407,6 @@ bool WriteOneFrame(ofstream& File, const AL_TBuffer* pBuf)
   }
 
   return true;
-}
-
-/*****************************************************************************/
-int32_t GetFileSize(ifstream& File)
-{
-  auto position = File.tellg();
-  File.seekg(0, ios_base::end);
-  auto size = File.tellg();
-  File.seekg(position);
-  return size;
 }
 
 /*****************************************************************************/

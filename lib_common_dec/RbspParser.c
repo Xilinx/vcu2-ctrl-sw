@@ -3,6 +3,7 @@
 
 #include "RbspParser.h"
 
+#include "lib_common/Utils.h"
 #include "lib_common_dec/DecBuffersInternal.h"
 
 #define odd(a) ((a) & 1)

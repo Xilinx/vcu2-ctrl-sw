@@ -36,6 +36,8 @@ const char* AL_Codec_ErrorToString(AL_ERR eErrorCode)
 
   case AL_ERR_CORRUPTED_STREAM: return "Stream is corrupted";
   case AL_ERR_CORRUPTED_QUANTIZATION_MATRIX: return "Quantization matrix is corrupted";
+  case AL_ERR_BUFFER_TOO_SMALL: return "Buffer is too small";
+  case AL_ERR_ALIGNMENT: return "Alignment constraint not respected";
 
   /* Warnings */
   case AL_WARN_CONCEAL_DETECT: return "Decoder had to conceal some errors in the stream";

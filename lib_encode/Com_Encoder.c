@@ -17,6 +17,7 @@
 #include "lib_rtos/types.h"
 #include "lib_common/BufferLookAheadMeta.h"
 #include "lib_common_enc/EncChanParamInternal.h"
+#include "lib_common_enc/QpTableMeta.h"
 #include "lib_common_enc/RateCtrlMeta.h"
 #include "lib_common_enc/DPBConstraints.h"
 #include "lib_common_enc/EncBuffersInternal.h"
@@ -165,13 +166,13 @@ void AL_Common_Encoder_NotifyIsSkip(AL_TEncCtx* pCtx)
 }
 
 /***************************************************************************/
-void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int32_t iNumFrame, int32_t GMV_x, int32_t GMV_y)
+void AL_Common_Encoder_NotifyGMV(AL_TEncCtx* pCtx, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   AL_TEncRequestInfo* pReqInfo = getCurrentCommands(&pCtx->tLayerCtx[0]);
   pReqInfo->eReqOptions |= AL_OPT_USE_GMV;
   pReqInfo->gmv.iFrameNum = iNumFrame;
-  pReqInfo->gmv.GMV_x = GMV_x;
-  pReqInfo->gmv.GMV_y = GMV_y;
+  pReqInfo->gmv.iGMV_x = iGMV_x;
+  pReqInfo->gmv.iGMV_y = iGMV_y;
 }
 
 /***************************************************************************/
@@ -190,8 +191,18 @@ bool AL_Common_Encoder_PutStreamBuffer(AL_TEncCtx* pCtx, AL_TBuffer* pStream, in
   int32_t iOffset = AL_ENC_MAX_HEADER_SIZE;
   size_t iMinSize = iOffset;
 
-  if(AL_Buffer_GetSize(pStream) < iMinSize)
+  size_t szFirstChunkSize = AL_Buffer_GetSize(pStream);
+
+  if((szFirstChunkSize % HW_IP_BURST_ALIGNMENT) != 0)
   {
+    pCtx->eError = AL_ERR_ALIGNMENT;
+    Rtos_ReleaseMutex(pCtx->Mutex);
+    return false;
+  }
+
+  if(szFirstChunkSize < iMinSize)
+  {
+    pCtx->eError = AL_ERR_BUFFER_TOO_SMALL;
     Rtos_ReleaseMutex(pCtx->Mutex);
     return false;
   }
@@ -544,16 +555,30 @@ bool AL_Common_Encoder_Process(AL_TEncCtx* pCtx, AL_TBuffer* pFrame, AL_TBuffer*
   if(pQpTable)
   {
     AL_Buffer_Ref(pQpTable);
-    addresses.pEP2 = AL_Buffer_GetPhysicalAddress(pQpTable);
-    addresses.pEP2_v = (AL_PTR64)(uintptr_t)AL_Buffer_GetData(pQpTable);
+    AL_TQpTableMetaData* pMeta = (AL_TQpTableMetaData*)AL_Buffer_GetMetaData(pQpTable, AL_META_QP_TABLE);
+
+    if(pMeta)
+    {
+      addresses.tQpTableAddrs[AL_SLICE_I].pPAddr = AL_Buffer_GetPhysicalAddressChunk(pQpTable, pMeta->tQpTable[AL_SLICE_I].iChunkIdx) + pMeta->tQpTable[AL_SLICE_I].uOffset;
+      addresses.tQpTableAddrs[AL_SLICE_I].pVAddr = (AL_PTR64)(uintptr_t)AL_Buffer_GetDataChunk(pQpTable, pMeta->tQpTable[AL_SLICE_I].iChunkIdx) + pMeta->tQpTable[AL_SLICE_I].uOffset;
+      addresses.tQpTableAddrs[AL_SLICE_P].pPAddr = AL_Buffer_GetPhysicalAddressChunk(pQpTable, pMeta->tQpTable[AL_SLICE_P].iChunkIdx) + pMeta->tQpTable[AL_SLICE_P].uOffset;
+      addresses.tQpTableAddrs[AL_SLICE_P].pVAddr = (AL_PTR64)(uintptr_t)AL_Buffer_GetDataChunk(pQpTable, pMeta->tQpTable[AL_SLICE_P].iChunkIdx) + pMeta->tQpTable[AL_SLICE_P].uOffset;
+      addresses.tQpTableAddrs[AL_SLICE_B].pPAddr = AL_Buffer_GetPhysicalAddressChunk(pQpTable, pMeta->tQpTable[AL_SLICE_B].iChunkIdx) + pMeta->tQpTable[AL_SLICE_B].uOffset;
+      addresses.tQpTableAddrs[AL_SLICE_B].pVAddr = (AL_PTR64)(uintptr_t)AL_Buffer_GetDataChunk(pQpTable, pMeta->tQpTable[AL_SLICE_B].iChunkIdx) + pMeta->tQpTable[AL_SLICE_B].uOffset;
+    }
+    else
+    {
+      addresses.tQpTableAddrs[AL_SLICE_I].pPAddr = addresses.tQpTableAddrs[AL_SLICE_P].pPAddr = addresses.tQpTableAddrs[AL_SLICE_B].pPAddr = AL_Buffer_GetPhysicalAddress(pQpTable);
+      addresses.tQpTableAddrs[AL_SLICE_I].pVAddr = addresses.tQpTableAddrs[AL_SLICE_P].pVAddr = addresses.tQpTableAddrs[AL_SLICE_B].pVAddr = (AL_PTR64)(uintptr_t)AL_Buffer_GetData(pQpTable);
+    }
     pEI->eEncOptions |= AL_OPT_USE_QP_TABLE;
 
-    Rtos_FlushCacheMemory(AL_Buffer_GetData(pQpTable), AL_Buffer_GetSize(pQpTable));
+    AL_Buffer_FlushMemory(pQpTable);
   }
   else
   {
-    addresses.pEP2_v = 0;
-    addresses.pEP2 = 0;
+    addresses.tQpTableAddrs[AL_SLICE_I].pPAddr = addresses.tQpTableAddrs[AL_SLICE_P].pPAddr = addresses.tQpTableAddrs[AL_SLICE_B].pPAddr = 0;
+    addresses.tQpTableAddrs[AL_SLICE_I].pVAddr = addresses.tQpTableAddrs[AL_SLICE_P].pVAddr = addresses.tQpTableAddrs[AL_SLICE_B].pVAddr = 0;
   }
 
   AL_TEncChanParam* pChParam = &pCtx->pSettings->tChParam[iLayerID];
