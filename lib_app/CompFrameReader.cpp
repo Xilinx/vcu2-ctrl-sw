@@ -3,10 +3,9 @@
 
 #include <fstream>
 #include <string>
-#include <regex>
 #include <stdexcept>
 
-#include "lib_app/CompFrameReader.h"
+#include "lib_app/CompFrameReader.hpp"
 
 extern "C"
 {
@@ -47,7 +46,17 @@ void CompFrameReader::ParseVersion(void)
   ParseValue(m_mapFile, m_uVersion);
 
   if(m_uVersion > CurrentCompFileVersion)
-    throw runtime_error(std::regex_replace(ErrorMessageVersion, std::regex("<version>"), to_string(m_uVersion)));
+  {
+    std::string errorMsg = ErrorMessageVersion;
+    std::string const versionToFind = "<version>";
+    size_t versionPos = errorMsg.find(versionToFind);
+
+    if(versionPos == std::string::npos)
+      throw runtime_error(ErrorMessageVersion);
+
+    errorMsg.replace(versionPos, versionToFind.length(), std::to_string(m_uVersion));
+    throw runtime_error(errorMsg);
+  }
 }
 
 AL_TPicFormat CompFrameReader::ParsePicFormat(void)

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-#include "lib_app/CompFrameWriter.h"
-#include "lib_app/CompFrameCommon.h"
+#include "lib_app/CompFrameWriter.hpp"
+#include "lib_app/CompFrameCommon.hpp"
 
 extern "C"
 {

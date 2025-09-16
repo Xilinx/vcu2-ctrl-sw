@@ -12,6 +12,7 @@
 #include "LibEncoderRiscvInternal.h"
 #include "lib_encode/LibEncoderRiscv.h"
 #include "lib_common/BufferAPIInternal.h"
+#include "lib_common/Utils.h"
 #include "lib_encode/EncSchedulerCommon.h"
 #include "lib_common/RiscvDmaAllocator.h"
 #include "RiscvProxyAllocator.h"
@@ -23,32 +24,30 @@
 #include "lib_encode/msg_interface_generated.h"
 #include "lib_common/codec_uapi.h"
 
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-
 #define CMD_MARSHALL(cmd, req, type_lower) do { \
     struct rd_wr_ctx ctx; \
 \
-    req.hdr.payload_len = enc_ ## type_lower ## _req_get_size(); \
-    cmd.req_size = enc_ ## type_lower ## _req_full_get_size(); \
-    cmd.reply_size = enc_ ## type_lower ## _reply_get_size(); \
+    req.hdr.payload_len = lib_encode_ ## type_lower ## _req_get_size(); \
+    cmd.req_size = lib_encode_ ## type_lower ## _req_full_get_size(); \
+    cmd.reply_size = lib_encode_ ## type_lower ## _reply_get_size(); \
     cmd.req = alloca(cmd.req_size); \
     cmd.reply = alloca(cmd.reply_size); \
     ctx.pos = 0; \
     ctx.buffer = cmd.req; \
-    enc_ ## type_lower ## _req_full_marshall(&req, write_cb, &ctx); \
+    lib_encode_ ## type_lower ## _req_full_marshall(&req, write_cb, &ctx); \
 } while(0)
 
 #define CMD_MARSHALL_REF(cmd, req, type_lower) do { \
     struct rd_wr_ctx ctx; \
 \
-    req->hdr.payload_len = enc_ ## type_lower ## _req_get_size(); \
-    cmd.req_size = enc_ ## type_lower ## _req_full_get_size(); \
-    cmd.reply_size = enc_ ## type_lower ## _reply_get_size(); \
+    req->hdr.payload_len = lib_encode_ ## type_lower ## _req_get_size(); \
+    cmd.req_size = lib_encode_ ## type_lower ## _req_full_get_size(); \
+    cmd.reply_size = lib_encode_ ## type_lower ## _reply_get_size(); \
     cmd.req = alloca(cmd.req_size); \
     cmd.reply = alloca(cmd.reply_size); \
     ctx.pos = 0; \
     ctx.buffer = cmd.req; \
-    enc_ ## type_lower ## _req_full_marshall(req, write_cb, &ctx); \
+    lib_encode_ ## type_lower ## _req_full_marshall(req, write_cb, &ctx); \
 } while(0)
 
 #define REPLY_UNMARSHALL(cmd, reply, type_lower) do { \
@@ -56,7 +55,7 @@
 \
     ctx.pos = 0; \
     ctx.buffer = cmd.reply; \
-    enc_ ## type_lower ## _reply_unmarshall(&reply, read_cb, &ctx); \
+    lib_encode_ ## type_lower ## _reply_unmarshall(&reply, read_cb, &ctx); \
 } while(0)
 
 #define EVENT_UNMARSHALL(event, buffer, type_lower) do { \
@@ -64,7 +63,7 @@
 \
     ctx.pos = 0; \
     ctx.buffer = buffer; \
-    enc_ ## type_lower ## _unmarshall(&event, read_cb, &ctx); \
+    lib_encode_ ## type_lower ## _unmarshall(&event, read_cb, &ctx); \
 } while(0)
 
 typedef struct
@@ -160,10 +159,10 @@ static int32_t getMaxEventSize(void)
 {
   int32_t max = 0;
 
-  max = MAX(max, enc_msg_interface_evt_buffer_refcount_get_size());
-  max = MAX(max, enc_msg_interface_evt_end_encoding_get_size());
-  max = MAX(max, enc_msg_interface_evt_end_encoding_with_stat_get_size());
-  max = MAX(max, enc_msg_interface_evt_destroy_marker_get_size());
+  max = Max(max, lib_encode_msg_interface_evt_buffer_refcount_get_size());
+  max = Max(max, lib_encode_msg_interface_evt_end_encoding_get_size());
+  max = Max(max, lib_encode_msg_interface_evt_end_encoding_with_stat_get_size());
+  max = Max(max, lib_encode_msg_interface_evt_destroy_marker_get_size());
 
   return max;
 }

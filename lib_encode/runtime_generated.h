@@ -45,7 +45,6 @@ IMPLEMENT_ALL_FOR_TYPE(long, long)
 IMPLEMENT_ALL_FOR_TYPE(unsigned long, unsigned_long)
 
 IMPLEMENT_ALL_FOR_TYPE(_Bool, _Bool)
-IMPLEMENT_ALL_FOR_TYPE(TFourCC, TFourCC)
 
 int32_t get_size_AL_HANDLE(void)
 {
@@ -63,22 +62,6 @@ void unmarshall_AL_HANDLE(AL_HANDLE *in, void (*read_cb)(int, void *, void *), v
   *in = (AL_HANDLE)(uintptr_t)res;
 }
 
-int32_t get_size_AL_PADDR(void)
-{
-  return sizeof(uint64_t);
-}
-void marshall_AL_PADDR(AL_PADDR *in, void (*write_cb)(int, void *, void *), void *arg)
-{
-  uint64_t res = *in;
-  write_cb(sizeof(res), &res, arg);
-}
-void unmarshall_AL_PADDR(AL_PADDR *in, void (*read_cb)(int, void *, void *), void *arg)
-{
-  uint64_t res;
-  read_cb(sizeof(res), &res, arg);
-  *in = res;
-}
-
 int32_t get_size_AL_VADDR(void)
 {
   return sizeof(uint64_t);
@@ -93,20 +76,4 @@ void unmarshall_AL_VADDR(AL_VADDR *in, void (*read_cb)(int, void *, void *), voi
   uint64_t res;
   read_cb(sizeof(res), &res, arg);
   *in = (AL_VADDR)(uintptr_t)res;
-}
-
-int32_t get_size_AL_64U(void)
-{
-  return sizeof(uint64_t);
-}
-void marshall_AL_64U(AL_64U *in, void (*write_cb)(int, void *, void *), void *arg)
-{
-  uint64_t res = (uint64_t)(uintptr_t)*in;
-  write_cb(sizeof(res), &res, arg);
-}
-void unmarshall_AL_64U(AL_64U *in, void (*read_cb)(int, void *, void *), void *arg)
-{
-  uint64_t res;
-  read_cb(sizeof(res), &res, arg);
-  *in = (AL_64U)(uintptr_t)res;
 }

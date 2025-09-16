@@ -45,4 +45,3 @@ IMPLEMENT_ALL_FOR_TYPE(long, long)
 IMPLEMENT_ALL_FOR_TYPE(unsigned long, unsigned_long)
 
 IMPLEMENT_ALL_FOR_TYPE(_Bool, _Bool)
-IMPLEMENT_ALL_FOR_TYPE(TFourCC, TFourCC)

@@ -72,3 +72,4 @@ AL_ERR AL_HWConfig_Dec_CheckFrameResolution(AL_TDimension tFrameDim, uint8_t uLo
 
   return AL_SUCCESS;
 }
+

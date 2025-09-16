@@ -9,9 +9,9 @@ LIB_DECODE_SRC+=\
   lib_decode/DecoderFeeder.c\
   lib_decode/SplitBufferFeeder.c\
   lib_decode/I_DecScheduler.c\
-  lib_decode/WorkPool.c\
   lib_decode/DecSettings.c\
-  lib_decode/SearchDecUnit.c
+  lib_decode/SearchDecUnit.c\
+  lib_decode/DecoderCommon.c
 
 ifneq ($(ENABLE_RISCV),0)
   LIB_DECODE_SRC+=\
@@ -34,6 +34,7 @@ ifneq ($(ENABLE_DEC_HEVC),0)
   LIB_DECODE_SRC+=lib_decode/HevcDecoder.c
   LIB_DECODE_SRC+=lib_decode/HevcHwBufInitialization.c
 endif
+
 
 
 

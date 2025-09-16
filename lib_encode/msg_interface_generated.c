@@ -4,7 +4,7 @@
 /* Code generated DO NOT EDIT */
 
 #include <stdint.h>
-#include "msg_interface.h"
+#include "lib_encode/msg_interface.h"
 
 #include "runtime_generated.h"
 __attribute__ ((unused))
@@ -878,6 +878,12 @@ static void marshall_AL_ELdaCtrlMode(AL_ELdaCtrlMode *in, void (*write_cb)(int, 
 __attribute__ ((unused))
 static void unmarshall_AL_ELdaCtrlMode(AL_ELdaCtrlMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_AL_64U(void);
+__attribute__ ((unused))
+static void marshall_AL_64U(AL_64U *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_64U(AL_64U *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_AL_EStartCodeBytesAlignedMode(void);
 __attribute__ ((unused))
 static void marshall_AL_EStartCodeBytesAlignedMode(AL_EStartCodeBytesAlignedMode *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -991,6 +997,12 @@ __attribute__ ((unused))
 static void marshall_AL_TPlane(AL_TPlane *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_AL_TPlane(AL_TPlane *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_TFourCC(void);
+__attribute__ ((unused))
+static void marshall_TFourCC(TFourCC *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_TFourCC(TFourCC *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_EPicStruct(void);
 __attribute__ ((unused))
@@ -1652,7 +1664,7 @@ static int32_t get_size_struct_AL_TGopParam(void)
 	res += get_size__Bool();
 	res += get_size_uint32_t();
 	res += get_size_AL_EGdrMode();
-	res += get_size_uint32_t();
+	res += get_size_int32_t();
 	res += get_size_int32_t();
 	res += 4 * get_size_int8_t();
 
@@ -1671,7 +1683,7 @@ static void marshall_struct_AL_TGopParam(struct AL_TGopParam *in, void (*write_c
 	marshall__Bool(&in->bDoubleRef, write_cb, arg);
 	marshall_uint32_t(&in->uFreqLT, write_cb, arg);
 	marshall_AL_EGdrMode(&in->eGdrMode, write_cb, arg);
-	marshall_uint32_t(&in->uFreqRP, write_cb, arg);
+	marshall_int32_t(&in->iFreqRP, write_cb, arg);
 	marshall_int32_t(&in->iGdrDuration, write_cb, arg);
 	{
 		int8_t *tempDQP__ptr__ = (int8_t *)((uintptr_t)in->tempDQP);
@@ -1692,7 +1704,7 @@ static void unmarshall_struct_AL_TGopParam(struct AL_TGopParam *in, void (*read_
 	unmarshall__Bool(&in->bDoubleRef, read_cb, arg);
 	unmarshall_uint32_t(&in->uFreqLT, read_cb, arg);
 	unmarshall_AL_EGdrMode(&in->eGdrMode, read_cb, arg);
-	unmarshall_uint32_t(&in->uFreqRP, read_cb, arg);
+	unmarshall_int32_t(&in->iFreqRP, read_cb, arg);
 	unmarshall_int32_t(&in->iGdrDuration, read_cb, arg);
 	{
 		int8_t *tempDQP__ptr__ = (int8_t *)((uintptr_t)in->tempDQP);
@@ -4885,6 +4897,21 @@ static void unmarshall_AL_ELdaCtrlMode(AL_ELdaCtrlMode *in, void (*read_cb)(int,
 	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_AL_64U(void)
+{
+	return sizeof(AL_64U);
+}
+__attribute__ ((unused))
+static void marshall_AL_64U(AL_64U *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_64U(AL_64U *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_AL_EStartCodeBytesAlignedMode(void)
 {
 	return sizeof(AL_EStartCodeBytesAlignedMode);
@@ -5168,6 +5195,21 @@ __attribute__ ((unused))
 static void unmarshall_AL_TPlane(AL_TPlane *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_AL_TPlane((struct AL_TPlane *) in, read_cb, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_TFourCC(void)
+{
+	return sizeof(TFourCC);
+}
+__attribute__ ((unused))
+static void marshall_TFourCC(TFourCC *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_TFourCC(TFourCC *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_AL_EPicStruct(void)
@@ -5500,1037 +5542,1037 @@ static void unmarshall_AL_TRateCtrl_Statistics(AL_TRateCtrl_Statistics *in, void
 	unmarshall_struct_AL_TRateCtrl_Statistics((struct AL_TRateCtrl_Statistics *) in, read_cb, arg);
 }
 
-int enc_msg_interface_header_get_size(void)
+int lib_encode_msg_interface_header_get_size(void)
 {
 	return get_size_struct_msg_interface_header();
 }
 
-void enc_msg_interface_header_marshall(struct msg_interface_header *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_header_marshall(struct msg_interface_header *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_header(in, write_cb, arg);
 }
 
-void enc_msg_interface_header_unmarshall(struct msg_interface_header *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_header_unmarshall(struct msg_interface_header *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_header(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_cma_req_get_size(void)
+int lib_encode_msg_interface_get_cma_req_get_size(void)
 {
 	return get_size_struct_msg_interface_get_cma_req();
 }
 
-void enc_msg_interface_get_cma_req_marshall(struct msg_interface_get_cma_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_req_marshall(struct msg_interface_get_cma_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_cma_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_cma_req_unmarshall(struct msg_interface_get_cma_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_req_unmarshall(struct msg_interface_get_cma_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_cma_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_cma_req_full_get_size(void)
+int lib_encode_msg_interface_get_cma_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_cma_req_full();
 }
 
-void enc_msg_interface_get_cma_req_full_marshall(struct msg_interface_get_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_req_full_marshall(struct msg_interface_get_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_cma_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_cma_req_full_unmarshall(struct msg_interface_get_cma_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_req_full_unmarshall(struct msg_interface_get_cma_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_cma_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_cma_reply_get_size(void)
+int lib_encode_msg_interface_get_cma_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_get_cma_reply();
 }
 
-void enc_msg_interface_get_cma_reply_marshall(struct msg_interface_get_cma_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_reply_marshall(struct msg_interface_get_cma_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_cma_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_cma_reply_unmarshall(struct msg_interface_get_cma_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_reply_unmarshall(struct msg_interface_get_cma_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_cma_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_cma_reply_full_get_size(void)
+int lib_encode_msg_interface_get_cma_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_cma_reply_full();
 }
 
-void enc_msg_interface_get_cma_reply_full_marshall(struct msg_interface_get_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_reply_full_marshall(struct msg_interface_get_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_cma_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_cma_reply_full_unmarshall(struct msg_interface_get_cma_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_cma_reply_full_unmarshall(struct msg_interface_get_cma_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_cma_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_put_cma_req_get_size(void)
+int lib_encode_msg_interface_put_cma_req_get_size(void)
 {
 	return get_size_struct_msg_interface_put_cma_req();
 }
 
-void enc_msg_interface_put_cma_req_marshall(struct msg_interface_put_cma_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_req_marshall(struct msg_interface_put_cma_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_put_cma_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_put_cma_req_unmarshall(struct msg_interface_put_cma_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_req_unmarshall(struct msg_interface_put_cma_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_put_cma_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_put_cma_req_full_get_size(void)
+int lib_encode_msg_interface_put_cma_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_put_cma_req_full();
 }
 
-void enc_msg_interface_put_cma_req_full_marshall(struct msg_interface_put_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_req_full_marshall(struct msg_interface_put_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_put_cma_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_put_cma_req_full_unmarshall(struct msg_interface_put_cma_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_req_full_unmarshall(struct msg_interface_put_cma_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_put_cma_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_put_cma_reply_get_size(void)
+int lib_encode_msg_interface_put_cma_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_put_cma_reply();
 }
 
-void enc_msg_interface_put_cma_reply_marshall(struct msg_interface_put_cma_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_reply_marshall(struct msg_interface_put_cma_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_put_cma_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_put_cma_reply_unmarshall(struct msg_interface_put_cma_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_reply_unmarshall(struct msg_interface_put_cma_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_put_cma_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_put_cma_reply_full_get_size(void)
+int lib_encode_msg_interface_put_cma_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_put_cma_reply_full();
 }
 
-void enc_msg_interface_put_cma_reply_full_marshall(struct msg_interface_put_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_reply_full_marshall(struct msg_interface_put_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_put_cma_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_put_cma_reply_full_unmarshall(struct msg_interface_put_cma_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_put_cma_reply_full_unmarshall(struct msg_interface_put_cma_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_put_cma_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_perf_info_req_get_size(void)
+int lib_encode_msg_interface_perf_info_req_get_size(void)
 {
 	return get_size_struct_msg_interface_perf_info_req();
 }
 
-void enc_msg_interface_perf_info_req_marshall(struct msg_interface_perf_info_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_req_marshall(struct msg_interface_perf_info_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_perf_info_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_perf_info_req_unmarshall(struct msg_interface_perf_info_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_req_unmarshall(struct msg_interface_perf_info_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_perf_info_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_perf_info_req_full_get_size(void)
+int lib_encode_msg_interface_perf_info_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_perf_info_req_full();
 }
 
-void enc_msg_interface_perf_info_req_full_marshall(struct msg_interface_perf_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_req_full_marshall(struct msg_interface_perf_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_perf_info_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_perf_info_req_full_unmarshall(struct msg_interface_perf_info_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_req_full_unmarshall(struct msg_interface_perf_info_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_perf_info_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_perf_info_reply_get_size(void)
+int lib_encode_msg_interface_perf_info_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_perf_info_reply();
 }
 
-void enc_msg_interface_perf_info_reply_marshall(struct msg_interface_perf_info_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_reply_marshall(struct msg_interface_perf_info_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_perf_info_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_perf_info_reply_unmarshall(struct msg_interface_perf_info_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_reply_unmarshall(struct msg_interface_perf_info_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_perf_info_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_perf_info_reply_full_get_size(void)
+int lib_encode_msg_interface_perf_info_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_perf_info_reply_full();
 }
 
-void enc_msg_interface_perf_info_reply_full_marshall(struct msg_interface_perf_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_reply_full_marshall(struct msg_interface_perf_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_perf_info_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_perf_info_reply_full_unmarshall(struct msg_interface_perf_info_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_perf_info_reply_full_unmarshall(struct msg_interface_perf_info_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_perf_info_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_write_req_get_size(void)
+int lib_encode_msg_interface_write_req_get_size(void)
 {
 	return get_size_struct_msg_interface_write_req();
 }
 
-void enc_msg_interface_write_req_marshall(struct msg_interface_write_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_write_req_marshall(struct msg_interface_write_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_write_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_write_req_unmarshall(struct msg_interface_write_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_write_req_unmarshall(struct msg_interface_write_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_write_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_write_req_full_get_size(void)
+int lib_encode_msg_interface_write_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_write_req_full();
 }
 
-void enc_msg_interface_write_req_full_marshall(struct msg_interface_write_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_write_req_full_marshall(struct msg_interface_write_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_write_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_write_req_full_unmarshall(struct msg_interface_write_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_write_req_full_unmarshall(struct msg_interface_write_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_write_req_full(out, read_cb, arg);
 }
 
-int enc_AL_TStreamSectionInBuffer_get_size(void)
+int lib_encode_AL_TStreamSectionInBuffer_get_size(void)
 {
 	return get_size_struct_AL_TStreamSectionInBuffer();
 }
 
-void enc_AL_TStreamSectionInBuffer_marshall(struct AL_TStreamSectionInBuffer *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_AL_TStreamSectionInBuffer_marshall(struct AL_TStreamSectionInBuffer *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_AL_TStreamSectionInBuffer(in, write_cb, arg);
 }
 
-void enc_AL_TStreamSectionInBuffer_unmarshall(struct AL_TStreamSectionInBuffer *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_AL_TStreamSectionInBuffer_unmarshall(struct AL_TStreamSectionInBuffer *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_AL_TStreamSectionInBuffer(out, read_cb, arg);
 }
 
-int enc_AL_TChunkInfo_get_size(void)
+int lib_encode_AL_TChunkInfo_get_size(void)
 {
 	return get_size_struct_AL_TChunkInfo();
 }
 
-void enc_AL_TChunkInfo_marshall(struct AL_TChunkInfo *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_AL_TChunkInfo_marshall(struct AL_TChunkInfo *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_AL_TChunkInfo(in, write_cb, arg);
 }
 
-void enc_AL_TChunkInfo_unmarshall(struct AL_TChunkInfo *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_AL_TChunkInfo_unmarshall(struct AL_TChunkInfo *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_AL_TChunkInfo(out, read_cb, arg);
 }
 
-int enc_msg_interface_create_encoder_req_get_size(void)
+int lib_encode_msg_interface_create_encoder_req_get_size(void)
 {
 	return get_size_struct_msg_interface_create_encoder_req();
 }
 
-void enc_msg_interface_create_encoder_req_marshall(struct msg_interface_create_encoder_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_req_marshall(struct msg_interface_create_encoder_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_create_encoder_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_create_encoder_req_unmarshall(struct msg_interface_create_encoder_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_req_unmarshall(struct msg_interface_create_encoder_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_create_encoder_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_create_encoder_req_full_get_size(void)
+int lib_encode_msg_interface_create_encoder_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_create_encoder_req_full();
 }
 
-void enc_msg_interface_create_encoder_req_full_marshall(struct msg_interface_create_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_req_full_marshall(struct msg_interface_create_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_create_encoder_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_create_encoder_req_full_unmarshall(struct msg_interface_create_encoder_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_req_full_unmarshall(struct msg_interface_create_encoder_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_create_encoder_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_create_encoder_reply_get_size(void)
+int lib_encode_msg_interface_create_encoder_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_create_encoder_reply();
 }
 
-void enc_msg_interface_create_encoder_reply_marshall(struct msg_interface_create_encoder_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_reply_marshall(struct msg_interface_create_encoder_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_create_encoder_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_create_encoder_reply_unmarshall(struct msg_interface_create_encoder_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_reply_unmarshall(struct msg_interface_create_encoder_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_create_encoder_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_create_encoder_reply_full_get_size(void)
+int lib_encode_msg_interface_create_encoder_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_create_encoder_reply_full();
 }
 
-void enc_msg_interface_create_encoder_reply_full_marshall(struct msg_interface_create_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_reply_full_marshall(struct msg_interface_create_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_create_encoder_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_create_encoder_reply_full_unmarshall(struct msg_interface_create_encoder_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_create_encoder_reply_full_unmarshall(struct msg_interface_create_encoder_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_create_encoder_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_destroy_encoder_req_get_size(void)
+int lib_encode_msg_interface_destroy_encoder_req_get_size(void)
 {
 	return get_size_struct_msg_interface_destroy_encoder_req();
 }
 
-void enc_msg_interface_destroy_encoder_req_marshall(struct msg_interface_destroy_encoder_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_req_marshall(struct msg_interface_destroy_encoder_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_destroy_encoder_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_destroy_encoder_req_unmarshall(struct msg_interface_destroy_encoder_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_req_unmarshall(struct msg_interface_destroy_encoder_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_destroy_encoder_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_destroy_encoder_req_full_get_size(void)
+int lib_encode_msg_interface_destroy_encoder_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_destroy_encoder_req_full();
 }
 
-void enc_msg_interface_destroy_encoder_req_full_marshall(struct msg_interface_destroy_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_req_full_marshall(struct msg_interface_destroy_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_destroy_encoder_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_destroy_encoder_req_full_unmarshall(struct msg_interface_destroy_encoder_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_req_full_unmarshall(struct msg_interface_destroy_encoder_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_destroy_encoder_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_destroy_encoder_reply_get_size(void)
+int lib_encode_msg_interface_destroy_encoder_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_destroy_encoder_reply();
 }
 
-void enc_msg_interface_destroy_encoder_reply_marshall(struct msg_interface_destroy_encoder_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_reply_marshall(struct msg_interface_destroy_encoder_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_destroy_encoder_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_destroy_encoder_reply_unmarshall(struct msg_interface_destroy_encoder_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_reply_unmarshall(struct msg_interface_destroy_encoder_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_destroy_encoder_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_destroy_encoder_reply_full_get_size(void)
+int lib_encode_msg_interface_destroy_encoder_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_destroy_encoder_reply_full();
 }
 
-void enc_msg_interface_destroy_encoder_reply_full_marshall(struct msg_interface_destroy_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_reply_full_marshall(struct msg_interface_destroy_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_destroy_encoder_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_destroy_encoder_reply_full_unmarshall(struct msg_interface_destroy_encoder_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_destroy_encoder_reply_full_unmarshall(struct msg_interface_destroy_encoder_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_destroy_encoder_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_info_req_get_size(void)
+int lib_encode_msg_interface_get_info_req_get_size(void)
 {
 	return get_size_struct_msg_interface_get_info_req();
 }
 
-void enc_msg_interface_get_info_req_marshall(struct msg_interface_get_info_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_req_marshall(struct msg_interface_get_info_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_info_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_info_req_unmarshall(struct msg_interface_get_info_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_req_unmarshall(struct msg_interface_get_info_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_info_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_info_req_full_get_size(void)
+int lib_encode_msg_interface_get_info_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_info_req_full();
 }
 
-void enc_msg_interface_get_info_req_full_marshall(struct msg_interface_get_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_req_full_marshall(struct msg_interface_get_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_info_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_info_req_full_unmarshall(struct msg_interface_get_info_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_req_full_unmarshall(struct msg_interface_get_info_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_info_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_info_reply_get_size(void)
+int lib_encode_msg_interface_get_info_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_get_info_reply();
 }
 
-void enc_msg_interface_get_info_reply_marshall(struct msg_interface_get_info_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_reply_marshall(struct msg_interface_get_info_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_info_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_info_reply_unmarshall(struct msg_interface_get_info_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_reply_unmarshall(struct msg_interface_get_info_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_info_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_info_reply_full_get_size(void)
+int lib_encode_msg_interface_get_info_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_info_reply_full();
 }
 
-void enc_msg_interface_get_info_reply_full_marshall(struct msg_interface_get_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_reply_full_marshall(struct msg_interface_get_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_info_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_info_reply_full_unmarshall(struct msg_interface_get_info_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_info_reply_full_unmarshall(struct msg_interface_get_info_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_info_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_push_stream_buffer_req_get_size(void)
+int lib_encode_msg_interface_push_stream_buffer_req_get_size(void)
 {
 	return get_size_struct_msg_interface_push_stream_buffer_req();
 }
 
-void enc_msg_interface_push_stream_buffer_req_marshall(struct msg_interface_push_stream_buffer_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_req_marshall(struct msg_interface_push_stream_buffer_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_push_stream_buffer_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_push_stream_buffer_req_unmarshall(struct msg_interface_push_stream_buffer_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_req_unmarshall(struct msg_interface_push_stream_buffer_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_push_stream_buffer_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_push_stream_buffer_req_full_get_size(void)
+int lib_encode_msg_interface_push_stream_buffer_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_push_stream_buffer_req_full();
 }
 
-void enc_msg_interface_push_stream_buffer_req_full_marshall(struct msg_interface_push_stream_buffer_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_req_full_marshall(struct msg_interface_push_stream_buffer_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_push_stream_buffer_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_push_stream_buffer_req_full_unmarshall(struct msg_interface_push_stream_buffer_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_req_full_unmarshall(struct msg_interface_push_stream_buffer_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_push_stream_buffer_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_push_stream_buffer_reply_get_size(void)
+int lib_encode_msg_interface_push_stream_buffer_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_push_stream_buffer_reply();
 }
 
-void enc_msg_interface_push_stream_buffer_reply_marshall(struct msg_interface_push_stream_buffer_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_reply_marshall(struct msg_interface_push_stream_buffer_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_push_stream_buffer_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_push_stream_buffer_reply_unmarshall(struct msg_interface_push_stream_buffer_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_reply_unmarshall(struct msg_interface_push_stream_buffer_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_push_stream_buffer_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_push_stream_buffer_reply_full_get_size(void)
+int lib_encode_msg_interface_push_stream_buffer_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_push_stream_buffer_reply_full();
 }
 
-void enc_msg_interface_push_stream_buffer_reply_full_marshall(struct msg_interface_push_stream_buffer_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_reply_full_marshall(struct msg_interface_push_stream_buffer_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_push_stream_buffer_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_push_stream_buffer_reply_full_unmarshall(struct msg_interface_push_stream_buffer_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_push_stream_buffer_reply_full_unmarshall(struct msg_interface_push_stream_buffer_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_push_stream_buffer_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_process_req_get_size(void)
+int lib_encode_msg_interface_process_req_get_size(void)
 {
 	return get_size_struct_msg_interface_process_req();
 }
 
-void enc_msg_interface_process_req_marshall(struct msg_interface_process_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_req_marshall(struct msg_interface_process_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_process_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_process_req_unmarshall(struct msg_interface_process_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_req_unmarshall(struct msg_interface_process_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_process_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_process_req_full_get_size(void)
+int lib_encode_msg_interface_process_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_process_req_full();
 }
 
-void enc_msg_interface_process_req_full_marshall(struct msg_interface_process_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_req_full_marshall(struct msg_interface_process_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_process_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_process_req_full_unmarshall(struct msg_interface_process_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_req_full_unmarshall(struct msg_interface_process_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_process_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_process_reply_get_size(void)
+int lib_encode_msg_interface_process_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_process_reply();
 }
 
-void enc_msg_interface_process_reply_marshall(struct msg_interface_process_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_reply_marshall(struct msg_interface_process_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_process_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_process_reply_unmarshall(struct msg_interface_process_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_reply_unmarshall(struct msg_interface_process_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_process_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_process_reply_full_get_size(void)
+int lib_encode_msg_interface_process_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_process_reply_full();
 }
 
-void enc_msg_interface_process_reply_full_marshall(struct msg_interface_process_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_reply_full_marshall(struct msg_interface_process_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_process_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_process_reply_full_unmarshall(struct msg_interface_process_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_process_reply_full_unmarshall(struct msg_interface_process_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_process_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_rec_req_get_size(void)
+int lib_encode_msg_interface_get_rec_req_get_size(void)
 {
 	return get_size_struct_msg_interface_get_rec_req();
 }
 
-void enc_msg_interface_get_rec_req_marshall(struct msg_interface_get_rec_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_req_marshall(struct msg_interface_get_rec_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_rec_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_rec_req_unmarshall(struct msg_interface_get_rec_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_req_unmarshall(struct msg_interface_get_rec_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_rec_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_rec_req_full_get_size(void)
+int lib_encode_msg_interface_get_rec_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_rec_req_full();
 }
 
-void enc_msg_interface_get_rec_req_full_marshall(struct msg_interface_get_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_req_full_marshall(struct msg_interface_get_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_rec_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_rec_req_full_unmarshall(struct msg_interface_get_rec_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_req_full_unmarshall(struct msg_interface_get_rec_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_rec_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_rec_reply_get_size(void)
+int lib_encode_msg_interface_get_rec_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_get_rec_reply();
 }
 
-void enc_msg_interface_get_rec_reply_marshall(struct msg_interface_get_rec_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_reply_marshall(struct msg_interface_get_rec_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_rec_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_rec_reply_unmarshall(struct msg_interface_get_rec_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_reply_unmarshall(struct msg_interface_get_rec_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_rec_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_rec_reply_full_get_size(void)
+int lib_encode_msg_interface_get_rec_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_rec_reply_full();
 }
 
-void enc_msg_interface_get_rec_reply_full_marshall(struct msg_interface_get_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_reply_full_marshall(struct msg_interface_get_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_rec_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_rec_reply_full_unmarshall(struct msg_interface_get_rec_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_rec_reply_full_unmarshall(struct msg_interface_get_rec_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_rec_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_last_error_req_get_size(void)
+int lib_encode_msg_interface_get_last_error_req_get_size(void)
 {
 	return get_size_struct_msg_interface_get_last_error_req();
 }
 
-void enc_msg_interface_get_last_error_req_marshall(struct msg_interface_get_last_error_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_req_marshall(struct msg_interface_get_last_error_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_last_error_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_last_error_req_unmarshall(struct msg_interface_get_last_error_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_req_unmarshall(struct msg_interface_get_last_error_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_last_error_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_last_error_req_full_get_size(void)
+int lib_encode_msg_interface_get_last_error_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_last_error_req_full();
 }
 
-void enc_msg_interface_get_last_error_req_full_marshall(struct msg_interface_get_last_error_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_req_full_marshall(struct msg_interface_get_last_error_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_last_error_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_last_error_req_full_unmarshall(struct msg_interface_get_last_error_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_req_full_unmarshall(struct msg_interface_get_last_error_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_last_error_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_release_rec_req_get_size(void)
+int lib_encode_msg_interface_release_rec_req_get_size(void)
 {
 	return get_size_struct_msg_interface_release_rec_req();
 }
 
-void enc_msg_interface_release_rec_req_marshall(struct msg_interface_release_rec_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_req_marshall(struct msg_interface_release_rec_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_release_rec_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_release_rec_req_unmarshall(struct msg_interface_release_rec_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_req_unmarshall(struct msg_interface_release_rec_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_release_rec_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_release_rec_req_full_get_size(void)
+int lib_encode_msg_interface_release_rec_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_release_rec_req_full();
 }
 
-void enc_msg_interface_release_rec_req_full_marshall(struct msg_interface_release_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_req_full_marshall(struct msg_interface_release_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_release_rec_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_release_rec_req_full_unmarshall(struct msg_interface_release_rec_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_req_full_unmarshall(struct msg_interface_release_rec_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_release_rec_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_release_rec_reply_get_size(void)
+int lib_encode_msg_interface_release_rec_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_release_rec_reply();
 }
 
-void enc_msg_interface_release_rec_reply_marshall(struct msg_interface_release_rec_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_reply_marshall(struct msg_interface_release_rec_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_release_rec_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_release_rec_reply_unmarshall(struct msg_interface_release_rec_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_reply_unmarshall(struct msg_interface_release_rec_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_release_rec_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_release_rec_reply_full_get_size(void)
+int lib_encode_msg_interface_release_rec_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_release_rec_reply_full();
 }
 
-void enc_msg_interface_release_rec_reply_full_marshall(struct msg_interface_release_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_reply_full_marshall(struct msg_interface_release_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_release_rec_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_release_rec_reply_full_unmarshall(struct msg_interface_release_rec_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_release_rec_reply_full_unmarshall(struct msg_interface_release_rec_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_release_rec_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_last_error_reply_get_size(void)
+int lib_encode_msg_interface_get_last_error_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_get_last_error_reply();
 }
 
-void enc_msg_interface_get_last_error_reply_marshall(struct msg_interface_get_last_error_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_reply_marshall(struct msg_interface_get_last_error_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_last_error_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_last_error_reply_unmarshall(struct msg_interface_get_last_error_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_reply_unmarshall(struct msg_interface_get_last_error_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_last_error_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_get_last_error_reply_full_get_size(void)
+int lib_encode_msg_interface_get_last_error_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_get_last_error_reply_full();
 }
 
-void enc_msg_interface_get_last_error_reply_full_marshall(struct msg_interface_get_last_error_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_reply_full_marshall(struct msg_interface_get_last_error_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_get_last_error_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_get_last_error_reply_full_unmarshall(struct msg_interface_get_last_error_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_get_last_error_reply_full_unmarshall(struct msg_interface_get_last_error_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_get_last_error_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_notify_req_get_size(void)
+int lib_encode_msg_interface_notify_req_get_size(void)
 {
 	return get_size_struct_msg_interface_notify_req();
 }
 
-void enc_msg_interface_notify_req_marshall(struct msg_interface_notify_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_req_marshall(struct msg_interface_notify_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_notify_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_notify_req_unmarshall(struct msg_interface_notify_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_req_unmarshall(struct msg_interface_notify_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_notify_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_notify_req_full_get_size(void)
+int lib_encode_msg_interface_notify_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_notify_req_full();
 }
 
-void enc_msg_interface_notify_req_full_marshall(struct msg_interface_notify_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_req_full_marshall(struct msg_interface_notify_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_notify_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_notify_req_full_unmarshall(struct msg_interface_notify_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_req_full_unmarshall(struct msg_interface_notify_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_notify_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_notify_reply_get_size(void)
+int lib_encode_msg_interface_notify_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_notify_reply();
 }
 
-void enc_msg_interface_notify_reply_marshall(struct msg_interface_notify_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_reply_marshall(struct msg_interface_notify_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_notify_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_notify_reply_unmarshall(struct msg_interface_notify_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_reply_unmarshall(struct msg_interface_notify_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_notify_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_notify_reply_full_get_size(void)
+int lib_encode_msg_interface_notify_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_notify_reply_full();
 }
 
-void enc_msg_interface_notify_reply_full_marshall(struct msg_interface_notify_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_reply_full_marshall(struct msg_interface_notify_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_notify_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_notify_reply_full_unmarshall(struct msg_interface_notify_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_notify_reply_full_unmarshall(struct msg_interface_notify_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_notify_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_smart_req_get_size(void)
+int lib_encode_msg_interface_smart_req_get_size(void)
 {
 	return get_size_struct_msg_interface_smart_req();
 }
 
-void enc_msg_interface_smart_req_marshall(struct msg_interface_smart_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_req_marshall(struct msg_interface_smart_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_smart_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_smart_req_unmarshall(struct msg_interface_smart_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_req_unmarshall(struct msg_interface_smart_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_smart_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_smart_req_full_get_size(void)
+int lib_encode_msg_interface_smart_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_smart_req_full();
 }
 
-void enc_msg_interface_smart_req_full_marshall(struct msg_interface_smart_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_req_full_marshall(struct msg_interface_smart_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_smart_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_smart_req_full_unmarshall(struct msg_interface_smart_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_req_full_unmarshall(struct msg_interface_smart_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_smart_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_smart_reply_get_size(void)
+int lib_encode_msg_interface_smart_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_smart_reply();
 }
 
-void enc_msg_interface_smart_reply_marshall(struct msg_interface_smart_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_reply_marshall(struct msg_interface_smart_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_smart_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_smart_reply_unmarshall(struct msg_interface_smart_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_reply_unmarshall(struct msg_interface_smart_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_smart_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_smart_reply_full_get_size(void)
+int lib_encode_msg_interface_smart_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_smart_reply_full();
 }
 
-void enc_msg_interface_smart_reply_full_marshall(struct msg_interface_smart_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_reply_full_marshall(struct msg_interface_smart_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_smart_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_smart_reply_full_unmarshall(struct msg_interface_smart_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_smart_reply_full_unmarshall(struct msg_interface_smart_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_smart_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_hdr_req_get_size(void)
+int lib_encode_msg_interface_hdr_req_get_size(void)
 {
 	return get_size_struct_msg_interface_hdr_req();
 }
 
-void enc_msg_interface_hdr_req_marshall(struct msg_interface_hdr_req *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_req_marshall(struct msg_interface_hdr_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_hdr_req(in, write_cb, arg);
 }
 
-void enc_msg_interface_hdr_req_unmarshall(struct msg_interface_hdr_req *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_req_unmarshall(struct msg_interface_hdr_req *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_hdr_req(out, read_cb, arg);
 }
 
-int enc_msg_interface_hdr_req_full_get_size(void)
+int lib_encode_msg_interface_hdr_req_full_get_size(void)
 {
 	return get_size_struct_msg_interface_hdr_req_full();
 }
 
-void enc_msg_interface_hdr_req_full_marshall(struct msg_interface_hdr_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_req_full_marshall(struct msg_interface_hdr_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_hdr_req_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_hdr_req_full_unmarshall(struct msg_interface_hdr_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_req_full_unmarshall(struct msg_interface_hdr_req_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_hdr_req_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_hdr_reply_get_size(void)
+int lib_encode_msg_interface_hdr_reply_get_size(void)
 {
 	return get_size_struct_msg_interface_hdr_reply();
 }
 
-void enc_msg_interface_hdr_reply_marshall(struct msg_interface_hdr_reply *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_reply_marshall(struct msg_interface_hdr_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_hdr_reply(in, write_cb, arg);
 }
 
-void enc_msg_interface_hdr_reply_unmarshall(struct msg_interface_hdr_reply *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_reply_unmarshall(struct msg_interface_hdr_reply *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_hdr_reply(out, read_cb, arg);
 }
 
-int enc_msg_interface_hdr_reply_full_get_size(void)
+int lib_encode_msg_interface_hdr_reply_full_get_size(void)
 {
 	return get_size_struct_msg_interface_hdr_reply_full();
 }
 
-void enc_msg_interface_hdr_reply_full_marshall(struct msg_interface_hdr_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_reply_full_marshall(struct msg_interface_hdr_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_hdr_reply_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_hdr_reply_full_unmarshall(struct msg_interface_hdr_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_hdr_reply_full_unmarshall(struct msg_interface_hdr_reply_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_hdr_reply_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_buffer_refcount_get_size(void)
+int lib_encode_msg_interface_evt_buffer_refcount_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_buffer_refcount();
 }
 
-void enc_msg_interface_evt_buffer_refcount_marshall(struct msg_interface_evt_buffer_refcount *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_buffer_refcount_marshall(struct msg_interface_evt_buffer_refcount *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_buffer_refcount(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_buffer_refcount_unmarshall(struct msg_interface_evt_buffer_refcount *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_buffer_refcount_unmarshall(struct msg_interface_evt_buffer_refcount *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_buffer_refcount(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_buffer_refcount_full_get_size(void)
+int lib_encode_msg_interface_evt_buffer_refcount_full_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_buffer_refcount_full();
 }
 
-void enc_msg_interface_evt_buffer_refcount_full_marshall(struct msg_interface_evt_buffer_refcount_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_buffer_refcount_full_marshall(struct msg_interface_evt_buffer_refcount_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_buffer_refcount_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_buffer_refcount_full_unmarshall(struct msg_interface_evt_buffer_refcount_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_buffer_refcount_full_unmarshall(struct msg_interface_evt_buffer_refcount_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_buffer_refcount_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_end_encoding_get_size(void)
+int lib_encode_msg_interface_evt_end_encoding_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_end_encoding();
 }
 
-void enc_msg_interface_evt_end_encoding_marshall(struct msg_interface_evt_end_encoding *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_marshall(struct msg_interface_evt_end_encoding *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_end_encoding(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_end_encoding_unmarshall(struct msg_interface_evt_end_encoding *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_unmarshall(struct msg_interface_evt_end_encoding *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_end_encoding(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_end_encoding_full_get_size(void)
+int lib_encode_msg_interface_evt_end_encoding_full_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_end_encoding_full();
 }
 
-void enc_msg_interface_evt_end_encoding_full_marshall(struct msg_interface_evt_end_encoding_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_full_marshall(struct msg_interface_evt_end_encoding_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_end_encoding_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_end_encoding_full_unmarshall(struct msg_interface_evt_end_encoding_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_full_unmarshall(struct msg_interface_evt_end_encoding_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_end_encoding_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_end_encoding_with_stat_get_size(void)
+int lib_encode_msg_interface_evt_end_encoding_with_stat_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_end_encoding_with_stat();
 }
 
-void enc_msg_interface_evt_end_encoding_with_stat_marshall(struct msg_interface_evt_end_encoding_with_stat *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_with_stat_marshall(struct msg_interface_evt_end_encoding_with_stat *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_end_encoding_with_stat(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_end_encoding_with_stat_unmarshall(struct msg_interface_evt_end_encoding_with_stat *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_with_stat_unmarshall(struct msg_interface_evt_end_encoding_with_stat *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_end_encoding_with_stat(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_end_encoding_with_stat_full_get_size(void)
+int lib_encode_msg_interface_evt_end_encoding_with_stat_full_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_end_encoding_with_stat_full();
 }
 
-void enc_msg_interface_evt_end_encoding_with_stat_full_marshall(struct msg_interface_evt_end_encoding_with_stat_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_with_stat_full_marshall(struct msg_interface_evt_end_encoding_with_stat_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_end_encoding_with_stat_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_end_encoding_with_stat_full_unmarshall(struct msg_interface_evt_end_encoding_with_stat_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_end_encoding_with_stat_full_unmarshall(struct msg_interface_evt_end_encoding_with_stat_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_end_encoding_with_stat_full(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_destroy_marker_get_size(void)
+int lib_encode_msg_interface_evt_destroy_marker_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_destroy_marker();
 }
 
-void enc_msg_interface_evt_destroy_marker_marshall(struct msg_interface_evt_destroy_marker *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_destroy_marker_marshall(struct msg_interface_evt_destroy_marker *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_destroy_marker(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_destroy_marker_unmarshall(struct msg_interface_evt_destroy_marker *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_destroy_marker_unmarshall(struct msg_interface_evt_destroy_marker *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_destroy_marker(out, read_cb, arg);
 }
 
-int enc_msg_interface_evt_destroy_marker_full_get_size(void)
+int lib_encode_msg_interface_evt_destroy_marker_full_get_size(void)
 {
 	return get_size_struct_msg_interface_evt_destroy_marker_full();
 }
 
-void enc_msg_interface_evt_destroy_marker_full_marshall(struct msg_interface_evt_destroy_marker_full *in, void (*write_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_destroy_marker_full_marshall(struct msg_interface_evt_destroy_marker_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_struct_msg_interface_evt_destroy_marker_full(in, write_cb, arg);
 }
 
-void enc_msg_interface_evt_destroy_marker_full_unmarshall(struct msg_interface_evt_destroy_marker_full *out, void (*read_cb)(int, void *, void *), void *arg)
+void lib_encode_msg_interface_evt_destroy_marker_full_unmarshall(struct msg_interface_evt_destroy_marker_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_destroy_marker_full(out, read_cb, arg);
 }

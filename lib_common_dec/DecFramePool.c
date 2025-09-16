@@ -6,54 +6,93 @@
 
 #define INVALID_POOL_ID 255
 
-static void AL_DecFramePool_OnRefCntNull(AL_TBuffer* pBuf);
+/*****************************************************************************/
+static void PushBackInPool(AL_TDecFramePool* pCtx, uint8_t uFrameIdx)
+{
+  Rtos_Assert(uFrameIdx < pCtx->uFrameNum);
 
-static void AL_DecFramePool_ClearPool(AL_TDecFramePool* pCtx)
+  AL_TDecFramePoolElem* pElem = &pCtx->tPoolElems[uFrameIdx];
+  pElem->uNext = INVALID_POOL_ID;
+
+  if(pCtx->uFreeTail == INVALID_POOL_ID)
+  {
+    pCtx->uFreeHead = uFrameIdx;
+    pCtx->uFreeTail = uFrameIdx;
+  }
+  else
+  {
+    pCtx->tPoolElems[pCtx->uFreeTail].uNext = uFrameIdx;
+    pCtx->uFreeTail = uFrameIdx;
+  }
+}
+
+/*****************************************************************************/
+static uint8_t GetBufferIndex(AL_TDecFramePool const* pCtx, AL_TBuffer const* pBuf)
+{
+  uint8_t uFrameIdx = 0;
+
+  while(uFrameIdx < pCtx->uFrameNum && pCtx->tPoolElems[uFrameIdx].pFrameBuf != pBuf)
+    uFrameIdx++;
+
+  return uFrameIdx;
+}
+
+/*****************************************************************************/
+static void OnReferenceCounterReachingZero(AL_TBuffer* pBuf)
+{
+  AL_TDecFramePool* pCtx = (AL_TDecFramePool*)AL_Buffer_GetUserData(pBuf);
+  Rtos_Assert(pCtx != NULL);
+
+  uint8_t uFrameIdx = GetBufferIndex(pCtx, pBuf);
+  PushBackInPool(pCtx, uFrameIdx);
+}
+
+/*****************************************************************************/
+static void ClearPool(AL_TDecFramePool* pCtx)
 {
   pCtx->uFrameNum = 0;
   pCtx->uFreeHead = INVALID_POOL_ID;
   pCtx->uFreeTail = INVALID_POOL_ID;
 }
 
-void AL_DecFramePool_Init(AL_TDecFramePool* pCtx)
-{
-  AL_DecFramePool_ClearPool(pCtx);
-}
-
+/*****************************************************************************/
 static AL_TBuffer* CreateBuffer(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL_TMetaData* pMeta, size_t zSize, char const* pDebugName)
 {
-  AL_TBuffer* pBuf = AL_Buffer_Create_And_AllocateNamed(pAllocator, zSize, AL_DecFramePool_OnRefCntNull, pDebugName);
+  AL_TBuffer* pBuf = AL_Buffer_Create_And_AllocateNamed(pAllocator, zSize, OnReferenceCounterReachingZero, pDebugName);
 
   if(!pBuf)
-    goto fail_buffer_init;
+    return NULL;
 
   if(!AL_Buffer_AddMetaData(pBuf, pMeta))
-    goto fail_buffer_add_meta;
+  {
+    AL_Buffer_Destroy(pBuf);
+    return NULL;
+  }
 
   AL_Buffer_SetUserData(pBuf, (void*)pCtx);
 
   return pBuf;
-
-  fail_buffer_add_meta:
-  AL_Buffer_Destroy(pBuf);
-  fail_buffer_init:
-  AL_MetaData_Destroy(pMeta);
-  return NULL;
 }
 
+/*****************************************************************************/
+void AL_DecFramePool_Init(AL_TDecFramePool* pCtx)
+{
+  ClearPool(pCtx);
+}
+
+/*****************************************************************************/
 bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL_TDimension tDim, AL_TPicFormat tPicFormat, uint8_t uFrameNum)
 {
   Rtos_Assert(uFrameNum <= MAX_FRAME_POOL_SIZE);
   Rtos_Assert(pCtx->uFrameNum == 0);
 
   TFourCC tFourCC = AL_GetFourCC(tPicFormat);
-
-  int32_t minPitch = AL_DecGetLumaPixPlanePitch(tDim.iWidth, &tPicFormat);
-  int32_t iSizeYuv = AL_DecGetAllocSize_Frame(tDim, minPitch, tPicFormat);
+  int32_t iMinPitch = AL_DecGetLumaPixPlanePitch(tDim.iWidth, &tPicFormat);
+  int32_t iSizeYuv = AL_DecGetAllocSize_Frame(tDim, iMinPitch, tPicFormat);
 
   while(pCtx->uFrameNum < uFrameNum)
   {
-    AL_TMetaData* pMeta = AL_CreateRecBufMetaData(tDim, minPitch, tFourCC);
+    AL_TMetaData* pMeta = AL_CreateRecBufMetaData(tDim, iMinPitch, tFourCC);
 
     if(!pMeta)
       break;
@@ -62,7 +101,10 @@ bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL
     pElem->pFrameBuf = CreateBuffer(pCtx, pAllocator, pMeta, iSizeYuv, "yuv-itl");
 
     if(pElem->pFrameBuf == NULL)
+    {
+      AL_MetaData_Destroy(pMeta);
       break;
+    }
 
     if(pCtx->uFrameNum == uFrameNum - 1)
       pElem->uNext = INVALID_POOL_ID;
@@ -81,6 +123,7 @@ bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL
   return pCtx->uFrameNum == uFrameNum;
 }
 
+/*****************************************************************************/
 void AL_DecFramePool_Deinit(AL_TDecFramePool* pCtx)
 {
   uint8_t uDestroyCnt = 0;
@@ -95,9 +138,10 @@ void AL_DecFramePool_Deinit(AL_TDecFramePool* pCtx)
 
   Rtos_Assert(uDestroyCnt == pCtx->uFrameNum);
 
-  AL_DecFramePool_ClearPool(pCtx);
+  ClearPool(pCtx);
 }
 
+/*****************************************************************************/
 AL_TBuffer* AL_DecFramePool_Get(AL_TDecFramePool* pCtx)
 {
   if(pCtx->uFreeHead == INVALID_POOL_ID)
@@ -112,37 +156,4 @@ AL_TBuffer* AL_DecFramePool_Get(AL_TDecFramePool* pCtx)
     pCtx->uFreeTail = INVALID_POOL_ID;
 
   return pElem->pFrameBuf;
-}
-
-static void AL_DecFramePool_OnRefCntNull(AL_TBuffer* pBuf)
-{
-  AL_TDecFramePool* pCtx = (AL_TDecFramePool*)AL_Buffer_GetUserData(pBuf);
-  Rtos_Assert(pCtx != NULL);
-
-  uint8_t uCurFrame = 0;
-
-  while(uCurFrame < pCtx->uFrameNum && pCtx->tPoolElems[uCurFrame].pFrameBuf != pBuf)
-    uCurFrame++;
-
-  Rtos_Assert(uCurFrame < pCtx->uFrameNum);
-  AL_TDecFramePoolElem* pElem = &pCtx->tPoolElems[uCurFrame];
-
-  pElem->uNext = INVALID_POOL_ID;
-
-  if(pCtx->uFreeTail == INVALID_POOL_ID)
-  {
-    pCtx->uFreeHead = uCurFrame;
-    pCtx->uFreeTail = uCurFrame;
-  }
-  else
-  {
-    pCtx->tPoolElems[pCtx->uFreeTail].uNext = uCurFrame;
-    pCtx->uFreeTail = uCurFrame;
-  }
-}
-
-void AL_DecFramePool_Release(AL_TDecFramePool const* pCtx, AL_TBuffer* pBuf)
-{
-  (void)pCtx;
-  AL_Buffer_Unref(pBuf);
 }

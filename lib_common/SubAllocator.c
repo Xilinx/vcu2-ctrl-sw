@@ -216,6 +216,9 @@ bool SubAllocator_Free(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 /*****************************************************************************/
 AL_VADDR SubAllocator_GetVirtualAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
+  if(!hBuf)
+    return NULL;
+
   size_t zCur = (size_t)hBuf - ALLOC_IS_VALID;
 
   AL_TSubAllocator* pSubAllocator = (AL_TSubAllocator*)pAllocator;
@@ -227,6 +230,9 @@ AL_VADDR SubAllocator_GetVirtualAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 /*****************************************************************************/
 AL_PADDR SubAllocator_GetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
+  if(!hBuf)
+    return 0;
+
   size_t zCur = (size_t)hBuf - ALLOC_IS_VALID;
 
   AL_TSubAllocator* pSubAllocator = (AL_TSubAllocator*)pAllocator;

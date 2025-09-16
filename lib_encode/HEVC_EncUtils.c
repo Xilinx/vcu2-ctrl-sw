@@ -6,6 +6,7 @@
 #include "EncHwScalingList.h"
 #include "lib_common/SyntaxConversion.h"
 #include "lib_common/Utils.h"
+#include "lib_common/Round.h"
 #include "lib_common_enc/EncBuffersInternal.h"
 #include "lib_common_enc/Itu_Utils.h"
 
@@ -152,7 +153,7 @@ void AL_HEVC_PreprocessScalingList(AL_TSCLParam const* pSclLst, TBufferEP* pBufE
 }
 
 /****************************************************************************/
-void AL_HEVC_GenerateVPS(AL_TVps* pIVPS, AL_TEncSettings const* pSettings, int32_t iMaxRef)
+void AL_HEVC_GenerateVPS(AL_TVps* pIVPS, AL_TEncSettings const* pSettings, int32_t iMaxBuffering, int32_t iMaxReordering)
 {
   AL_THevcVps* pVPS = (AL_THevcVps*)pIVPS;
   pVPS->vps_video_parameter_set_id = 0;
@@ -171,10 +172,9 @@ void AL_HEVC_GenerateVPS(AL_TVps* pIVPS, AL_TEncSettings const* pSettings, int32
 
   for(int32_t i = 0; i < iNumTemporalLayer; ++i)
   {
-    int32_t const iNumRef = iMaxRef - (iNumTemporalLayer - 1 - i);
-    pVPS->vps_max_dec_pic_buffering_minus1[i] = iNumRef;
-    bool const bIsLowDelayP = pGopParam->eMode == AL_GOP_MODE_LOW_DELAY_P;
-    pVPS->vps_max_num_reorder_pics[i] = bIsLowDelayP ? 0 : iNumRef;
+    int32_t const iTemporalDecrease = iNumTemporalLayer - 1 - i;
+    pVPS->vps_max_dec_pic_buffering_minus1[i] = iMaxBuffering - iTemporalDecrease;
+    pVPS->vps_max_num_reorder_pics[i] = Max(0, iMaxReordering - iTemporalDecrease);
     pVPS->vps_max_latency_increase_plus1[i] = 0;
   }
 
@@ -247,8 +247,8 @@ void AL_HEVC_GenerateSPS_Format(AL_THevcSps* pSPS, AL_EChromaMode eChromaMode, u
   }
   pSPS->chroma_format_idc = eChromaMode;
   pSPS->separate_colour_plane_flag = 0;
-  pSPS->pic_width_in_luma_samples = RoundUp(uWidth, 8);
-  pSPS->pic_height_in_luma_samples = RoundUp(uHeight, 8);
+  pSPS->pic_width_in_luma_samples = AL_RoundUp(uWidth, 8);
+  pSPS->pic_height_in_luma_samples = AL_RoundUp(uHeight, 8);
 
   int32_t iCropLeft = 0;
   int32_t iCropTop = 0;
@@ -288,7 +288,7 @@ bool AL_HEVC_MultiLayerExtSpsFlag(AL_THevcSps* pSPS, int32_t iLayerId)
 }
 
 /****************************************************************************/
-void AL_HEVC_GenerateSPS(AL_TSps* pISPS, AL_TEncSettings const* pSettings, AL_TEncChanParam const* pChParam, int32_t iMaxRef, int32_t iCpbSize, int32_t iLayerId)
+void AL_HEVC_GenerateSPS(AL_TSps* pISPS, AL_TEncSettings const* pSettings, AL_TEncChanParam const* pChParam, int32_t iMaxBuffering, int32_t iMaxReordering, int32_t iCpbSize, int32_t iLayerId)
 {
   AL_THevcSps* pSPS = (AL_THevcSps*)pISPS;
   InitHEVC_Sps(pSPS);
@@ -323,10 +323,9 @@ void AL_HEVC_GenerateSPS(AL_TSps* pISPS, AL_TEncSettings const* pSettings, AL_TE
 
     for(int32_t i = 0; i < iNumTemporalLayer; ++i)
     {
-      int32_t const iNumRef = iMaxRef - (iNumTemporalLayer - 1 - i);
-      pSPS->sps_max_dec_pic_buffering_minus1[i] = iNumRef;
-      bool const bIsLowDelayP = pGopParam->eMode == AL_GOP_MODE_LOW_DELAY_P;
-      pSPS->sps_max_num_reorder_pics[i] = bIsLowDelayP ? 0 : iNumRef;
+      int32_t const iTemporalDecrease = iNumTemporalLayer - 1 - i;
+      pSPS->sps_max_dec_pic_buffering_minus1[i] = iMaxBuffering - iTemporalDecrease;
+      pSPS->sps_max_num_reorder_pics[i] = Max(0, iMaxReordering - iTemporalDecrease);
       pSPS->sps_max_latency_increase_plus1[i] = 0;
     }
   }

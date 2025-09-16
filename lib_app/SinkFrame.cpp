@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
-#include "lib_app/SinkFrame.h"
-#include "lib_app/UnCompFrameWriter.h"
-#include "lib_app/CompFrameWriter.h"
+#include "lib_app/SinkFrame.hpp"
+#include "lib_app/UnCompFrameWriter.hpp"
+#include "lib_app/CompFrameWriter.hpp"
+extern "C" {
 #include  "lib_common/DisplayInfoMeta.h"
+}
 #include <fstream>
 #include <stdexcept>
 

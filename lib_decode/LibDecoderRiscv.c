@@ -28,14 +28,14 @@
 #define CMD_MARSHALL(cmd, req, type_lower) do { \
     struct rd_wr_ctx ctx; \
 \
-    req.hdr.payload_len = type_lower ## _req_get_size(); \
-    cmd.req_size = type_lower ## _req_full_get_size(); \
-    cmd.reply_size = type_lower ## _reply_get_size(); \
+    req.hdr.payload_len = lib_decode_ ## type_lower ## _req_get_size(); \
+    cmd.req_size = lib_decode_ ## type_lower ## _req_full_get_size(); \
+    cmd.reply_size = lib_decode_ ## type_lower ## _reply_get_size(); \
     cmd.req = alloca(cmd.req_size); \
     cmd.reply = alloca(cmd.reply_size); \
     ctx.pos = 0; \
     ctx.buffer = cmd.req; \
-    type_lower ## _req_full_marshall(&req, write_cb, &ctx); \
+    lib_decode_ ## type_lower ## _req_full_marshall(&req, write_cb, &ctx); \
 } while(0)
 
 #define REPLY_UNMARSHALL(cmd, reply, type_lower) do { \
@@ -43,7 +43,7 @@
 \
     ctx.pos = 0; \
     ctx.buffer = cmd.reply; \
-    type_lower ## _reply_unmarshall(&reply, read_cb, &ctx); \
+    lib_decode_ ## type_lower ## _reply_unmarshall(&reply, read_cb, &ctx); \
 } while(0)
 
 #define EVENT_UNMARSHALL(event, buffer, type_lower) do { \
@@ -51,7 +51,7 @@
 \
     ctx.pos = 0; \
     ctx.buffer = buffer; \
-    type_lower ## _unmarshall(&event, read_cb, &ctx); \
+    lib_decode_ ## type_lower ## _unmarshall(&event, read_cb, &ctx); \
 } while(0)
 
 typedef struct
@@ -142,17 +142,17 @@ static int32_t getMaxEventSize(void)
 {
   int32_t max = 0;
 
-  max = MAX(max, msg_interface_evt_bitstream_buffer_refcount_get_size());
-  max = MAX(max, msg_interface_evt_display_picture_refcount_get_size());
-  max = MAX(max, msg_interface_evt_resolution_found_get_size());
-  max = MAX(max, msg_interface_evt_end_parsing_get_size());
-  max = MAX(max, msg_interface_evt_end_decoding_get_size());
-  max = MAX(max, msg_interface_evt_display_get_size());
-  max = MAX(max, msg_interface_evt_sei_buf_get_size());
-  max = MAX(max, msg_interface_evt_sei_msg_get_size());
-  max = MAX(max, msg_interface_evt_error_get_size());
-  max = MAX(max, msg_interface_evt_display_with_hdr_get_size());
-  max = MAX(max, msg_interface_evt_destroy_marker_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_bitstream_buffer_refcount_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_display_picture_refcount_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_resolution_found_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_end_parsing_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_end_decoding_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_display_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_sei_buf_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_sei_msg_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_error_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_display_with_hdr_get_size());
+  max = MAX(max, lib_decode_msg_interface_evt_destroy_marker_get_size());
 
   return max;
 }

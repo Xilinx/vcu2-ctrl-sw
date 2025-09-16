@@ -29,5 +29,3 @@ void AL_DecFramePool_Deinit(AL_TDecFramePool* pCtx);
 
 AL_TBuffer* AL_DecFramePool_Get(AL_TDecFramePool* pCtx);
 
-void AL_DecFramePool_Release(AL_TDecFramePool const* pCtx, AL_TBuffer* pBuf);
-

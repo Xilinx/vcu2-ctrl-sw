@@ -11,6 +11,7 @@
 #include "lib_common/SliceConsts.h"
 #include "lib_common/VideoMode.h"
 #include "lib_common/PicFormat.h"
+
 #include "lib_rtos/lib_rtos.h"
 
 /*****************************************************************************
@@ -258,13 +259,6 @@ static inline uint32_t AL_GET_PPS_NUM_ACT_REF_L1(uint32_t HlsParam)
   return uNumRefL1Minus1;
 }
 
-static inline uint32_t AL_GetNumberOfRef(uint32_t HlsParam)
-{
-  /* this takes advantage of the fact that the number of L0 ref is always
-   * bigger than the number of L1 refs */
-  return (HlsParam & AL_PPS_NUM_ACT_REF_L0) >> 4;
-}
-
 #define AL_SET_PPS_NUM_ACT_REF_L0(HlsParam, Num) (HlsParam) = ((HlsParam) & ~AL_PPS_NUM_ACT_REF_L0) | ((Num) << 4)
 #define AL_SET_PPS_NUM_ACT_REF_L1(HlsParam, Num) (HlsParam) = ((HlsParam) & ~AL_PPS_NUM_ACT_REF_L1) | ((Num) << 8)
 
@@ -384,23 +378,18 @@ static inline bool AL_IsEncHwRateCtrlEnabled(AL_TRCParam const* pRCParam)
    \brief GOP Control Mode
 *****************************************************************************/
 #define AL_GOP_FLAG_B_ONLY 0x01
-#define AL_GOP_FLAG_DEFAULT 0x02
 #define AL_GOP_FLAG_PYRAMIDAL 0x04
+#define AL_GOP_FLAG_DEFAULT 0x02
 #define AL_GOP_FLAG_LOW_DELAY 0x08
 typedef enum AL_EGopCtrlMode
 {
   AL_GOP_MODE_DEFAULT = AL_GOP_FLAG_DEFAULT,
   AL_GOP_MODE_PYRAMIDAL = AL_GOP_FLAG_PYRAMIDAL,
-
   AL_GOP_MODE_DEFAULT_B = AL_GOP_FLAG_DEFAULT | AL_GOP_FLAG_B_ONLY,
   AL_GOP_MODE_PYRAMIDAL_B = AL_GOP_FLAG_PYRAMIDAL | AL_GOP_FLAG_B_ONLY,
-
   AL_GOP_MODE_LOW_DELAY_P = AL_GOP_FLAG_LOW_DELAY,
   AL_GOP_MODE_LOW_DELAY_B = AL_GOP_FLAG_LOW_DELAY | AL_GOP_FLAG_B_ONLY,
-
   AL_GOP_MODE_ADAPTIVE = 0x10,
-
-  AL_GOP_MODE_BYPASS = 0x20,
 
   AL_GOP_MODE_MAX_ENUM,
 }AL_EGopCtrlMode;
@@ -420,7 +409,7 @@ typedef AL_INTROSPECT (category = "debug") struct __AL_ALIGNED__ (4) AL_TGopPara
   bool bDoubleRef;
   uint32_t uFreqLT;
   AL_EGdrMode eGdrMode;
-  uint32_t uFreqRP;
+  int32_t iFreqRP;
   int32_t iGdrDuration;
   int8_t tempDQP[4];
 } AL_TGopParam;
@@ -467,19 +456,6 @@ AL_DEPRECATED_ENUM_VALUE(AL_ESrcMode, AL_SRC_NVX, AL_SRC_RASTER, "Renamed. Use A
 #define MASK_SRC_COMP 0x01
 #define AL_GET_COMP_MODE(SrcConvFmt) ((SrcConvFmt) & MASK_SRC_COMP)
 #define AL_SET_COMP_MODE(SrcConvFmt, CompMode) (SrcConvFmt) = ((SrcConvFmt) & ~MASK_SRC_COMP) | ((CompMode) & MASK_SRC_COMP)
-
-/*****************************************************************************
-   \brief AOM interpolation filter
-*****************************************************************************/
-typedef enum AL_EInterPFilter
-{
-  AL_INTERP_REGULAR,
-  AL_INTERP_SMOOTH,
-  AL_INTERP_SHARP,
-  AL_INTERP_BILINEAR,
-  AL_INTERP_SWITCHABLE,
-  AL_INTERP_MAX_ENUM, /* sentinel */
-}AL_EInterPFilter;
 
 /*****************************************************************************
    \brief Extended merge candidates for VVC

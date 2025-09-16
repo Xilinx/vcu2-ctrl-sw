@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/FbcMapSize.h"
+#include "lib_common/Round.h"
 #include "Utils.h"
 
 static AL_TDimension getTileDimension(AL_EFbStorageMode eFBStorageMode, uint8_t uBitdepth)
@@ -35,7 +36,7 @@ uint16_t AL_GetFbcMapPitch(uint32_t uWidth, AL_EFbStorageMode eFBStorageMode, ui
 
   AL_TDimension TileDimension = getTileDimension(eFBStorageMode, uBitDepth);
 
-  uint16_t uMapPitch = MapSize * RoundUp(uWidth, 4096) / (NumTilePerMapUnit * TileDimension.iWidth);
+  uint16_t uMapPitch = MapSize * AL_RoundUp(uWidth, 4096) / (NumTilePerMapUnit * TileDimension.iWidth);
   return uMapPitch;
 }
 
@@ -48,8 +49,8 @@ static uint32_t GetFbcMapPlaneSize(AL_TDimension tDimension, AL_EFbStorageMode e
 
   // Should have two map pitches if we really want to dissociate luma and chroma, so we default it to luma
   uint32_t uPitch = AL_GetFbcMapPitch(tDimension.iWidth, eFBStorageMode, uBitDepth, true);
-  uint32_t uH = DivideRoundUp(tDimension.iHeight, TileDimension.iHeight); // Ensure that a HW reading burst is reading allocated memory
-  uH = RoundUp(uH, HW_ENC_MAP_BURST);
+  uint32_t uH = AL_RoundUpAndDivide(tDimension.iHeight, TileDimension.iHeight, TileDimension.iHeight); // Ensure that a HW reading burst is reading allocated memory
+  uH = AL_RoundUp(uH, HW_ENC_MAP_BURST);
   uint32_t uSize = uH * uPitch;
   return uSize;
 }
