@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <algorithm>
@@ -160,13 +160,13 @@ private:
   AL_EFbStorageMode eMainOutputStorageMode;
   bool bOutputWritersCreated = false;
   int32_t iBitDepth = 8;
-  uint32_t uNumFrames = 0;
-  uint32_t uMaxFrames = UINT32_MAX;
-  uint32_t uFirstFrame = 0;
+  uint64_t uNumFrames = 0;
+  uint64_t uMaxFrames = UINT64_MAX;
+  uint64_t uFirstFrame = 0;
   TFourCC tOutputFourCC = FOURCC(NULL);
   TFourCC tInputFourCC = FOURCC(NULL);
   AL_TDimension m_tDisplayDimension = { 0, 0 };
-
+  bool bMainOutputCompression = false;
   bool bHasOutput = false;
   bool bEnableYuvOutput = false;
   std::shared_ptr<HDRWriter> pHDRWriter;
@@ -177,8 +177,6 @@ private:
 /******************************************************************************/
 void DisplayManager::Configure(Config const& config)
 {
-  bool bMainOutputCompression = false;
-
   if(config.tOutputFourCC != FOURCC(NULL))
     eMainOutputStorageMode = AL_GetStorageMode(config.tOutputFourCC);
   else
@@ -254,7 +252,7 @@ void DisplayManager::ConfigureMainOutputWriters(AL_TDecOutputSettings const& tDe
   AL_EOutputType eOutputType = AL_OUTPUT_MAIN;
   AL_EFbStorageMode eOutputStorageMode = eMainOutputStorageMode;
 
-  if(tDecOutputSettings.tPicFormat.bCompressed)
+  if(bMainOutputCompression)
   {
     std::unique_ptr<IFrameSink> frameSink(createCompFrameSink(hFileOut, hMapOut, eOutputStorageMode, 0));
     std::unique_ptr<IFrameSink> compressedSink(new SinkFilter(eOutputType, frameSink));
@@ -764,7 +762,7 @@ static void SetDecOutputSettings(AL_TDecOutputSettings& tUserOutputSettings, AL_
   if(IsTile(tUserOutputSettings.tPicFormat.eStorageMode))
     tUserOutputSettings.tPicFormat.eSamplePackMode = AL_SAMPLE_PACK_MODE_PACKED;
 
-  if(tUserOutputSettings.tPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED && tUserOutputSettings.tPicFormat.eChromaMode == AL_CHROMA_4_4_4)
+  if(tUserOutputSettings.tPicFormat.ePlaneMode == AL_PLANE_MODE_INTERLEAVED && tUserOutputSettings.tPicFormat.eChromaMode == AL_CHROMA_4_4_4 && tUserOutputSettings.tPicFormat.eAlphaMode == AL_ALPHA_MODE_DISABLED)
     tUserOutputSettings.tPicFormat.eAlphaMode = AL_ALPHA_MODE_AFTER;
 }
 
@@ -1268,10 +1266,10 @@ AL_TPixMapMetaData* CreateAndFillPixMapMeta(TFourCC tFourCC, AL_TDimension tDim,
 typedef void (* EndOfInputCallBack)(AL_HANDLE hDec);
 typedef bool (* PushBufferCallBack)(AL_HANDLE hDec, AL_TBuffer* pBuf, size_t uSize, uint8_t uFlags);
 
-struct AsyncFileInput
+struct AsyncFileInput final
 {
-  AsyncFileInput();
-  ~AsyncFileInput();
+  AsyncFileInput(void);
+  ~AsyncFileInput(void);
   void Init(AL_HDecoder hDec_, BufPool& bufPool_, EndOfInputCallBack endOfInputCB_, PushBufferCallBack pushBufferCB_);
   void ConfigureStreamInput(string const& sPath, string const& sPathSplitSizes, bool bSplitInput, AL_ECodec eCodec, bool bVclSplit);
   void Start();
@@ -1293,7 +1291,7 @@ private:
 };
 
 /******************************************************************************/
-AsyncFileInput::AsyncFileInput() {}
+AsyncFileInput::AsyncFileInput(void) {}
 
 /******************************************************************************/
 AsyncFileInput::~AsyncFileInput(void)
@@ -1626,7 +1624,7 @@ static std::shared_ptr<CIpDevice> CreateAndConfigureBaseDecoderIpDevice(Config c
   static std::set<std::string> decDevicePath = pConfig->sDecDevicePath;
   param.iDecMaxAxiBurstSize = pConfig->iDecMaxAxiBurstSize;
 
-  std::shared_ptr<CIpDevice> pIpDevice = std::shared_ptr<CIpDevice>(new CIpDevice(param, pConfig->eDeviceType, { decDevicePath }));
+  std::shared_ptr<CIpDevice> pIpDevice = std::shared_ptr<CIpDevice>(new CIpDevice(param, pConfig->eDeviceType, decDevicePath));
 
   if(!pIpDevice)
     throw runtime_error("Can't create BaseDecoderIpDevice");

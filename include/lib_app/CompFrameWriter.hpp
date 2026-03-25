@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -36,12 +36,17 @@ private:
   uint16_t m_uHeightInMapTileY;
   uint16_t m_uHeightInMapTileC;
 
+  bool HasChanged(AL_TBuffer* pBuf, AL_TCropInfo const* pCrop) const;
+
+  void UpdateInfo(AL_TBuffer* pBuf, AL_TCropInfo const* pCrop);
+
   void WriteHeader(uint8_t uBitDepth);
 
   void WriteResolutionChangePointers();
   void WriteResolutionChangePointer();
 
+  void WriteMapFrameHeader(void);
   void WriteMap(const uint8_t* pMap, uint32_t uPitchInMap, uint16_t uHeightInMap, AL_EPicStruct ePicStruct);
   void DimInTileMapCalculus();
-  bool MustDoDimInTileCalculus(AL_TDimension const& tPicDim, AL_TPicFormat const& tPicFormat, AL_TCropInfo const& tCrop) const;
+
 };

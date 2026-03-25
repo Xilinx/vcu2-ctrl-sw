@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "RiscvProxyAllocator.h"
@@ -17,7 +17,7 @@ typedef struct
   AL_PADDR pAddr;
   AL_VADDR vAddr;
   size_t zSize;
-  off_t offset;
+  ptrdiff_t tOffset;
 }proxyBuf;
 
 typedef struct
@@ -28,18 +28,16 @@ typedef struct
 
 static int32_t RiscvProxyAllocToFd(AL_TAllocator* pAllocator)
 {
-  AL_TRiscvProxyAllocator* pRiscvAllocator;
+  AL_TRiscvProxyAllocator* pRiscvAllocator = container_of(pAllocator, AL_TRiscvProxyAllocator, dmaAllocator);
 
-  pRiscvAllocator = container_of(pAllocator, AL_TRiscvProxyAllocator, dmaAllocator);
-
+  if(pRiscvAllocator == NULL)
+    return -1;
   return pRiscvAllocator->fd;
 }
 
 static void RiscvProxyDestroy(AL_TAllocator* pAllocator)
 {
-  AL_TRiscvProxyAllocator* pRiscvAllocator;
-
-  pRiscvAllocator = container_of(pAllocator, AL_TRiscvProxyAllocator, dmaAllocator);
+  AL_TRiscvProxyAllocator* pRiscvAllocator = container_of(pAllocator, AL_TRiscvProxyAllocator, dmaAllocator);
   Rtos_Free(pRiscvAllocator);
 }
 
@@ -56,9 +54,8 @@ static AL_HANDLE RiscvProxyAlloc(AL_TAllocator* pAllocator, size_t zSize)
 
 static bool RiscvProxyFree(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
-  proxyBuf* proxyBuf = hBuf;
-
   (void)pAllocator;
+  proxyBuf* proxyBuf = hBuf;
 
   AL_RiscvCmaUnmap(proxyBuf->vAddr, proxyBuf->zSize);
   Rtos_Free(hBuf);
@@ -69,24 +66,20 @@ static bool RiscvProxyFree(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 static AL_VADDR RiscvProxyGetVirtualAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
   proxyBuf* proxyBuf = hBuf;
-  void* vAddr = NULL;
-
-  (void)pAllocator;
 
   if(proxyBuf->vAddr)
     return proxyBuf->vAddr;
 
-  vAddr = AL_RiscvCmaMap(RiscvProxyAllocToFd(pAllocator), proxyBuf->zSize, proxyBuf->offset);
-  proxyBuf->vAddr = vAddr;
+  proxyBuf->vAddr = (AL_VADDR)AL_RiscvCmaMap(RiscvProxyAllocToFd(pAllocator), proxyBuf->zSize, proxyBuf->tOffset);
 
-  return vAddr;
+  return proxyBuf->vAddr;
 }
 
 static AL_PADDR RiscvProxyGetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
+  (void)pAllocator;
   proxyBuf* proxyBuf = hBuf;
 
-  (void)pAllocator;
   return proxyBuf->pAddr;
 }
 
@@ -108,9 +101,7 @@ static AL_TAllocatorVTable const s_RiscvProxyAllocatorVtable =
 
 AL_TAllocator* AL_RiscvGetProxyAllocator(int32_t fd)
 {
-  AL_TRiscvProxyAllocator* pAllocator;
-
-  pAllocator = Rtos_Malloc(sizeof(*pAllocator));
+  AL_TRiscvProxyAllocator* pAllocator = Rtos_Malloc(sizeof(*pAllocator));
 
   if(!pAllocator)
     return NULL;
@@ -123,10 +114,8 @@ AL_TAllocator* AL_RiscvGetProxyAllocator(int32_t fd)
 
 AL_HANDLE RiscvProxy_CreateByAddr(AL_TAllocator* pAllocator, AL_PADDR phyAddr, size_t zSize)
 {
-  proxyBuf* proxyBuf;
-
   (void)pAllocator;
-  proxyBuf = Rtos_Malloc(sizeof(*proxyBuf));
+  proxyBuf* proxyBuf = Rtos_Malloc(sizeof(*proxyBuf));
 
   if(!proxyBuf)
     return NULL;
@@ -134,7 +123,7 @@ AL_HANDLE RiscvProxy_CreateByAddr(AL_TAllocator* pAllocator, AL_PADDR phyAddr, s
   proxyBuf->pAddr = phyAddr;
   proxyBuf->zSize = zSize;
   proxyBuf->vAddr = NULL;
-  proxyBuf->offset = phyAddr;
+  proxyBuf->tOffset = phyAddr;
 
   return proxyBuf;
 }

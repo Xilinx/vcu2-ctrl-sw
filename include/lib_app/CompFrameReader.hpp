@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -56,13 +56,13 @@ public:
   TCompFrameResolution const& GetCurrentResolution() const;
 
   CompFrameReadResult GetNextStatus();
-  CompFrameReadResult GoTo(uint32_t uFrameIdx);
+  CompFrameReadResult GoTo(AL_64U uFrameIdx);
   bool ReadFrame(uint8_t* pBufY, size_t bufYSize, uint8_t* pBufC1, size_t bufC1Size, uint8_t* pBufC2, size_t bufC2Size, uint8_t* pBufMapY, size_t bufMapYSize, uint8_t* pBufMapC1, size_t bufMapC1Size, uint8_t* pBufMapC2, size_t bufMapC2Size);
-  bool ReadFrame(AL_TBuffer* pFrameBuffer) override;
-  void ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, bool bChroma);
+  bool ReadFrame(AL_TBuffer* pFrameBuffer)  override;
+  void ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, uint8_t uComponentIdx);
 
-  void SeekAbsolute(uint32_t uFrameIdx) override;
-  void SeekRelative(int32_t iFrameIdxDelta) override;
+  void SeekAbsolute(AL_64U uFrameIdx) override;
+  void SeekRelative(AL_64S iFrameIdxDelta) override;
 
 private:
   struct TResolutionInfos
@@ -82,6 +82,7 @@ private:
     uint32_t uBufSizeC;
     uint32_t uBufSizeMapY;
     uint32_t uBufSizeMapC;
+
   };
 
   std::ifstream& m_mapFile;
@@ -91,7 +92,7 @@ private:
   std::vector<TResolutionInfos> m_vResolutions;
 
   uint32_t m_uCurrentResIdx;
-  uint32_t m_uCurrentResFrameIdx;
+  AL_64U m_uCurrentResFrameIdx;
   CompFrameReadResult m_readResult;
 
   void ParseVersion();
@@ -101,9 +102,10 @@ private:
 
   void ParseResolution(TResolutionInfos& tResInfo);
   void ComputeBufferSizes(TResolutionInfos& tResInfo);
+  void SetFbcMetaData(AL_TBuffer* pBuffer, TResolutionInfos const& tResInfo);
 
-  CompFrameReadResult GoTo(uint32_t uResIdx, uint32_t uResFrameIdx);
-  uint32_t GetCurrentFrameIdx();
+  CompFrameReadResult GoTo(AL_64U uResIdx, AL_64U uResFrameIdx);
+  AL_64U GetCurrentFrameIdx();
   AL_EChromaMode GetCurrentChromaMode() const;
   uint8_t GetCurrentBitDepth() const;
   uint8_t GetCurrentStorageMode() const;

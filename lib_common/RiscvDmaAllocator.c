@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "RiscvDmaAllocator.h"
@@ -13,7 +13,7 @@
 #include <sys/mman.h>
 
 #include "lib_fpga/DmaAllocLinux.h"
-#include "lib_common/codec_uapi.h"
+#include "codec_uapi.h"
 
 #define container_of(ptr, type, member) \
   ((type*)((char*)ptr - offsetof(type, member)))
@@ -24,7 +24,7 @@ typedef struct
   AL_VADDR vAddr;
   size_t zSize;
   off_t offset;
-  uint32_t fd;
+  int32_t fd;
 }RiscvDmaBuf;
 
 typedef struct
@@ -250,4 +250,3 @@ AL_TAllocator* AL_RiscvGetDmaAllocator(int32_t fd)
 {
   return create(fd, &s_RiscvDmaAllocatorVtable);
 }
-

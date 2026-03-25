@@ -1,21 +1,17 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <errno.h>
 #include "lib_rtos/lib_rtos.h"
-#include "lib_common/IDriver.h"
+#include "lib_common/I_Driver.h"
 
-static int32_t Open(AL_TDriver* driver, const char* device)
+static int32_t Open(AL_IDriver* driver, char const* device)
 {
   (void)driver;
-  void* drv = Rtos_DriverOpen(device);
-
-  if(drv == NULL)
-    return -1;
-  return (int)(uintptr_t)drv;
+  return (int32_t)(intptr_t)Rtos_DriverOpen(device);
 }
 
-static void Close(AL_TDriver* driver, int32_t fd)
+static void Close(AL_IDriver* driver, int32_t fd)
 {
   (void)driver;
   Rtos_DriverClose((void*)(intptr_t)fd);
@@ -32,7 +28,7 @@ static AL_EDriverError ErrnoToDriverError(int32_t err)
   return DRIVER_ERROR_UNKNOWN;
 }
 
-static AL_EDriverError PostMessage(AL_TDriver* driver, int32_t fd, uint32_t messageId, void* data, bool isBlocking)
+static AL_EDriverError PostMessage(AL_IDriver* driver, int32_t fd, uint32_t messageId, void* data, bool isBlocking)
 {
   (void)driver;
 
@@ -56,7 +52,7 @@ static AL_EDriverError PostMessage(AL_TDriver* driver, int32_t fd, uint32_t mess
     if(iRet < 0)
     {
       /* posix -> EAGAIN == EWOULDBLOCK */
-      if((errdrv == EAGAIN && isBlocking) || (errdrv == EINTR))
+      if(((errdrv == EAGAIN) && isBlocking) || (errdrv == EINTR))
         continue;
       return ErrnoToDriverError(errdrv);
     }
@@ -72,12 +68,12 @@ static AL_TDriverVTable const hardwareDriverVtable =
   &PostMessage,
 };
 
-static AL_TDriver hardwareDriver =
+static AL_IDriver hardwareDriver =
 {
   &hardwareDriverVtable
 };
 
-AL_TDriver* AL_GetHardwareDriver(void)
+AL_IDriver* AL_GetHardwareDriver(void)
 {
   return &hardwareDriver;
 }

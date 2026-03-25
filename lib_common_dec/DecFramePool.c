@@ -1,8 +1,9 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "DecFramePool.h"
 #include "lib_common_dec/DecBuffersInternal.h"
+#include "lib_common/Round.h"
 
 #define INVALID_POOL_ID 255
 
@@ -56,28 +57,53 @@ static void ClearPool(AL_TDecFramePool* pCtx)
 }
 
 /*****************************************************************************/
-static AL_TBuffer* CreateBuffer(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL_TMetaData* pMeta, size_t zSize, char const* pDebugName)
-{
-  AL_TBuffer* pBuf = AL_Buffer_Create_And_AllocateNamed(pAllocator, zSize, OnReferenceCounterReachingZero, pDebugName);
-
-  if(!pBuf)
-    return NULL;
-
-  if(!AL_Buffer_AddMetaData(pBuf, pMeta))
-  {
-    AL_Buffer_Destroy(pBuf);
-    return NULL;
-  }
-
-  AL_Buffer_SetUserData(pBuf, (void*)pCtx);
-
-  return pBuf;
-}
-
-/*****************************************************************************/
 void AL_DecFramePool_Init(AL_TDecFramePool* pCtx)
 {
   ClearPool(pCtx);
+  pCtx->uNumInstances = 1;
+}
+
+/*****************************************************************************/
+void AL_DecFramePool_SetNumInstances(AL_TDecFramePool* pCtx, uint8_t uNumInstances)
+{
+  pCtx->uNumInstances = uNumInstances;
+}
+
+/*****************************************************************************/
+static uint32_t GetMapBufSize(AL_TDimension tDim, AL_TPicFormat tPicFormat)
+{
+  uint32_t uMapBufSize = 0;
+  AL_EPlaneId usedPlanes[AL_MAX_BUFFER_PLANES];
+  int32_t iNbPlanes = AL_Plane_GetBufferPlanes(tPicFormat, usedPlanes);
+
+  for(int32_t iPlane = 0; iPlane < iNbPlanes; iPlane++)
+  {
+    if(AL_Plane_IsMapPlane(usedPlanes[iPlane]))
+      uMapBufSize += AL_DecGetAllocSize_Frame_MapPlane(&tPicFormat, tDim, usedPlanes[iPlane]);
+  }
+
+  return uMapBufSize;
+}
+
+/**
+ * @brief Get the buffer size extension, added after the pixel buffer
+ *        This extension is used for the primary output and is split
+ *        into multiple sub-buffers. Those sub-buffers are then used
+ *        as map buffers for all instances. This computed size is
+ *        oversized, but it is fine as the map buffer is a small buffer
+ *        and unfortunately not much info is given in the prealloc
+ *
+ * @param pMultiInstanceSplit
+ * @param tPicFormat
+ * @return uint32_t size of the buffer extension
+ */
+static uint32_t GetBufSizeExtension(uint8_t const uNumInstances, AL_TPicFormat tPicFormat, AL_TDimension tDim)
+{
+  uint32_t uBufSizeExtension = 0;
+  uint32_t uMapSize = GetMapBufSize(tDim, tPicFormat);
+  uBufSizeExtension = uMapSize * uNumInstances;
+
+  return uBufSizeExtension;
 }
 
 /*****************************************************************************/
@@ -86,25 +112,20 @@ bool AL_DecFramePool_Alloc(AL_TDecFramePool* pCtx, AL_TAllocator* pAllocator, AL
   Rtos_Assert(uFrameNum <= MAX_FRAME_POOL_SIZE);
   Rtos_Assert(pCtx->uFrameNum == 0);
 
-  TFourCC tFourCC = AL_GetFourCC(tPicFormat);
-  int32_t iMinPitch = AL_DecGetLumaPixPlanePitch(tDim.iWidth, &tPicFormat);
-  int32_t iSizeYuv = AL_DecGetAllocSize_Frame(tDim, iMinPitch, tPicFormat);
+  AL_TDecFrameBufferParams tFrameBufferParams =
+  {
+    tDim,
+    tPicFormat,
+    GetBufSizeExtension(pCtx->uNumInstances, tPicFormat, tDim),
+  };
 
   while(pCtx->uFrameNum < uFrameNum)
   {
-    AL_TMetaData* pMeta = AL_CreateRecBufMetaData(tDim, iMinPitch, tFourCC);
-
-    if(!pMeta)
-      break;
-
     AL_TDecFramePoolElem* pElem = &pCtx->tPoolElems[pCtx->uFrameNum];
-    pElem->pFrameBuf = CreateBuffer(pCtx, pAllocator, pMeta, iSizeYuv, "yuv-itl");
+    pElem->pFrameBuf = AL_DecCreateFrameBuffer(&tFrameBufferParams, pAllocator, OnReferenceCounterReachingZero, pCtx);
 
     if(pElem->pFrameBuf == NULL)
-    {
-      AL_MetaData_Destroy(pMeta);
       break;
-    }
 
     if(pCtx->uFrameNum == uFrameNum - 1)
       pElem->uNext = INVALID_POOL_ID;

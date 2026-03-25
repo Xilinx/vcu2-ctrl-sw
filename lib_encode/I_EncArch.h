@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -28,7 +28,7 @@ typedef struct AL_IEncArchVtable
   void (* EncoderNotifyIsLongTerm)(AL_HEncoder hEnc);
   void (* EncoderNotifyUseLongTerm)(AL_HEncoder hEnc);
   void (* EncoderNotifyIsSkip)(AL_HEncoder hEnc);
-  void (* EncoderNotifyGMV)(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
+  void (* EncoderNotifyGMV)(AL_HEncoder hEnc, AL_64S iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
   bool (* EncoderGetRecPicture)(AL_HEncoder hEnc, AL_TRecPic* pRecPic);
   void (* EncoderReleaseRecPicture)(AL_HEncoder hEnc, AL_TRecPic* pRecPic);
   bool (* EncoderPutStreamBuffer)(AL_HEncoder hEnc, AL_TBuffer* pStream);

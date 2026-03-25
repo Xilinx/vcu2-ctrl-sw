@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <iostream>
@@ -47,7 +47,7 @@ std::string CombinePath(const std::string& folder, const std::string& filename)
 }
 
 /****************************************************************************/
-std::string CreateFileNameWithID(const std::string& path, const std::string& motif, const std::string& extension, int32_t iFrameID)
+std::string CreateFileNameWithID(const std::string& path, const std::string& motif, const std::string& extension, AL_64S iFrameID)
 {
   std::ostringstream filename;
   filename << motif << "_" << iFrameID << extension;

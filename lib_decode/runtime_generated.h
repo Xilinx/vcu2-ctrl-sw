@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -40,6 +40,7 @@ IMPLEMENT_ALL_FOR_TYPE(uint32_t, uint32_t)
 IMPLEMENT_ALL_FOR_TYPE(int32_t, int32_t)
 IMPLEMENT_ALL_FOR_TYPE(uint64_t, uint64_t)
 IMPLEMENT_ALL_FOR_TYPE(int64_t, int64_t)
+IMPLEMENT_ALL_FOR_TYPE(char, char)
 IMPLEMENT_ALL_FOR_TYPE(int, int)
 IMPLEMENT_ALL_FOR_TYPE(long, long)
 IMPLEMENT_ALL_FOR_TYPE(unsigned long, unsigned_long)

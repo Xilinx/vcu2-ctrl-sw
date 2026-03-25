@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_app/CompFrameWriter.hpp"
@@ -88,7 +88,11 @@ void CompFrameWriter::DimInTileMapCalculus(void)
     m_iChromaVertScale = 0;
     m_uHeightInMapTileC = 0;
   }
+}
 
+/****************************************************************************/
+void CompFrameWriter::WriteMapFrameHeader(void)
+{
   WriteValue(m_mapFile, m_tFourCC);
 
   WriteValue<uint16_t>(m_mapFile, m_tPicDim.iWidth - m_tCrop.uCropOffsetLeft - m_tCrop.uCropOffsetRight);
@@ -105,39 +109,55 @@ void CompFrameWriter::DimInTileMapCalculus(void)
 }
 
 /****************************************************************************/
-bool CompFrameWriter::MustDoDimInTileCalculus(AL_TDimension const& tPicDim, AL_TPicFormat const& tPicFormat, AL_TCropInfo const& tCrop) const
+bool CompFrameWriter::HasChanged(AL_TBuffer* pBuf, AL_TCropInfo const* pCrop) const
 {
-  return !AreDimensionsEqual(tPicDim, m_tPicDim) ||
-         tPicFormat.ePlaneMode != m_tPicFormat.ePlaneMode ||
-         tPicFormat.eChromaMode != m_tPicFormat.eChromaMode ||
-         tCrop.uCropOffsetLeft != m_tCrop.uCropOffsetLeft ||
-         tCrop.uCropOffsetRight != m_tCrop.uCropOffsetRight ||
-         tCrop.uCropOffsetTop != m_tCrop.uCropOffsetTop ||
-         tCrop.uCropOffsetBottom != m_tCrop.uCropOffsetBottom;
+  AL_TPicFormat tPicFormat;
+  AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuf), &tPicFormat);
+
+  bool bEqual = AreDimensionsEqual(AL_PixMapBuffer_GetDimension(pBuf), m_tPicDim);
+
+  bEqual &= tPicFormat.ePlaneMode == m_tPicFormat.ePlaneMode;
+  bEqual &= tPicFormat.eChromaMode == m_tPicFormat.eChromaMode;
+
+  if(pCrop)
+  {
+    bEqual &= pCrop->uCropOffsetLeft == m_tCrop.uCropOffsetLeft;
+    bEqual &= pCrop->uCropOffsetRight == m_tCrop.uCropOffsetRight;
+    bEqual &= pCrop->uCropOffsetTop == m_tCrop.uCropOffsetTop;
+    bEqual &= pCrop->uCropOffsetBottom == m_tCrop.uCropOffsetBottom;
+  }
+
+  return !bEqual;
+}
+
+/****************************************************************************/
+void CompFrameWriter::UpdateInfo(AL_TBuffer* pBuf, AL_TCropInfo const* pCrop)
+{
+  m_tFourCC = AL_PixMapBuffer_GetFourCC(pBuf);
+  AL_GetPicFormat(m_tFourCC, &m_tPicFormat);
+  m_tPicDim = AL_PixMapBuffer_GetDimension(pBuf);
+
+  if(pCrop)
+    m_tCrop = *pCrop;
+
 }
 
 /****************************************************************************/
 void CompFrameWriter::WriteFrame(AL_TBuffer* pBuf, AL_TCropInfo* pCrop, AL_EPicStruct ePicStruct)
 {
-  if(pCrop)
-    m_tCrop = *pCrop;
-
-  AL_TPicFormat tPicFormat;
-  AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuf), &tPicFormat);
-  bool updateCalculus = MustDoDimInTileCalculus(AL_PixMapBuffer_GetDimension(pBuf), tPicFormat, m_tCrop);
-
-  m_tFourCC = AL_PixMapBuffer_GetFourCC(pBuf);
-  AL_EFbStorageMode currentStorageMode = AL_GetStorageMode(m_tFourCC);
-  AL_GetPicFormat(m_tFourCC, &m_tPicFormat);
-  m_tPicDim = AL_PixMapBuffer_GetDimension(pBuf);
+  AL_EFbStorageMode currentStorageMode = AL_GetStorageMode(AL_PixMapBuffer_GetFourCC(pBuf));
 
   if(currentStorageMode != m_eStorageMode)
     return;
 
+  bool bHasChanged = HasChanged(pBuf, pCrop);
+
+  UpdateInfo(pBuf, pCrop);
+
   // To write header in constructor the fourCC needs to be known which is not the case in decoder prealloc
   if(m_bWriteHeader)
   {
-    WriteHeader(tPicFormat.uBitDepth);
+    WriteHeader(m_tPicFormat.uBitDepth);
     m_bWriteHeader = false;
   }
 
@@ -172,10 +192,11 @@ void CompFrameWriter::WriteFrame(AL_TBuffer* pBuf, AL_TCropInfo* pCrop, AL_EPicS
     uPitchChroma = AL_PixMapBuffer_GetPlanePitch(pBuf, AL_PLANE_UV);
   }
 
-  if(updateCalculus)
+  if(bHasChanged)
   {
     DimInTileCalculus();
     DimInTileMapCalculus();
+    WriteMapFrameHeader();
   }
 
   WritePix(pY, uPitchLuma, m_uHeightInTileYFile, m_uPitchYFile);

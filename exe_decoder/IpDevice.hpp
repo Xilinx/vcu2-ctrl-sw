@@ -1,10 +1,11 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
 #include <functional>
 #include <set>
 #include <string>
+#include <vector>
 #include "lib_app/utils.hpp"
 #include "IpDeviceCommon.hpp"
 
@@ -34,7 +35,7 @@ public:
 
 private:
   std::set<std::string> const m_tDevices;
-  std::string m_tSelectedDevice;
+  std::vector<std::string> m_tSelectedDevices;
   AL_EDeviceType m_eDeviceType;
   AL_IDecScheduler* m_pScheduler = nullptr;
   std::shared_ptr<AL_TAllocator> m_pAllocator = nullptr;
@@ -42,6 +43,7 @@ private:
   AL_ITimer* m_pTimer = nullptr;
 
   void ConfigureRiscv();
+  void ConfigureMultiInstance(CIpDeviceParam const& param);
 };
 
 inline void* CIpDevice::GetScheduler(void)

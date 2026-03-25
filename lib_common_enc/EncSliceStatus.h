@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -50,4 +50,5 @@ typedef struct AL_TSliceStatus
   uint32_t CacheMissY1;
 
   uint32_t SyntaxElements;
+
 }AL_TEncSliceStatus;

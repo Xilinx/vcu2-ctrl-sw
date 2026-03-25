@@ -1,10 +1,11 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
 
 #include "lib_common/msg_common_interface.h"
 #include "lib_encode/lib_encoder.h"
+#include "lib_common/Error.h"
 #include "lib_common/BufferPixMapMeta.h"
 #include "lib_common/BufferStreamMeta.h"
 #include "lib_common_enc/RateCtrlStats.h"
@@ -97,10 +98,10 @@ struct msg_interface_create_encoder_req {
   uint64_t hWrapper;
   AL_TEncSettings settings;
 };
-DECLARE_FULL_REQ(msg_interface_create_encoder_req);
+DECLARE_FULL_REQUEST(msg_interface_create_encoder_req);
 
 struct msg_interface_create_encoder_reply {
-  int32_t ret;
+  AL_ERR eRet;
   uint64_t hEnc;
 };
 DECLARE_FULL_REPLY(msg_interface_create_encoder_reply);
@@ -108,7 +109,7 @@ DECLARE_FULL_REPLY(msg_interface_create_encoder_reply);
 struct msg_interface_destroy_encoder_req {
   uint64_t hEnc;
 };
-DECLARE_FULL_REQ(msg_interface_destroy_encoder_req);
+DECLARE_FULL_REQUEST(msg_interface_destroy_encoder_req);
 
 struct msg_interface_destroy_encoder_reply {
   uint32_t unused;
@@ -118,7 +119,7 @@ DECLARE_FULL_REPLY(msg_interface_destroy_encoder_reply);
 struct msg_interface_get_info_req {
   uint64_t hEnc;
 };
-DECLARE_FULL_REQ(msg_interface_get_info_req);
+DECLARE_FULL_REQUEST(msg_interface_get_info_req);
 
 struct msg_interface_get_info_reply {
   AL_TEncoderInfo tEncInfo;
@@ -134,7 +135,7 @@ struct msg_interface_push_stream_buffer_req {
   uint64_t pAddrStats;
   uint64_t uSizeStats;
 };
-DECLARE_FULL_REQ(msg_interface_push_stream_buffer_req);
+DECLARE_FULL_REQUEST(msg_interface_push_stream_buffer_req);
 
 struct msg_interface_push_stream_buffer_reply {
   uint8_t res;
@@ -153,7 +154,7 @@ struct msg_interface_process_req {
   uint64_t uSize;
   int32_t iLayerID;
 };
-DECLARE_FULL_REQ(msg_interface_process_req);
+DECLARE_FULL_REQUEST(msg_interface_process_req);
 
 struct msg_interface_process_reply {
   uint8_t res;
@@ -164,7 +165,7 @@ struct msg_interface_get_rec_req {
   uint64_t hEnc;
   int32_t iLayerID;
 };
-DECLARE_FULL_REQ(msg_interface_get_rec_req);
+DECLARE_FULL_REQUEST(msg_interface_get_rec_req);
 
 struct msg_interface_get_rec_reply {
   uint64_t pRec;
@@ -178,7 +179,7 @@ DECLARE_FULL_REPLY(msg_interface_get_rec_reply);
 struct msg_interface_get_last_error_req {
   uint64_t hEnc;
 };
-DECLARE_FULL_REQ(msg_interface_get_last_error_req);
+DECLARE_FULL_REQUEST(msg_interface_get_last_error_req);
 
 struct msg_interface_release_rec_req {
   uint64_t hEnc;
@@ -186,7 +187,7 @@ struct msg_interface_release_rec_req {
   AL_TReconstructedInfo recInfo;
   int32_t iLayerID;
 };
-DECLARE_FULL_REQ(msg_interface_release_rec_req);
+DECLARE_FULL_REQUEST(msg_interface_release_rec_req);
 
 struct msg_interface_release_rec_reply {
   uint32_t unused;
@@ -202,11 +203,11 @@ struct msg_interface_notify_req {
   uint64_t hEnc;
   uint32_t cmd;
   int32_t iAhead;
-  int32_t iNumFrame;
+  int64_t iNumFrame;
   int32_t iGMV_x;
   int32_t iGMV_y;
 };
-DECLARE_FULL_REQ(msg_interface_notify_req);
+DECLARE_FULL_REQUEST(msg_interface_notify_req);
 
 struct msg_interface_notify_reply {
   int32_t res;
@@ -243,7 +244,7 @@ struct msg_interface_smart_req {
   int8_t iQp2Offset;
   bool useAutoQP;
 };
-DECLARE_FULL_REQ(msg_interface_smart_req);
+DECLARE_FULL_REQUEST(msg_interface_smart_req);
 
 struct msg_interface_smart_reply {
   int32_t res;
@@ -252,9 +253,9 @@ DECLARE_FULL_REPLY(msg_interface_smart_reply);
 
 struct msg_interface_hdr_req {
   uint64_t hEnc;
- AL_THDRSEIs pHDRSEIs;
+  AL_THDRSEIs pHDRSEIs;
 };
-DECLARE_FULL_REQ(msg_interface_hdr_req);
+DECLARE_FULL_REQUEST(msg_interface_hdr_req);
 
 struct msg_interface_hdr_reply {
   int32_t res;

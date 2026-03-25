@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "JpegParser.h"
@@ -40,7 +40,7 @@ static bool IsBitdepthSupported(AL_TDecJpegParam* pJP)
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
+static AL_EParseResult ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 {
   pJP->bitdepth = u(pRP, 8);
 
@@ -76,14 +76,14 @@ static AL_PARSE_RESULT ParseFrameHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* p
   else if((pJP->tJpeg.luma_vi == pJP->tJpeg.chroma_vi) && (pJP->tJpeg.luma_hi == pJP->tJpeg.chroma_hi))
     pJP->chroma_mode = AL_CHROMA_4_4_4;
   else
-    return AL_CONCEAL;
+    return AL_PARSE_CONCEAL;
 
   pJP->tJpeg.loadTable = 1;
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
+static AL_EParseResult ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP)
 {
   int32_t num_comp = u(pRP, 8);
 
@@ -111,11 +111,11 @@ static AL_PARSE_RESULT ParseScanHeader(AL_TDecJpegParam* pJP, AL_TRbspParser* pR
   }
 
   skip(pRP, 24); // skip ss, se, ah, al
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segment_length)
+static AL_EParseResult ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int32_t segment_length)
 {
   int32_t iCurOffset = offset(pRP) >> 3;
   int32_t iEndOffset = iCurOffset + segment_length;
@@ -138,7 +138,7 @@ static AL_PARSE_RESULT ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int
     iCurOffset = offset(pRP) >> 3;
   }
 
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
@@ -249,7 +249,7 @@ static void ResetQuantTable(uint8_t* pBuf)
 }
 
 /*****************************************************************************/
-AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal)
+AL_EParseResult AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pQuant, TBuffer* pHuff, TBuffer* pMinMaxVal)
 {
   EJpeg_Marker eMarker = UNKNOWN_MARKER;
   (void)pQuant;
@@ -266,12 +266,12 @@ AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP,
     {
     case SOS_MARKER:
 
-      COMPLY(ParseScanHeader(pJP, pRP) == AL_OK);
+      COMPLY(ParseScanHeader(pJP, pRP) == AL_PARSE_OK);
       break;
 
     case DQT_MARKER:
 
-      COMPLY(ParseQuantTable(pRP, pQuant, segment_length) == AL_OK);
+      COMPLY(ParseQuantTable(pRP, pQuant, segment_length) == AL_PARSE_OK);
       break;
 
     case DHT_MARKER:
@@ -294,7 +294,7 @@ AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP,
 
       if(IsFrameHeader(eMarker))
       {
-        COMPLY(ParseFrameHeader(pJP, pRP) == AL_OK);
+        COMPLY(ParseFrameHeader(pJP, pRP) == AL_PARSE_OK);
       }
       else
         skip(pRP, segment_length * 8);
@@ -303,5 +303,5 @@ AL_PARSE_RESULT AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP,
   }
 
   BuildMinMaxTable(pJP, pMinMaxVal);
-  return AL_OK;
+  return AL_PARSE_OK;
 }

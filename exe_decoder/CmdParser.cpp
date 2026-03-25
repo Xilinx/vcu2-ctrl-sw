@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <algorithm>
@@ -16,6 +16,8 @@ extern "C"
 #include "lib_common/PicFormat.h"
 #include "lib_common/Round.h"
 #include "lib_rtos/utils.h"
+#include "lib_common/AvcLevels.h"
+#include "lib_common/HevcLevels.h"
 }
 
 using namespace std;
@@ -228,21 +230,17 @@ static void ParsePreAllocArgs(AL_TStreamSettings* settings, AL_ECodec codec, str
     GetExpectedSeparator(ss, ':');
     ss >> settings->iMaxRef;
   }
-  switch(codec)
+
+  if(codec == AL_CODEC_AVC)
   {
-  case AL_CODEC_AVC:
-  case AL_CODEC_HEVC:
-
-    if(settings->iLevel < 10 || settings->iLevel > 62)
+    if(!AL_AVC_IsLevel(settings->iLevel))
       throw runtime_error("The level does not match the codec");
-    break;
-  case AL_CODEC_VVC:
+  }
 
-    if(settings->iLevel < 10 || settings->iLevel > 63)
+  if(codec == AL_CODEC_HEVC)
+  {
+    if(!AL_HEVC_IsLevel(settings->iLevel))
       throw runtime_error("The level does not match the codec");
-    break;
-  default:
-    break;
   }
 
   if(string(chroma) == "400")
@@ -276,9 +274,9 @@ static bool IsPrimaryOutputFormatAllowed(AL_EFbStorageMode mode)
 }
 
 /******************************************************************************/
-static bool IsSecondOutputFormatAllowed(AL_EFbStorageMode storageMode)
+static bool IsSecondOutputFormatAllowed(AL_TPicFormat const* pPicFormat)
 {
-  bool bAllowed = (AL_FB_RASTER == storageMode);
+  bool bAllowed = (AL_FB_RASTER == pPicFormat->eStorageMode);
 
   return bAllowed;
 }
@@ -306,7 +304,7 @@ static void ProcessOutputArgs(Config& config, const string& sRasterOut)
                                      pOutputSettings->tPicFormat.bMSB;
   }
 
-  if(pOutputSettings->bCustomFormat && !IsSecondOutputFormatAllowed(pOutputSettings->tPicFormat.eStorageMode))
+  if(pOutputSettings->bCustomFormat && !IsSecondOutputFormatAllowed(&pOutputSettings->tPicFormat))
     throw runtime_error("Second output format is not allowed !");
 
   if(!IsPrimaryOutputFormatAllowed(config.tDecSettings.eFBStorageMode))
@@ -395,14 +393,14 @@ Config ParseCommandLine(int32_t argc, char* argv[])
   opt.addString("--output,--out,-out,--o,-o", &config.sMainOut, "Output YUV");
 
   opt.addFlag("--avc,-avc", &config.tDecSettings.eCodec,
-              "Specify the input bitstream codec (default: HEVC)",
+              string("Specify the input bitstream codec (default: ") + string(AL_CodecToString(AL_DEC_DEFAULT_CODEC)) + string(")"),
               AL_CODEC_AVC);
 
   opt.addFlag("--hevc,-hevc", &config.tDecSettings.eCodec,
-              "Specify the input bitstream codec (default: HEVC)",
+              string("Specify the input bitstream codec (default: ") + string(AL_CodecToString(AL_DEC_DEFAULT_CODEC)) + string(")"),
               AL_CODEC_HEVC);
   opt.addFlag("--jpeg,-jpeg", &config.tDecSettings.eCodec,
-              "Specify the input bitstream codec (default: HEVC)",
+              string("Specify the input bitstream codec (default: ") + string(AL_CodecToString(AL_DEC_DEFAULT_CODEC)) + string(")"),
               AL_CODEC_JPEG);
   opt.addInt("--framerate,--fps,-fps", &fps, "force framerate");
   opt.addCustom("--clock,--clk,-clk", &config.tDecSettings.uClkRatio, &IntWithOffset<1000>, "Set clock ratio, (0 for 1000, 1 for 1001)", "number");
@@ -456,6 +454,7 @@ Config ParseCommandLine(int32_t argc, char* argv[])
 
   string preAllocArgs = "";
   opt.addString("--prealloc-args", &preAllocArgs, "Specify stream's parameters: 'widthxheight:video-mode:chroma-mode:bit-depth:profile:level' for example '1920x1080:progr:422:10:HEVC_MAIN:5'. video-mode values are: unkwn, progr or inter. Be careful cast is important.");
+  opt.addUint("--prealloc-nb-instances", &config.tDecSettings.tStream.uNumInstances, "Set the number of instances used to decode the input stream");
   opt.addCustom("--output-position", &config.tDecSettings.tOutputPosition, &CoupleWithSeparator<AL_TPosition, ','>, "Specify the position of the decoded frame in frame buffer");
 
   opt.addFlag("--decode-intraonly", &config.tDecSettings.tStream.bDecodeIntraOnly, "Decode Only I Frames");
@@ -465,6 +464,11 @@ Config ParseCommandLine(int32_t argc, char* argv[])
   opt.addInt("--max-frames", &config.iMaxFrames, "Abort after max number of decoded frames (approximative abort)");
   opt.addInt("--loop,-loop", &config.iLoop, "Number of Decoding loop (optional)");
   opt.addInt("--timeout", &config.iTimeoutInSeconds, "Specify timeout in seconds");
+
+  opt.addOption("--multi-instance,-multi-inst", [&](string)
+  {
+    config.eSchedulerType = AL_ESchedulerType::AL_SCHEDULER_TYPE_MULTIINST;
+  }, "Use the multi instance scheduler");
 
   opt.addOption("--embedded,-embedded", [&](string)
   {

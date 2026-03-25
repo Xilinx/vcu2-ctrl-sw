@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -46,11 +46,3 @@ int32_t AL_DecGetAllocSize_Frame_MapPlane(AL_TPicFormat const* pPicFormat, AL_TD
 *****************************************************************************/
 AL_TMetaData* AL_CreateRecBufMetaData(AL_TDimension tDim, int32_t iPitch, TFourCC tFourCC);
 
-AL_DEPRECATED("Use AL_DecGetAllocSize_Frame_PixPlane.")
-int32_t AL_DecGetAllocSize_Frame_Y(AL_EFbStorageMode eFbStorage, AL_TDimension tDim, int32_t iPitch);
-AL_DEPRECATED("Use AL_DecGetAllocSize_Frame_PixPlane.")
-int32_t AL_DecGetAllocSize_Frame_UV(AL_EFbStorageMode eFbStorage, AL_TDimension tDim, int32_t iPitch, AL_EChromaMode eChromaMode);
-AL_DEPRECATED("Use AL_DecGetAllocSize_Frame_MapPlane.")
-int32_t AL_DecGetAllocSize_Frame_MapY(AL_EFbStorageMode eFbStorage, bool bFrameBufferCompression, AL_TDimension tDim);
-AL_DEPRECATED("Use AL_DecGetAllocSize_Frame_MapPlane.")
-int32_t AL_DecGetAllocSize_Frame_MapUV(AL_EFbStorageMode eFbStorage, bool bFrameBufferCompression, AL_TDimension tDim, AL_EChromaMode eChromaMode);

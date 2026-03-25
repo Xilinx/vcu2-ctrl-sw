@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -13,6 +13,7 @@
 #include "DecoderCommon.h"
 #include "lib_common_dec/InternalError.h"
 #include "lib_common_dec/DecInfo.h"
+#include "lib_common/Index.h"
 #include "lib_rtos/types.h"
 
 typedef struct
@@ -36,9 +37,9 @@ UNIT_ERROR AL_Default_Decoder_DecodeOneUnit(AL_TDecoder* pAbsDec, AL_TCircBuffer
    \brief This function signal that a buffer as been fully parsed
    \param[in] pUserParam filled with the decoder context
    \param[in] tFrameID frame id for the picture manager
-   \param[in] iParsingID stream input id in the split input case.
+   \param[in] tParsingID stream input id in the split input case.
 *****************************************************************************/
-void AL_Default_Decoder_EndParsing(void* pUserParam, AL_TIndex tFrameID, int32_t iParsingID);
+void AL_Default_Decoder_EndParsing(void* pUserParam, AL_TIndex tFrameID, AL_TIndex tParsingID);
 
 /*****************************************************************************
    \brief This function performs DPB operations after frames decoding
@@ -80,7 +81,7 @@ AL_EFbStorageMode AL_Default_Decoder_GetDisplayStorageMode(AL_TDecCtx const* pCt
 *****************************************************************************/
 bool AL_Default_Decoder_HasOngoingFrame(AL_TDecCtx* pCtx);
 
-bool AL_Default_Decoder_CreateChannel(AL_TDecCtx* pCtx, void (* pfnEndParsing)(void*, uint8_t, int32_t), void (* pfnEndDecoding)(void*, AL_TDecPicStatus const*));
+bool AL_Default_Decoder_CreateChannel(AL_TDecCtx* pCtx, void (* pfnEndParsing)(void*, AL_TIndex, AL_TIndex), void (* pfnEndDecoding)(void*, AL_TDecPicStatus const*));
 
 void AL_Default_Decoder_Destroy(AL_TDecoder* pAbsDec);
 void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter);

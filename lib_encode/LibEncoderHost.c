@@ -1,10 +1,10 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "Encoder.h"
 #include "IP_EncoderCtx.h"
 #include "lib_encode/I_EncScheduler.h"
-#include "lib_encode/Com_Encoder.h"
+#include "lib_encode/Common_Encoder.h"
 #include "lib_encode/lib_encoder.h"
 #include "lib_encode/I_EncArch.h"
 #include "lib_encode/lib_encoder.h"
@@ -150,7 +150,7 @@ static void AL_Encoder_NotifyIsSkip_Host(AL_HEncoder hEnc)
 }
 
 /****************************************************************************/
-static void AL_Encoder_NotifyGMV_Host(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
+static void AL_Encoder_NotifyGMV_Host(AL_HEncoder hEnc, AL_64S iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   AL_TEncoder* pEnc = (AL_TEncoder*)hEnc;
   AL_Common_Encoder_NotifyGMV(pEnc->pCtx, iNumFrame, iGMV_x, iGMV_y);

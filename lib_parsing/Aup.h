@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -6,6 +6,7 @@
 #include "lib_common/SliceConsts.h"
 #include "lib_common/PicFormat.h"
 #include "lib_common/HDR.h"
+#include "lib_common/MultiInstanceSplit.h"
 
 #include "lib_common/HevcHeaders.h"
 typedef struct
@@ -28,6 +29,7 @@ typedef struct
   AL_TAvcSps* pActiveSPS;    // Holds only the currently active ParserSPS.
 
   AL_ESliceType ePictureType;
+  uint32_t uCurTemporalID;
 }AL_TAvcAup;
 
 typedef struct
@@ -40,5 +42,7 @@ typedef struct
   int32_t iRecoveryCnt;
   AL_THDRSEIs tParsedHDRSEIs; // The last parsed HDR SEIs
   AL_THDRSEIs tActiveHDRSEIs; // The active HDR SEIs in display order
+
+  AL_TMultiInstanceSplit tMultiInstanceSplit;
 
 }AL_TAup;

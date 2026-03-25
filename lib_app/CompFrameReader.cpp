@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include <fstream>
@@ -214,10 +214,10 @@ void CompFrameReader::ComputeBufferSizes(TResolutionInfos& tResInfo)
   tResInfo.uBufSizeMapC = tResInfo.tRes.uPitchMap * tResInfo.tRes.uHeightInMapTilesC;
 }
 
-CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(uint32_t uFrameIdx)
+CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(AL_64U uFrameIdx)
 {
-  uint32_t uResIdx = 0;
-  uint32_t uResFirstFrameIdx = 0;
+  AL_64U uResIdx = 0;
+  AL_64U uResFirstFrameIdx = 0;
 
   auto resIt = m_vResolutions.begin();
 
@@ -231,14 +231,16 @@ CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(uint32_t uFrameIdx)
   return GoTo(uResIdx, uFrameIdx - uResFirstFrameIdx);
 }
 
-CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(uint32_t uResIdx, uint32_t uResFrameIdx)
+CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(AL_64U uResIdx, AL_64U uResFrameIdx)
 {
   if(uResIdx < m_vResolutions.size() && uResFrameIdx < m_vResolutions[uResIdx].uResFrameCnt)
   {
     auto& res = m_vResolutions[uResIdx];
 
-    m_recFile.seekg(res.tRecStart + streampos(GetSizePicRec(res) * uResFrameIdx));
-    m_mapFile.seekg(res.tMapStart + streampos(GetSizePicMap(res) * uResFrameIdx));
+    {
+      m_recFile.seekg(res.tRecStart + streampos(GetSizePicRec(res) * uResFrameIdx));
+      m_mapFile.seekg(res.tMapStart + streampos(GetSizePicMap(res) * uResFrameIdx));
+    }
 
     m_readResult = uResIdx != m_uCurrentResIdx ? NEW_RESOLUTION_FRAME_RED : FRAME_RED;
   }
@@ -256,11 +258,11 @@ CompFrameReader::CompFrameReadResult CompFrameReader::GoTo(uint32_t uResIdx, uin
   return m_readResult;
 }
 
-uint32_t CompFrameReader::GetCurrentFrameIdx(void)
+AL_64U CompFrameReader::GetCurrentFrameIdx(void)
 {
-  uint32_t uFrameCnt = m_uCurrentResFrameIdx;
+  AL_64U uFrameCnt = m_uCurrentResFrameIdx;
 
-  for(int32_t i = m_uCurrentResIdx - 1; i >= 0; --i)
+  for(AL_64S i = m_uCurrentResIdx - 1; i >= 0; --i)
     uFrameCnt += m_vResolutions[m_uCurrentResIdx].uResFrameCnt;
 
   return uFrameCnt;
@@ -310,16 +312,16 @@ bool CompFrameReader::ReadFrame(uint8_t* pBufY, size_t bufYSize, uint8_t* pBufC1
     GoTo(0);
   }
 
-  ReadComponent(pBufY, bufYSize, pBufMapY, bufMapYSize, false);
+  ReadComponent(pBufY, bufYSize, pBufMapY, bufMapYSize, 0);
 
   auto& res = m_vResolutions[m_uCurrentResIdx];
 
   if(AL_CHROMA_MONO != res.tHead.tPicFormat.eChromaMode)
   {
-    ReadComponent(pBufC1, bufC1Size, pBufMapC1, bufMapC1Size, true);
+    ReadComponent(pBufC1, bufC1Size, pBufMapC1, bufMapC1Size, 1);
 
     if(AL_PLANE_MODE_PLANAR == res.tHead.tPicFormat.ePlaneMode)
-      ReadComponent(pBufC2, bufC2Size, pBufMapC2, bufMapC2Size, true);
+      ReadComponent(pBufC2, bufC2Size, pBufMapC2, bufMapC2Size, 2);
   }
 
   ++m_uCurrentResFrameIdx;
@@ -332,11 +334,17 @@ bool CompFrameReader::ReadFrame(uint8_t* pBufY, size_t bufYSize, uint8_t* pBufC1
   return true;
 }
 
-void CompFrameReader::ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, bool bChroma)
+void CompFrameReader::ReadComponent(uint8_t* pBuf, size_t bufSize, uint8_t* pBufMap, size_t bufMapSize, uint8_t uComponentIdx)
 {
   auto& res = m_vResolutions[m_uCurrentResIdx];
-  ParseBuffer(m_recFile, pBuf, bufSize, bChroma ? res.uBufSizeC : res.uBufSizeY);
-  ParseBuffer(m_mapFile, pBufMap, bufMapSize, bChroma ? res.uBufSizeMapC : res.uBufSizeMapY);
+
+  bool bChroma = uComponentIdx > 0;
+
+  uint32_t uRecSize = bChroma ? res.uBufSizeC : res.uBufSizeY;
+  uint32_t uMapSize = bChroma ? res.uBufSizeMapC : res.uBufSizeMapY;
+
+  ParseBuffer(m_recFile, pBuf, bufSize, uRecSize);
+  ParseBuffer(m_mapFile, pBufMap, bufMapSize, uMapSize);
 }
 
 uint32_t CompFrameReader::GetNumChromaPlane(TResolutionInfos const& tResInfo) const
@@ -401,18 +409,20 @@ bool CompFrameReader::ReadFrame(AL_TBuffer* pBuffer)
   if(uPitchMap != res.tRes.uPitchMap)
     throw runtime_error("uPitchMap should be equal to res.tRes.uPitchMap");
 
-  return ReadFrame(pY, res.uBufSizeY, pC1, res.uBufSizeC, pC2, res.uBufSizeC,
-                   pMapY, res.uBufSizeMapY, pMapC1, res.uBufSizeMapC, pMapC2, res.uBufSizeMapC);
+  bool bRes = ReadFrame(pY, res.uBufSizeY, pC1, res.uBufSizeC, pC2, res.uBufSizeC,
+                        pMapY, res.uBufSizeMapY, pMapC1, res.uBufSizeMapC, pMapC2, res.uBufSizeMapC);
+
+  return bRes;
 }
 
-void CompFrameReader::SeekAbsolute(uint32_t uFrameIdx)
+void CompFrameReader::SeekAbsolute(AL_64U uFrameIdx)
 {
   GoTo(uFrameIdx);
 }
 
-void CompFrameReader::SeekRelative(int32_t iFrameIdxDelta)
+void CompFrameReader::SeekRelative(AL_64S iFrameIdxDelta)
 {
-  int32_t iFrameIdx = int(GetCurrentFrameIdx()) + iFrameIdxDelta;
+  AL_64S iFrameIdx = int(GetCurrentFrameIdx()) + iFrameIdxDelta;
 
   if(iFrameIdx < 0)
     iFrameIdx = 0;

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -159,49 +159,6 @@ static void AL_FlushBuffers(AL_TDecCtx* pCtx)
   // Stream buffer was already flushed for start-code detection.
 }
 
-/*****************************************************************************/
-static void AL_SetBufferAddrs(AL_TDecCtx* pCtx, AL_TDecBufferAddrs* pBufAddrs)
-{
-  AL_TDecBuffers* pPictBuffers = &pCtx->tPoolPicBuffers[pCtx->uToggle];
-  pBufAddrs->pCompData = pPictBuffers->tCompData.tMD.uPhysicalAddr;
-  pBufAddrs->pCompMap = pPictBuffers->tCompMap.tMD.uPhysicalAddr;
-  pBufAddrs->pListRef = pPictBuffers->tListRef.tMD.uPhysicalAddr;
-  pBufAddrs->pMV = pPictBuffers->tMV.tMD.uPhysicalAddr;
-  pBufAddrs->pPoc = pPictBuffers->tPoc.tMD.uPhysicalAddr;
-  pBufAddrs->tDecBuffers.pRecY = pPictBuffers->tRecY.tMD.uPhysicalAddr;
-  pBufAddrs->tDecBuffers.pRecC1 = pPictBuffers->tRecC1.tMD.uPhysicalAddr;
-  pBufAddrs->tDecBuffers.pRecFbcMapY = pCtx->pChanParam->bFrameBufferCompression ? pPictBuffers->tRecFbcMapY.tMD.uPhysicalAddr : 0;
-  pBufAddrs->tDecBuffers.pRecFbcMapC1 = pCtx->pChanParam->bFrameBufferCompression ? pPictBuffers->tRecFbcMapC1.tMD.uPhysicalAddr : 0;
-  pBufAddrs->tDecBuffers.pRecC2 = pPictBuffers->tRecC2.tMD.uPhysicalAddr;
-  pBufAddrs->tDecBuffers.pRecFbcMapC2 = pCtx->pChanParam->bFrameBufferCompression ? pPictBuffers->tRecFbcMapC2.tMD.uPhysicalAddr : 0;
-  pBufAddrs->pScl = pPictBuffers->tScl.tMD.uPhysicalAddr;
-  pBufAddrs->pWP = pPictBuffers->tWP.tMD.uPhysicalAddr;
-  pBufAddrs->pStream = pPictBuffers->tStream.tMD.uPhysicalAddr;
-
-  Rtos_Assert(pPictBuffers->tStream.tMD.uSize > 0);
-  pBufAddrs->uStreamSize = pPictBuffers->tStream.tMD.uSize;
-  pBufAddrs->tDecBuffers.uBitdepth = pPictBuffers->uBitdepth;
-  pBufAddrs->tDecBuffers.uPitch = pPictBuffers->uPitch;
-
-  if(pCtx->pChanParam->tOutputSettings.bCustomFormat)
-  {
-    pBufAddrs->tDecBuffers.pRecSecondOutputY = pPictBuffers->tRecSecondOutputY.tMD.uPhysicalAddr;
-    pBufAddrs->tDecBuffers.pRecSecondOutputC1 = pPictBuffers->tRecSecondOutputC1.tMD.uPhysicalAddr;
-    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = pPictBuffers->uBitdepthSecondOutput;
-    pBufAddrs->tDecBuffers.uPitchSecondOutput = pPictBuffers->uPitchSecondOutput;
-    pBufAddrs->tDecBuffers.pRecSecondOutputC2 = pPictBuffers->tRecSecondOutputC2.tMD.uPhysicalAddr;
-  }
-  else
-  {
-    pBufAddrs->tDecBuffers.pRecSecondOutputY = 0;
-    pBufAddrs->tDecBuffers.pRecSecondOutputC1 = 0;
-    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = 0;
-    pBufAddrs->tDecBuffers.uPitchSecondOutput = 0;
-    pBufAddrs->tDecBuffers.pRecSecondOutputC2 = 0;
-  }
-
-}
-
 static void SetBufferHandleMetaData(AL_TDecCtx* pCtx, bool bConceal)
 {
   if(!pCtx->pInputBuffer)
@@ -239,7 +196,7 @@ static void UpdateStreamOffset(AL_TDecCtx* pCtx)
   Rtos_ReleaseMutex(pCtx->DecMutex);
 }
 
-static void decodeOneSlice(AL_TDecCtx* pCtx, uint16_t uSliceID, AL_TDecBufferAddrs* pBufAddrs)
+static void decodeOneSlice(AL_TDecCtx* pCtx, uint16_t uSliceID, AL_TDecBuffers* pPictBuffers)
 {
   AL_TDecSliceParam* pSP_v = &(((AL_TDecSliceParam*)pCtx->tPoolSliceParams[pCtx->uToggle].tMD.pVirtualAddr)[uSliceID]);
   AL_PADDR pSP_p = (AL_PADDR)(uintptr_t)&(((AL_TDecSliceParam*)(uintptr_t)pCtx->tPoolSliceParams[pCtx->uToggle].tMD.uPhysicalAddr)[uSliceID]);
@@ -249,7 +206,8 @@ static void decodeOneSlice(AL_TDecCtx* pCtx, uint16_t uSliceID, AL_TDecBufferAdd
   // The HandleMetaData handle order should be the same as the slice order
   // as we add them each time we send one.
   pSP_v->uParsingId = uSliceID;
-  AL_IDecScheduler_DecodeOneSlice(pCtx->pScheduler, pCtx->hChannel, &pCtx->tPoolPicParams[pCtx->uToggle], pBufAddrs, &SliceParam);
+  AL_IDecScheduler_DecodeOneSlice(pCtx->pScheduler, pCtx->hChannel, &pCtx->tPoolPicParams[pCtx->uToggle], pPictBuffers, &SliceParam);
+  pCtx->tConceal.iSliceDecodeIssued++;
 }
 
 /*****************************************************************************/
@@ -269,21 +227,25 @@ void AL_LaunchSliceDecoding(AL_TDecCtx* pCtx, bool bIsLastAUNal, bool hasPreviou
     if(pPrevSP->eSliceType == AL_SLICE_CONCEAL && uSliceID == 1)
     {
       AL_FlushBuffers(pCtx);
-      AL_SetBufferAddrs(pCtx, &pCtx->BufAddrs);
+      pCtx->PictBuffers = pCtx->tPoolPicBuffers[pCtx->uToggle];
       SetBufferHandleMetaData(pCtx, true);
     }
-    decodeOneSlice(pCtx, uSliceID - 1, &pCtx->BufAddrs);
+    decodeOneSlice(pCtx, uSliceID - 1, &pCtx->PictBuffers);
   }
 
   AL_FlushBuffers(pCtx);
-  AL_SetBufferAddrs(pCtx, &pCtx->BufAddrs);
-  SetBufferHandleMetaData(pCtx, false);
+  pCtx->PictBuffers = pCtx->tPoolPicBuffers[pCtx->uToggle];
+
+  if((pCtx->tConceal.iSliceDecodeIssued > 0) && (!hasPreviousSlice))
+    SetBufferHandleMetaData(pCtx, true); /* multiple slice decode in the same NAL, so need to control buffer release*/
+  else
+    SetBufferHandleMetaData(pCtx, false);
 
   if(!bIsLastAUNal)
     return;
 
   if(pPrevSP == NULL || !pPrevSP->bIsLastSlice)
-    decodeOneSlice(pCtx, uSliceID, &pCtx->BufAddrs);
+    decodeOneSlice(pCtx, uSliceID, &pCtx->PictBuffers);
 
   pCtx->tCurrentFrameCtx.uCurTileID = 0;
 
@@ -298,8 +260,7 @@ void AL_LaunchFrameDecoding(AL_TDecCtx* pCtx)
 {
   AL_FlushBuffers(pCtx);
 
-  AL_TDecBufferAddrs BufAddrs;
-  AL_SetBufferAddrs(pCtx, &BufAddrs);
+  AL_TDecBuffers* pPictBuffers = &pCtx->tPoolPicBuffers[pCtx->uToggle];
   SetBufferHandleMetaData(pCtx, false);
 
   UpdateStreamOffset(pCtx);
@@ -309,7 +270,7 @@ void AL_LaunchFrameDecoding(AL_TDecCtx* pCtx)
   // ToDo : #if AL_ENABLE_ARCH_WITHOUT_SCHEDULER
   if(pCtx->pScheduler)
   {
-    AL_IDecScheduler_DecodeOneFrame(pCtx->pScheduler, pCtx->hChannel, &pCtx->tPoolPicParams[pCtx->uToggle], &BufAddrs, &pCtx->tPoolSliceParams[pCtx->uToggle].tMD);
+    AL_IDecScheduler_DecodeOneFrame(pCtx->pScheduler, pCtx->hChannel, &pCtx->tPoolPicParams[pCtx->uToggle], pPictBuffers, &pCtx->tPoolSliceParams[pCtx->uToggle].tMD);
   }
 
   pCtx->tCurrentFrameCtx.uCurTileID = 0;
@@ -334,20 +295,20 @@ static void AL_InitRefBuffers(AL_TDecCtx* pCtx, AL_TDecBuffers* pPicBuffers)
     while(tNodeID < AL_REF_MNGR_MAX_BUF_SIZE && pCtx->uNumRef[iOffset] < AL_MAX_REF)
     {
       AL_EMarkingRef eMarkingRef = AL_Dpb_GetMarkingFlag(pDpb, tNodeID);
-      uint8_t uFrameId = AL_Dpb_GetFrmID_FromNode(pDpb, tNodeID);
-      uint8_t tMvID = AL_Dpb_GetMvID_FromNode(pDpb, tNodeID);
+      AL_TIndex tFrameId = AL_Dpb_GetFrmID_FromNode(pDpb, tNodeID);
+      AL_TIndex tMvID = AL_Dpb_GetMvID_FromNode(pDpb, tNodeID);
 
-      if(IS_NODE_VALID(uFrameId) && IS_NODE_VALID(tMvID) && (eMarkingRef != UNUSED_FOR_REF) && (eMarkingRef != NON_EXISTING_REF))
+      if(IS_NODE_VALID(tFrameId) && IS_NODE_VALID(tMvID) && (eMarkingRef != UNUSED_FOR_REF) && (eMarkingRef != NON_EXISTING_REF))
       {
-        pCtx->uFrameIDRefList[iOffset][pCtx->uNumRef[iOffset]] = uFrameId;
-        pCtx->uMvIDRefList[iOffset][pCtx->uNumRef[iOffset]] = tMvID;
+        pCtx->tFrameIDRefList[iOffset][pCtx->uNumRef[iOffset]] = tFrameId;
+        pCtx->tMvIDRefList[iOffset][pCtx->uNumRef[iOffset]] = tMvID;
         ++pCtx->uNumRef[iOffset];
       }
 
       ++tNodeID;
     }
 
-    AL_PictMngr_LockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->uFrameIDRefList[iOffset], pCtx->uMvIDRefList[iOffset]);
+    AL_PictMngr_LockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->tFrameIDRefList[iOffset], pCtx->tMvIDRefList[iOffset]);
   }
 
   // prepare buffers
@@ -385,7 +346,7 @@ void AL_CancelFrameBuffers(AL_TDecCtx* pCtx)
   AL_PictMngr_CancelFrame(&pCtx->PictMngr);
 
   int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
-  AL_PictMngr_UnlockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->uFrameIDRefList[iOffset], pCtx->uMvIDRefList[iOffset]);
+  AL_PictMngr_UnlockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->tFrameIDRefList[iOffset], pCtx->tMvIDRefList[iOffset]);
   UpdateContextAtEndOfFrame(pCtx);
   Rtos_ReleaseSemaphore(pCtx->Sem);
 }
@@ -435,7 +396,7 @@ void AL_TerminatePreviousCommand(AL_TDecCtx* pCtx, AL_TDecPicParam const* pPicPa
 }
 
 /*****************************************************************************/
-void AL_AVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSliceParam, AL_TAvcSliceHdr const* pSlice, AL_TScl const* pSclLst, AL_EChromaMode eChromaMode, AL_TDecBuffers* pPicBuffers)
+void AL_AVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSliceParam, AL_TAvcSliceHdr const* pSlice, AL_TScalingList const* pSclLst, AL_EChromaMode eChromaMode, AL_TDecBuffers* pPicBuffers)
 {
   if(pCtx->tCurrentFrameCtx.eBufStatus == DEC_FRAME_BUF_RESERVED)
   {
@@ -448,7 +409,7 @@ void AL_AVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSli
 }
 
 /*****************************************************************************/
-void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPicParam, AL_TDecBuffers* pPicBuffers, AL_TDecSliceParam* pSliceParam, AL_TAvcSliceHdr* pSlice, bool bIsLastVclNalInAU, bool bIsValid)
+void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScalingList* pSCL, AL_TDecPicParam* pPicParam, AL_TDecBuffers* pPicBuffers, AL_TDecSliceParam* pSliceParam, AL_TAvcSliceHdr* pSlice, bool bIsLastVclNalInAU, bool bIsValid)
 {
   // fast access
   uint16_t uSliceID = pCtx->tCurrentFrameCtx.uNumSlice;
@@ -458,11 +419,11 @@ void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPi
   pPicParam->iFrmNum = pCtx->iNumFrmBlk1;
   pPicParam->uUserParam = pCtx->uToggle;
 
-  AL_AVC_InitHWCommandBuffers(pCtx, pSliceParam, pSlice, (AL_TScl const*)pSCL, pPicParam->eChromaMode, pPicBuffers);
+  AL_AVC_InitHWCommandBuffers(pCtx, pSliceParam, pSlice, (AL_TScalingList const*)pSCL, pPicParam->eChromaMode, pPicBuffers);
 
   if(pPrevSP && !bIsValid && bIsLastVclNalInAU)
   {
-    AL_TerminatePreviousCommand(pCtx, pPicParam, pSliceParam, pPicBuffers, bIsLastVclNalInAU, true);
+    AL_TerminatePreviousCommand(pCtx, pPicParam, pSliceParam, pPicBuffers, bIsLastVclNalInAU, false);
     return;
   }
 
@@ -471,7 +432,7 @@ void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPi
     pSliceParam->tColocPicID = pPrevSP->tColocPicID;
 
   // stock command registers in memory
-  AL_TerminatePreviousCommand(pCtx, pPicParam, pSliceParam, pPicBuffers, false, true);
+  AL_TerminatePreviousCommand(pCtx, pPicParam, pSliceParam, pPicBuffers, false, false);
 
   if(pSliceParam->uSliceFirstLcu)
     pSliceParam->uFirstLcuTileId = pSliceParam->bDependentSlice ? pPrevSP->uFirstLcuTileId : pCtx->tCurrentFrameCtx.uCurTileID;
@@ -482,9 +443,8 @@ void AL_AVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPi
     AL_TerminateCurrentCommand(pCtx, pPicParam, pSliceParam);
 }
 
-// static int32_t dumbCounter = 0;
 /*****************************************************************************/
-void AL_HEVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSliceParam, AL_THevcSliceHdr const* pSlice, AL_TScl const* pSclLst, AL_TDecBuffers* pPicBuffers)
+void AL_HEVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSliceParam, AL_THevcSliceHdr const* pSlice, AL_TScalingList const* pSclLst, AL_TDecBuffers* pPicBuffers)
 {
   if(pCtx->tCurrentFrameCtx.eBufStatus == DEC_FRAME_BUF_RESERVED)
   {
@@ -500,7 +460,7 @@ void AL_HEVC_InitHWCommandBuffers(AL_TDecCtx* pCtx, AL_TDecSliceParam const* pSl
 }
 
 /*****************************************************************************/
-void AL_HEVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pPicParam, AL_TDecBuffers* pPicBuffers, AL_TDecSliceParam* pSliceParam, AL_THevcSliceHdr* pSlice, bool bIsLastVclNalInAU, bool bIsValid)
+void AL_HEVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScalingList* pSCL, AL_TDecPicParam* pPicParam, AL_TDecBuffers* pPicBuffers, AL_TDecSliceParam* pSliceParam, AL_THevcSliceHdr* pSlice, bool bIsLastVclNalInAU, bool bIsValid)
 {
   // fast access
   uint16_t uSliceID = pCtx->tCurrentFrameCtx.uNumSlice;
@@ -509,7 +469,7 @@ void AL_HEVC_PrepareCommand(AL_TDecCtx* pCtx, AL_TScl* pSCL, AL_TDecPicParam* pP
   pPicParam->iFrmNum = pCtx->iNumFrmBlk1;
   pPicParam->uUserParam = pCtx->uToggle;
 
-  AL_HEVC_InitHWCommandBuffers(pCtx, pSliceParam, pSlice, (AL_TScl const*)pSCL, pPicBuffers);
+  AL_HEVC_InitHWCommandBuffers(pCtx, pSliceParam, pSlice, (AL_TScalingList const*)pSCL, pPicBuffers);
 
   if(pPrevSP && !bIsValid && bIsLastVclNalInAU)
   {

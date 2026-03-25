@@ -1,9 +1,9 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "SearchDecUnit.h"
 #include "lib_common/Nuts.h"
-#include "lib_common/SEI.h"
+#include "lib_common/SeiInternal.h"
 #include "lib_common/Utils.h"
 #include "lib_common/AvcUtils.h"
 #include "lib_common/HevcUtils.h"
@@ -160,13 +160,12 @@ static bool checkSeiUUID(uint8_t const* pBufs, AL_TNal const* pNal, AL_ECodec eC
 
   if(eCodec == AL_CODEC_AVC)
     iStart = 6;
-  int32_t const iSize = ARRAY_SIZE(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
 
-  for(int32_t i = 0; i < iSize; i++)
+  for(int32_t i = 0; i < UUID_SIZE; i++)
   {
     int32_t iPosition = (pNal->tStartCode.uPosition + iStart + i) % iTotalSize;
 
-    if(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID[i] != pBufs[iPosition])
+    if(ALLEGRO_NUM_SLICES_SEI_UUID[i] != pBufs[iPosition])
       return false;
   }
 
@@ -182,7 +181,7 @@ static int32_t getNumSliceInSei(uint8_t const* pBufs, AL_TNal* pNal, AL_ECodec e
 
   if(eCodec == AL_CODEC_AVC)
     iStart = 6;
-  int32_t const iSize = ARRAY_SIZE(SEI_PREFIX_USER_DATA_UNREGISTERED_UUID);
+  int32_t const iSize = ARRAY_SIZE(ALLEGRO_NUM_SLICES_SEI_UUID);
   int32_t iPosition = (pNal->tStartCode.uPosition + iStart + iSize) % iTotalSize;
   return pBufs[iPosition];
 }

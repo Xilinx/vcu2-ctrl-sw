@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "IpDevice.hpp"
@@ -21,7 +21,7 @@ extern "C"
 #include "lib_common/Allocator.h"
 #include "lib_rtos/utils.h"
 #include "lib_fpga/DmaAlloc.h"
-#include "lib_log/LoggerInterface.h"
+#include "lib_log/I_Logger.h"
 #include "lib_log/TimerSoftware.h"
 }
 
@@ -38,10 +38,10 @@ void CIpDevice::ConfigureRiscv(void)
   uint32_t fw_version;
 
   m_pScheduler = nullptr;
-  m_ctx = AL_Riscv_Decode_CreateCtx(this->m_tSelectedDevice.c_str());
+  m_ctx = AL_Riscv_Decode_CreateCtx(this->m_tSelectedDevices[0].c_str());
 
   if(!m_ctx)
-    throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevice + ")");
+    throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevices[0] + ")");
 
   fw_version = AL_Riscv_Decode_Get_FwVersion(m_ctx);
 
@@ -80,7 +80,7 @@ CIpDevice::CIpDevice(CIpDeviceParam const& param, AL_EDeviceType eDeviceType, st
   {
     if(this->m_tDevices.size() != 1)
       throw runtime_error("Embedded device doesn't support multi devices");
-    this->m_tSelectedDevice = *m_tDevices.begin();
+    this->m_tSelectedDevices.push_back(*m_tDevices.begin());
     ConfigureRiscv();
     return;
   }

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -9,6 +9,7 @@
 
 #include "Hevc_PictMngr.h"
 #include "lib_common/HevcUtils.h"
+#include "lib_common/Index.h"
 #include "lib_parsing/HevcParser.h"
 
 /*****************************************************************************/
@@ -353,10 +354,10 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
         AL_TIndex tNodeID = pSlice->ref_pic_modif.ref_pic_list_modification_flag_l0 ? tNodeList[pSlice->ref_pic_modif.list_entry_l0[uRef]] :
                             tNodeList[uRef];
 
-        if((!IS_NODE_VALID(tNodeID)) || (pDpb->Nodes[tNodeID].tFrameID == AL_BAD_INDEX))
+        if((!IS_NODE_VALID(tNodeID)) || (!AL_IS_VALID_INDEX(pDpb->Nodes[tNodeID].tFrameID)))
           tNodeID = AL_Dpb_GetHeadPOC(pDpb);
 
-        if((!IS_NODE_VALID(tNodeID)) || (pDpb->Nodes[tNodeID].tFrameID == AL_BAD_INDEX))
+        if((!IS_NODE_VALID(tNodeID)) || (!AL_IS_VALID_INDEX(pDpb->Nodes[tNodeID].tFrameID)))
           return false;
 
         (*pListRef)[0][uRef].tNodeID = tNodeID;
@@ -388,10 +389,10 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
           AL_TIndex tNodeID = pSlice->ref_pic_modif.ref_pic_list_modification_flag_l1 ? tNodeList[pSlice->ref_pic_modif.list_entry_l1[uRef]] :
                               tNodeList[uRef];
 
-          if((!IS_NODE_VALID(tNodeID)) || (pDpb->Nodes[tNodeID].tFrameID == AL_BAD_INDEX))
+          if((!IS_NODE_VALID(tNodeID)) || (!AL_IS_VALID_INDEX(pDpb->Nodes[tNodeID].tFrameID)))
             tNodeID = AL_Dpb_GetHeadPOC(pDpb);
 
-          if((!IS_NODE_VALID(tNodeID)) || (pDpb->Nodes[tNodeID].tFrameID == AL_BAD_INDEX))
+          if((!IS_NODE_VALID(tNodeID)) || (!AL_IS_VALID_INDEX(pDpb->Nodes[tNodeID].tFrameID)))
             return false;
 
           (*pListRef)[1][uRef].tNodeID = tNodeID;

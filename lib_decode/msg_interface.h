@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
@@ -7,6 +7,7 @@
 #include "lib_decode/DecSettings.h"
 #include "lib_common/BufferPixMapMeta.h"
 #include "lib_common/BufferAPI.h"
+#include "lib_common/Error.h"
 #include "lib_common/HDR.h"
 
 enum {
@@ -56,10 +57,10 @@ struct msg_interface_create_decoder_req {
    uint64_t hWrapper;
   AL_TDecSettings settings;
 };
-DECLARE_FULL_REQ(msg_interface_create_decoder_req);
+DECLARE_FULL_REQUEST(msg_interface_create_decoder_req);
 
 struct msg_interface_create_decoder_reply {
-  int32_t ret;
+  AL_ERR eRet;
   uint64_t hDec;
 };
 DECLARE_FULL_REPLY(msg_interface_create_decoder_reply);
@@ -67,7 +68,7 @@ DECLARE_FULL_REPLY(msg_interface_create_decoder_reply);
 struct msg_interface_destroy_decoder_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_destroy_decoder_req);
+DECLARE_FULL_REQUEST(msg_interface_destroy_decoder_req);
 
 struct msg_interface_destroy_decoder_reply {
   uint32_t unused;
@@ -82,7 +83,7 @@ struct msg_interface_push_bitstream_buffer_req {
   uint64_t uBufferSize;
   uint8_t uFlags;
 };
-DECLARE_FULL_REQ(msg_interface_push_bitstream_buffer_req);
+DECLARE_FULL_REQUEST(msg_interface_push_bitstream_buffer_req);
 
 struct msg_interface_push_bitstream_buffer_reply {
   uint8_t res;
@@ -92,7 +93,7 @@ DECLARE_FULL_REPLY(msg_interface_push_bitstream_buffer_reply);
 struct msg_interface_flush_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_flush_req);
+DECLARE_FULL_REQUEST(msg_interface_flush_req);
 
 struct msg_interface_flush_reply {
   uint32_t unused;
@@ -102,7 +103,7 @@ DECLARE_FULL_REPLY(msg_interface_flush_reply);
 struct msg_interface_get_maxdepth_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_get_maxdepth_req);
+DECLARE_FULL_REQUEST(msg_interface_get_maxdepth_req);
 
 struct msg_interface_get_maxdepth_reply {
   int32_t iMaxDepth;
@@ -112,7 +113,7 @@ DECLARE_FULL_REPLY(msg_interface_get_maxdepth_reply);
 struct msg_interface_get_codec_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_get_codec_req);
+DECLARE_FULL_REQUEST(msg_interface_get_codec_req);
 
 struct msg_interface_get_codec_reply {
   AL_ECodec eCodec;
@@ -122,17 +123,17 @@ DECLARE_FULL_REPLY(msg_interface_get_codec_reply);
 struct msg_interface_get_last_error_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_get_last_error_req);
+DECLARE_FULL_REQUEST(msg_interface_get_last_error_req);
 
 struct msg_interface_get_last_error_reply {
-  uint32_t uLastError;
+  AL_ERR eLastError;
 };
 DECLARE_FULL_REPLY(msg_interface_get_last_error_reply);
 
 struct msg_interface_preallocate_buffers_req {
   uint64_t hDec;
 };
-DECLARE_FULL_REQ(msg_interface_preallocate_buffers_req);
+DECLARE_FULL_REQUEST(msg_interface_preallocate_buffers_req);
 
 struct msg_interface_preallocate_buffers_reply {
   uint8_t res;
@@ -143,7 +144,7 @@ struct msg_interface_setparam_req {
   uint64_t hDec;
   uint8_t bForceCleanBuffers;
 };
-DECLARE_FULL_REQ(msg_interface_setparam_req);
+DECLARE_FULL_REQUEST(msg_interface_setparam_req);
 
 struct msg_interface_setparam_reply {
   uint32_t unused;
@@ -159,7 +160,7 @@ struct msg_interface_put_display_picture_req {
   TFourCC tFourCC;
   uint8_t hasHdrMeta;
 };
-DECLARE_FULL_REQ(msg_interface_put_display_picture_req);
+DECLARE_FULL_REQUEST(msg_interface_put_display_picture_req);
 
 struct msg_interface_put_display_picture_reply {
   uint8_t res;
@@ -172,7 +173,7 @@ struct msg_interface_configure_output_settings_req {
   bool bCustomFormat;
   AL_TPicFormat tPicFormat;
 };
-DECLARE_FULL_REQ(msg_interface_configure_output_settings_req);
+DECLARE_FULL_REQUEST(msg_interface_configure_output_settings_req);
 
 struct msg_interface_configure_output_settings_reply {
   uint8_t res;

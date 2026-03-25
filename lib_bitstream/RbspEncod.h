@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -12,6 +12,7 @@
 #include "BitStreamLite.h"
 #include "lib_common_enc/AUD.h"
 #include "lib_common/HDR.h"
+#include "lib_common/MultiInstanceSplit.h"
 
 /*****************************************************************************
    \brief This class implements helpful functions to encode Raw Byte Sequence
@@ -28,7 +29,8 @@ int32_t AL_RbspEncoding_BeginSEI(AL_TBitStreamLite* pRE, uint8_t payloadType);
 void AL_RbspEncoding_BeginSEI2(AL_TBitStreamLite* pBS, int32_t iPayloadType, int32_t iPayloadSize);
 void AL_RbspEncoding_EndSEI(AL_TBitStreamLite* pRE, int32_t bookmarkSEI);
 void AL_RbspEncoding_CloseSEI(AL_TBitStreamLite* pRE);
-void AL_RbspEncoding_WriteUserDataUnregistered(AL_TBitStreamLite* pRE, uint8_t uuid[16], int8_t numSlices);
+void AL_RbspEncoding_WriteAllegroNumSlicesSEI(AL_TBitStreamLite* pRE, int8_t numSlices);
+void AL_RbspEncoding_WriteAllegroMultiInstanceSEI(AL_TBitStreamLite* pBS, AL_TMultiInstanceSplit const* pSplit);
 void AL_RbspEncoding_WriteMasteringDisplayColourVolume(AL_TBitStreamLite* pBS, AL_TMasteringDisplayColourVolume* pMDCV);
 void AL_RbspEncoding_WriteContentLightLevel(AL_TBitStreamLite* pBS, AL_TContentLightLevel* pCLL);
 void AL_RbspEncoding_WriteAlternativeTransferCharacteristics(AL_TBitStreamLite* pBS, AL_TAlternativeTransferCharacteristics* pATC);

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /* Code generated DO NOT EDIT */
@@ -752,6 +752,12 @@ static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*wri
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ERR(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_ERR(enum AL_ERR *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ERR(enum AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EPicStruct(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_EPicStruct(enum AL_EPicStruct *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -974,6 +980,12 @@ static void marshall_AL_TEncSettings(AL_TEncSettings *in, void (*write_cb)(int, 
 __attribute__ ((unused))
 static void unmarshall_AL_TEncSettings(AL_TEncSettings *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_AL_ERR(void);
+__attribute__ ((unused))
+static void marshall_AL_ERR(AL_ERR *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_ERR(AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_AL_TEncoderInfo(void);
 __attribute__ ((unused))
 static void marshall_AL_TEncoderInfo(AL_TEncoderInfo *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -1145,33 +1157,33 @@ static int32_t get_size_struct_msg_interface_header(void)
 	res += get_size_uint64_t();
 	res += get_size_uint16_t();
 	res += get_size_uint16_t();
-	res += 2 * get_size_uint16_t();
+	res += 22 * get_size_uint16_t();
 
 	return res;
 }
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_header(struct msg_interface_header *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint64_t(&in->drv_client_hdl, write_cb, arg);
-	marshall_uint64_t(&in->drv_cmd_hdl, write_cb, arg);
+	marshall_uint64_t(&in->driver_client_handle, write_cb, arg);
+	marshall_uint64_t(&in->driver_command_handle, write_cb, arg);
 	marshall_uint16_t(&in->type, write_cb, arg);
 	marshall_uint16_t(&in->payload_len, write_cb, arg);
 	{
 		uint16_t *padding__ptr__ = (uint16_t *)((uintptr_t)in->padding);
-		for (int32_t i = 0; i < 2; i++)
+		for (int32_t i = 0; i < 22; i++)
 			marshall_uint16_t(&padding__ptr__[i], write_cb, arg);
 	}
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_header(struct msg_interface_header *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint64_t(&in->drv_client_hdl, read_cb, arg);
-	unmarshall_uint64_t(&in->drv_cmd_hdl, read_cb, arg);
+	unmarshall_uint64_t(&in->driver_client_handle, read_cb, arg);
+	unmarshall_uint64_t(&in->driver_command_handle, read_cb, arg);
 	unmarshall_uint16_t(&in->type, read_cb, arg);
 	unmarshall_uint16_t(&in->payload_len, read_cb, arg);
 	{
 		uint16_t *padding__ptr__ = (uint16_t *)((uintptr_t)in->padding);
-		for (int32_t i = 0; i < 2; i++)
+		for (int32_t i = 0; i < 22; i++)
 			unmarshall_uint16_t(&padding__ptr__[i], read_cb, arg);
 	}
 }
@@ -1207,14 +1219,14 @@ static int32_t get_size_struct_msg_interface_get_cma_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_cma_req_full(struct msg_interface_get_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_get_cma_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_get_cma_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_cma_req_full(struct msg_interface_get_cma_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_get_cma_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_get_cma_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_get_cma_reply(void)
@@ -1248,13 +1260,13 @@ static int32_t get_size_struct_msg_interface_get_cma_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_cma_reply_full(struct msg_interface_get_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_get_cma_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_cma_reply_full(struct msg_interface_get_cma_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_get_cma_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -1289,14 +1301,14 @@ static int32_t get_size_struct_msg_interface_put_cma_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_put_cma_req_full(struct msg_interface_put_cma_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_put_cma_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_put_cma_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_put_cma_req_full(struct msg_interface_put_cma_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_put_cma_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_put_cma_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_put_cma_reply(void)
@@ -1330,13 +1342,13 @@ static int32_t get_size_struct_msg_interface_put_cma_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_put_cma_reply_full(struct msg_interface_put_cma_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_put_cma_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_put_cma_reply_full(struct msg_interface_put_cma_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_put_cma_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -1371,14 +1383,14 @@ static int32_t get_size_struct_msg_interface_perf_info_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_perf_info_req_full(struct msg_interface_perf_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_perf_info_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_perf_info_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_perf_info_req_full(struct msg_interface_perf_info_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_perf_info_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_perf_info_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_perf_info_reply(void)
@@ -1415,13 +1427,13 @@ static int32_t get_size_struct_msg_interface_perf_info_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_perf_info_reply_full(struct msg_interface_perf_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_perf_info_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_perf_info_reply_full(struct msg_interface_perf_info_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_perf_info_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -1459,14 +1471,14 @@ static int32_t get_size_struct_msg_interface_write_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_write_req_full(struct msg_interface_write_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_write_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_write_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_write_req_full(struct msg_interface_write_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_write_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_write_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_AL_TStreamSectionInBuffer(void)
@@ -2196,21 +2208,21 @@ static int32_t get_size_struct_msg_interface_create_encoder_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_create_encoder_req_full(struct msg_interface_create_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_create_encoder_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_create_encoder_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_create_encoder_req_full(struct msg_interface_create_encoder_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_create_encoder_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_create_encoder_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_create_encoder_reply(void)
 {
 	int res = 0;
 
-	res += get_size_int32_t();
+	res += get_size_AL_ERR();
 	res += get_size_uint64_t();
 
 	return res;
@@ -2218,13 +2230,13 @@ static int32_t get_size_struct_msg_interface_create_encoder_reply(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_create_encoder_reply(struct msg_interface_create_encoder_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_int32_t(&in->ret, write_cb, arg);
+	marshall_AL_ERR(&in->eRet, write_cb, arg);
 	marshall_uint64_t(&in->hEnc, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_create_encoder_reply(struct msg_interface_create_encoder_reply *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_int32_t(&in->ret, read_cb, arg);
+	unmarshall_AL_ERR(&in->eRet, read_cb, arg);
 	unmarshall_uint64_t(&in->hEnc, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2240,13 +2252,13 @@ static int32_t get_size_struct_msg_interface_create_encoder_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_create_encoder_reply_full(struct msg_interface_create_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_create_encoder_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_create_encoder_reply_full(struct msg_interface_create_encoder_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_create_encoder_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2281,14 +2293,14 @@ static int32_t get_size_struct_msg_interface_destroy_encoder_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_destroy_encoder_req_full(struct msg_interface_destroy_encoder_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_destroy_encoder_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_destroy_encoder_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_destroy_encoder_req_full(struct msg_interface_destroy_encoder_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_destroy_encoder_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_destroy_encoder_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_destroy_encoder_reply(void)
@@ -2322,13 +2334,13 @@ static int32_t get_size_struct_msg_interface_destroy_encoder_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_destroy_encoder_reply_full(struct msg_interface_destroy_encoder_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_destroy_encoder_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_destroy_encoder_reply_full(struct msg_interface_destroy_encoder_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_destroy_encoder_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2363,14 +2375,14 @@ static int32_t get_size_struct_msg_interface_get_info_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_info_req_full(struct msg_interface_get_info_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_get_info_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_get_info_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_info_req_full(struct msg_interface_get_info_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_get_info_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_get_info_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_AL_TEncoderInfo(void)
@@ -2423,13 +2435,13 @@ static int32_t get_size_struct_msg_interface_get_info_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_info_reply_full(struct msg_interface_get_info_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_get_info_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_info_reply_full(struct msg_interface_get_info_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_get_info_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2482,14 +2494,14 @@ static int32_t get_size_struct_msg_interface_push_stream_buffer_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_push_stream_buffer_req_full(struct msg_interface_push_stream_buffer_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_push_stream_buffer_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_push_stream_buffer_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_push_stream_buffer_req_full(struct msg_interface_push_stream_buffer_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_push_stream_buffer_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_push_stream_buffer_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_push_stream_buffer_reply(void)
@@ -2523,13 +2535,13 @@ static int32_t get_size_struct_msg_interface_push_stream_buffer_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_push_stream_buffer_reply_full(struct msg_interface_push_stream_buffer_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_push_stream_buffer_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_push_stream_buffer_reply_full(struct msg_interface_push_stream_buffer_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_push_stream_buffer_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2654,14 +2666,14 @@ static int32_t get_size_struct_msg_interface_process_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_process_req_full(struct msg_interface_process_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_process_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_process_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_process_req_full(struct msg_interface_process_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_process_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_process_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_process_reply(void)
@@ -2695,13 +2707,13 @@ static int32_t get_size_struct_msg_interface_process_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_process_reply_full(struct msg_interface_process_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_process_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_process_reply_full(struct msg_interface_process_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_process_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2739,23 +2751,23 @@ static int32_t get_size_struct_msg_interface_get_rec_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_rec_req_full(struct msg_interface_get_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_get_rec_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_get_rec_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_rec_req_full(struct msg_interface_get_rec_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_get_rec_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_get_rec_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_AL_TReconstructedInfo(void)
 {
 	int res = 0;
 
-	res += get_size_uint32_t();
+	res += get_size_int32_t();
 	res += get_size_AL_EPicStruct();
-	res += get_size_uint32_t();
+	res += get_size_int32_t();
 	res += get_size_AL_TDimension();
 
 	return res;
@@ -2763,17 +2775,17 @@ static int32_t get_size_struct_AL_TReconstructedInfo(void)
 __attribute__ ((unused))
 static void marshall_struct_AL_TReconstructedInfo(struct AL_TReconstructedInfo *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint32_t(&in->uID, write_cb, arg);
+	marshall_int32_t(&in->tID, write_cb, arg);
 	marshall_AL_EPicStruct(&in->ePicStruct, write_cb, arg);
-	marshall_uint32_t(&in->iPOC, write_cb, arg);
+	marshall_int32_t(&in->iPOC, write_cb, arg);
 	marshall_AL_TDimension(&in->tPicDim, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_AL_TReconstructedInfo(struct AL_TReconstructedInfo *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint32_t(&in->uID, read_cb, arg);
+	unmarshall_int32_t(&in->tID, read_cb, arg);
 	unmarshall_AL_EPicStruct(&in->ePicStruct, read_cb, arg);
-	unmarshall_uint32_t(&in->iPOC, read_cb, arg);
+	unmarshall_int32_t(&in->iPOC, read_cb, arg);
 	unmarshall_AL_TDimension(&in->tPicDim, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2820,13 +2832,13 @@ static int32_t get_size_struct_msg_interface_get_rec_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_rec_reply_full(struct msg_interface_get_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_get_rec_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_rec_reply_full(struct msg_interface_get_rec_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_get_rec_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2861,14 +2873,14 @@ static int32_t get_size_struct_msg_interface_get_last_error_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_last_error_req_full(struct msg_interface_get_last_error_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_get_last_error_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_get_last_error_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_last_error_req_full(struct msg_interface_get_last_error_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_get_last_error_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_get_last_error_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_release_rec_req(void)
@@ -2911,14 +2923,14 @@ static int32_t get_size_struct_msg_interface_release_rec_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_release_rec_req_full(struct msg_interface_release_rec_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_release_rec_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_release_rec_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_release_rec_req_full(struct msg_interface_release_rec_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_release_rec_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_release_rec_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_release_rec_reply(void)
@@ -2952,13 +2964,13 @@ static int32_t get_size_struct_msg_interface_release_rec_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_release_rec_reply_full(struct msg_interface_release_rec_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_release_rec_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_release_rec_reply_full(struct msg_interface_release_rec_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_release_rec_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -2993,13 +3005,13 @@ static int32_t get_size_struct_msg_interface_get_last_error_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_get_last_error_reply_full(struct msg_interface_get_last_error_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_get_last_error_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_get_last_error_reply_full(struct msg_interface_get_last_error_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_get_last_error_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -3010,7 +3022,7 @@ static int32_t get_size_struct_msg_interface_notify_req(void)
 	res += get_size_uint64_t();
 	res += get_size_uint32_t();
 	res += get_size_int32_t();
-	res += get_size_int32_t();
+	res += get_size_int64_t();
 	res += get_size_int32_t();
 	res += get_size_int32_t();
 
@@ -3022,7 +3034,7 @@ static void marshall_struct_msg_interface_notify_req(struct msg_interface_notify
 	marshall_uint64_t(&in->hEnc, write_cb, arg);
 	marshall_uint32_t(&in->cmd, write_cb, arg);
 	marshall_int32_t(&in->iAhead, write_cb, arg);
-	marshall_int32_t(&in->iNumFrame, write_cb, arg);
+	marshall_int64_t(&in->iNumFrame, write_cb, arg);
 	marshall_int32_t(&in->iGMV_x, write_cb, arg);
 	marshall_int32_t(&in->iGMV_y, write_cb, arg);
 }
@@ -3032,7 +3044,7 @@ static void unmarshall_struct_msg_interface_notify_req(struct msg_interface_noti
 	unmarshall_uint64_t(&in->hEnc, read_cb, arg);
 	unmarshall_uint32_t(&in->cmd, read_cb, arg);
 	unmarshall_int32_t(&in->iAhead, read_cb, arg);
-	unmarshall_int32_t(&in->iNumFrame, read_cb, arg);
+	unmarshall_int64_t(&in->iNumFrame, read_cb, arg);
 	unmarshall_int32_t(&in->iGMV_x, read_cb, arg);
 	unmarshall_int32_t(&in->iGMV_y, read_cb, arg);
 }
@@ -3049,14 +3061,14 @@ static int32_t get_size_struct_msg_interface_notify_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_notify_req_full(struct msg_interface_notify_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_notify_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_notify_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_notify_req_full(struct msg_interface_notify_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_notify_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_notify_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_notify_reply(void)
@@ -3090,13 +3102,13 @@ static int32_t get_size_struct_msg_interface_notify_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_notify_reply_full(struct msg_interface_notify_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_notify_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_notify_reply_full(struct msg_interface_notify_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_notify_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -3212,14 +3224,14 @@ static int32_t get_size_struct_msg_interface_smart_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_smart_req_full(struct msg_interface_smart_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_smart_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_smart_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_smart_req_full(struct msg_interface_smart_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_smart_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_smart_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_smart_reply(void)
@@ -3253,13 +3265,13 @@ static int32_t get_size_struct_msg_interface_smart_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_smart_reply_full(struct msg_interface_smart_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_smart_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_smart_reply_full(struct msg_interface_smart_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_smart_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -3856,14 +3868,14 @@ static int32_t get_size_struct_msg_interface_hdr_req_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_hdr_req_full(struct msg_interface_hdr_req_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
-	marshall_struct_msg_interface_hdr_req(&in->req, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
+	marshall_struct_msg_interface_hdr_req(&in->request, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_hdr_req_full(struct msg_interface_hdr_req_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
-	unmarshall_struct_msg_interface_hdr_req(&in->req, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
+	unmarshall_struct_msg_interface_hdr_req(&in->request, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_hdr_reply(void)
@@ -3897,13 +3909,13 @@ static int32_t get_size_struct_msg_interface_hdr_reply_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_hdr_reply_full(struct msg_interface_hdr_reply_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_hdr_reply(&in->reply, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_hdr_reply_full(struct msg_interface_hdr_reply_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_hdr_reply(&in->reply, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -3938,13 +3950,13 @@ static int32_t get_size_struct_msg_interface_evt_buffer_refcount_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_buffer_refcount_full(struct msg_interface_evt_buffer_refcount_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_evt_buffer_refcount(&in->event, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_buffer_refcount_full(struct msg_interface_evt_buffer_refcount_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_evt_buffer_refcount(&in->event, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -4045,13 +4057,13 @@ static int32_t get_size_struct_msg_interface_evt_end_encoding_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_end_encoding_full(struct msg_interface_evt_end_encoding_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_evt_end_encoding(&in->event, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_end_encoding_full(struct msg_interface_evt_end_encoding_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_evt_end_encoding(&in->event, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -4141,13 +4153,13 @@ static int32_t get_size_struct_msg_interface_evt_end_encoding_with_stat_full(voi
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_end_encoding_with_stat_full(struct msg_interface_evt_end_encoding_with_stat_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_evt_end_encoding_with_stat(&in->event, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_end_encoding_with_stat_full(struct msg_interface_evt_end_encoding_with_stat_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_evt_end_encoding_with_stat(&in->event, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -4182,13 +4194,13 @@ static int32_t get_size_struct_msg_interface_evt_destroy_marker_full(void)
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_destroy_marker_full(struct msg_interface_evt_destroy_marker_full *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_struct_msg_interface_header(&in->hdr, write_cb, arg);
+	marshall_struct_msg_interface_header(&in->header, write_cb, arg);
 	marshall_struct_msg_interface_evt_destroy_marker(&in->event, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_destroy_marker_full(struct msg_interface_evt_destroy_marker_full *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_struct_msg_interface_header(&in->hdr, read_cb, arg);
+	unmarshall_struct_msg_interface_header(&in->header, read_cb, arg);
 	unmarshall_struct_msg_interface_evt_destroy_marker(&in->event, read_cb, arg);
 }
 __attribute__ ((unused))
@@ -4578,6 +4590,21 @@ static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*wri
 }
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_enum_AL_ERR(void)
+{
+	return sizeof(enum AL_ERR);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_ERR(enum AL_ERR *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ERR(enum AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }
@@ -5135,6 +5162,21 @@ __attribute__ ((unused))
 static void unmarshall_AL_TEncSettings(AL_TEncSettings *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_AL_TEncSettings((struct AL_TEncSettings *) in, read_cb, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_ERR(void)
+{
+	return sizeof(AL_ERR);
+}
+__attribute__ ((unused))
+static void marshall_AL_ERR(AL_ERR *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_ERR(AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_AL_TEncoderInfo(void)

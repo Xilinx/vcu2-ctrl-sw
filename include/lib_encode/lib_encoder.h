@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -192,7 +192,7 @@ void AL_Encoder_NotifyIsSkip(AL_HEncoder hEnc);
    \param[in] iGMV_x global motion vector x
    \param[in] iGMV_y global motion vector y
 *****************************************************************************/
-void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
+void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, AL_64S iNumFrame, int32_t iGMV_x, int32_t iGMV_y);
 /* allegro-doc-end: notify_gmv */
 
 /*****************************************************************************

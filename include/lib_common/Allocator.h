@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -132,7 +132,6 @@ AL_PADDR AL_Allocator_GetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
    memory buffers
    \param[in] pVirtualAddr Virtual address at which the area starts.
    \param[in] zSize Size of the area to synchronize for device.
-   \return a pointer to the allocated memory in the IP address space
 ******************************************************************************/
 static inline
 void AL_Allocator_SyncForCpu(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr, size_t zSize)
@@ -147,7 +146,6 @@ void AL_Allocator_SyncForCpu(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr, s
    memory buffers
    \param[in] pVirtualAddr Virtual address at which the area starts.
    \param[in] zSize Size of the area to synchronize for device.
-   \return a pointer to the allocated memory in the IP address space
 ******************************************************************************/
 static inline
 void AL_Allocator_SyncForDevice(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr, size_t zSize)
@@ -160,7 +158,6 @@ void AL_Allocator_SyncForDevice(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr
    \brief Setup cache callbacks to use the allocator ones
    \param[in] pAllocator the Allocator interface object to use for cache
    callbacks
-   \return a pointer to the allocated memory in the IP address space
 ******************************************************************************/
 static inline
 void AL_Allocator_InitCacheCallbacks(AL_TAllocator* pAllocator)

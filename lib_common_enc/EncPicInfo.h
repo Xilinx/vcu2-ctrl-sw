@@ -1,15 +1,17 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
 
+#include "lib_buf_mngt/FrmBuf.h"
 #include "lib_common/SliceConsts.h"
 #include "lib_common/BufConst.h"
 #include "lib_common/Error.h"
 #include "lib_common_enc/EncChanParam.h"
 #include "lib_common/BufferAPI.h"
 #include "lib_common_enc/RateCtrlStats.h"
-#include "lib_common/AomDefinesInternal.h"
+
+#include "lib_common/MultiInstanceSplit.h"
 
 /*****************************************************************************
    \brief Encoding tool enum
@@ -140,6 +142,7 @@ typedef struct
 
   int32_t iTileWidth[AL_ENC_NUM_CORES * 2];
   int32_t iTileHeight[AL_MAX_ROWS_TILE];
+  AL_TMultiInstanceSplit tMultiInstanceSplit;
 
   AL_ERR eErrorCode;
 
@@ -150,7 +153,7 @@ typedef struct
   bool bIsLastSlice;
   int16_t iPpsQP;
   int32_t iRecoveryCnt;
-  uint8_t uTempId;
+  uint8_t uTemporalId;
   int32_t iPOC;
 
   uint16_t uEncWidth;

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "HevcParser.h"
@@ -104,7 +104,7 @@ static void hevc_scaling_list_data(AL_TSCLParam* pSCLParam, AL_TRbspParser* pRP)
 }
 
 /*****************************************************************************/
-AL_PARSE_RESULT AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* pPpsId)
+AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* pPpsId)
 {
   skipAllZerosAndTheNextByte(pRP);
   u(pRP, 16); // Skip NUT + temporal_id
@@ -297,7 +297,7 @@ AL_PARSE_RESULT AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
 
   COMPLY(rbsp_trailing_bits(pRP));
 
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
@@ -423,84 +423,86 @@ static bool AL_HEVC_sComputeRefPicSetVariables(AL_THevcSps* pSPS, uint8_t RpsIdx
 }
 
 /*****************************************************************************/
-static void hevc_profile_tier_level(AL_THevcProfilevel* pPrfLvl, int32_t iMaxSubLayersMinus1, AL_TRbspParser* pRP)
+static void hevc_profile_tier_level(AL_THevcProfilevel* pPrfLvl, int32_t iMaxSubLayersMinus1, bool bProfilePresent, AL_TRbspParser* pRP)
 {
-  pPrfLvl->general_profile_space = u(pRP, 2);
-  pPrfLvl->general_tier_flag = u(pRP, 1);
-  pPrfLvl->general_profile_idc = u(pRP, 5);
-
-  for(int32_t i = 0; i < 32; ++i)
-    pPrfLvl->general_profile_compatibility_flag[i] = u(pRP, 1);
-
-  pPrfLvl->general_progressive_source_flag = u(pRP, 1);
-  pPrfLvl->general_interlaced_source_flag = u(pRP, 1);
-  pPrfLvl->general_non_packed_constraint_flag = u(pRP, 1);
-  pPrfLvl->general_frame_only_constraint_flag = u(pRP, 1);
-
-  pPrfLvl->general_max_12bit_constraint_flag = 0;
-  pPrfLvl->general_max_10bit_constraint_flag = 0;
-  pPrfLvl->general_max_8bit_constraint_flag = 0;
-  pPrfLvl->general_max_422chroma_constraint_flag = 0;
-  pPrfLvl->general_max_420chroma_constraint_flag = 0;
-  pPrfLvl->general_max_monochrome_constraint_flag = 0;
-  pPrfLvl->general_intra_constraint_flag = 0;
-  pPrfLvl->general_one_picture_only_constraint_flag = 0;
-  pPrfLvl->general_lower_bit_rate_constraint_flag = 0;
-  pPrfLvl->general_max_14bit_constraint_flag = 0;
-  pPrfLvl->general_inbld_flag = 0;
-
-  if(pPrfLvl->general_profile_idc == 4 || pPrfLvl->general_profile_compatibility_flag[4] ||
-     pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
-     pPrfLvl->general_profile_idc == 6 || pPrfLvl->general_profile_compatibility_flag[6] ||
-     pPrfLvl->general_profile_idc == 7 || pPrfLvl->general_profile_compatibility_flag[7] ||
-     pPrfLvl->general_profile_idc == 8 || pPrfLvl->general_profile_compatibility_flag[8] ||
-     pPrfLvl->general_profile_idc == 9 || pPrfLvl->general_profile_compatibility_flag[9] ||
-     pPrfLvl->general_profile_idc == 10 || pPrfLvl->general_profile_compatibility_flag[10] ||
-     pPrfLvl->general_profile_idc == 11 || pPrfLvl->general_profile_compatibility_flag[11])
+  if(bProfilePresent)
   {
-    pPrfLvl->general_max_12bit_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_max_10bit_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_max_8bit_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_max_422chroma_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_max_420chroma_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_max_monochrome_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_intra_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_one_picture_only_constraint_flag = u(pRP, 1);
-    pPrfLvl->general_lower_bit_rate_constraint_flag = u(pRP, 1);
+    pPrfLvl->general_profile_space = u(pRP, 2);
+    pPrfLvl->general_tier_flag = u(pRP, 1);
+    pPrfLvl->general_profile_idc = u(pRP, 5);
 
-    if(pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
+    for(int32_t i = 0; i < 32; ++i)
+      pPrfLvl->general_profile_compatibility_flag[i] = u(pRP, 1);
+
+    pPrfLvl->general_progressive_source_flag = u(pRP, 1);
+    pPrfLvl->general_interlaced_source_flag = u(pRP, 1);
+    pPrfLvl->general_non_packed_constraint_flag = u(pRP, 1);
+    pPrfLvl->general_frame_only_constraint_flag = u(pRP, 1);
+
+    pPrfLvl->general_max_12bit_constraint_flag = 0;
+    pPrfLvl->general_max_10bit_constraint_flag = 0;
+    pPrfLvl->general_max_8bit_constraint_flag = 0;
+    pPrfLvl->general_max_422chroma_constraint_flag = 0;
+    pPrfLvl->general_max_420chroma_constraint_flag = 0;
+    pPrfLvl->general_max_monochrome_constraint_flag = 0;
+    pPrfLvl->general_intra_constraint_flag = 0;
+    pPrfLvl->general_one_picture_only_constraint_flag = 0;
+    pPrfLvl->general_lower_bit_rate_constraint_flag = 0;
+    pPrfLvl->general_max_14bit_constraint_flag = 0;
+    pPrfLvl->general_inbld_flag = 0;
+
+    if(pPrfLvl->general_profile_idc == 4 || pPrfLvl->general_profile_compatibility_flag[4] ||
+       pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
+       pPrfLvl->general_profile_idc == 6 || pPrfLvl->general_profile_compatibility_flag[6] ||
+       pPrfLvl->general_profile_idc == 7 || pPrfLvl->general_profile_compatibility_flag[7] ||
+       pPrfLvl->general_profile_idc == 8 || pPrfLvl->general_profile_compatibility_flag[8] ||
        pPrfLvl->general_profile_idc == 9 || pPrfLvl->general_profile_compatibility_flag[9] ||
        pPrfLvl->general_profile_idc == 10 || pPrfLvl->general_profile_compatibility_flag[10] ||
        pPrfLvl->general_profile_idc == 11 || pPrfLvl->general_profile_compatibility_flag[11])
     {
-      pPrfLvl->general_max_14bit_constraint_flag = u(pRP, 1);
-      skip(pRP, 33); // general_reserved_zero_33bits
+      pPrfLvl->general_max_12bit_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_max_10bit_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_max_8bit_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_max_422chroma_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_max_420chroma_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_max_monochrome_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_intra_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_one_picture_only_constraint_flag = u(pRP, 1);
+      pPrfLvl->general_lower_bit_rate_constraint_flag = u(pRP, 1);
+
+      if(pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
+         pPrfLvl->general_profile_idc == 9 || pPrfLvl->general_profile_compatibility_flag[9] ||
+         pPrfLvl->general_profile_idc == 10 || pPrfLvl->general_profile_compatibility_flag[10] ||
+         pPrfLvl->general_profile_idc == 11 || pPrfLvl->general_profile_compatibility_flag[11])
+      {
+        pPrfLvl->general_max_14bit_constraint_flag = u(pRP, 1);
+        skip(pRP, 33); // general_reserved_zero_33bits
+      }
+      else
+        skip(pRP, 34); // general_reserved_zero_34bits
+    }
+    else if(pPrfLvl->general_profile_idc == 2 || pPrfLvl->general_profile_compatibility_flag[2])
+    {
+      skip(pRP, 7); // general_reserved_zero_7bits
+      pPrfLvl->general_one_picture_only_constraint_flag = u(pRP, 1);
+      skip(pRP, 35); // general_reserved_zero_35bits
     }
     else
-      skip(pRP, 34); // general_reserved_zero_34bits
-  }
-  else if(pPrfLvl->general_profile_idc == 2 || pPrfLvl->general_profile_compatibility_flag[2])
-  {
-    skip(pRP, 7); // general_reserved_zero_7bits
-    pPrfLvl->general_one_picture_only_constraint_flag = u(pRP, 1);
-    skip(pRP, 35); // general_reserved_zero_35bits
-  }
-  else
-    skip(pRP, 43); // general_reserved_zero_43bits
+      skip(pRP, 43); // general_reserved_zero_43bits
 
-  if(pPrfLvl->general_profile_idc == 1 || pPrfLvl->general_profile_compatibility_flag[1] ||
-     pPrfLvl->general_profile_idc == 2 || pPrfLvl->general_profile_compatibility_flag[2] ||
-     pPrfLvl->general_profile_idc == 3 || pPrfLvl->general_profile_compatibility_flag[3] ||
-     pPrfLvl->general_profile_idc == 4 || pPrfLvl->general_profile_compatibility_flag[4] ||
-     pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
-     pPrfLvl->general_profile_idc == 9 || pPrfLvl->general_profile_compatibility_flag[9] ||
-     pPrfLvl->general_profile_idc == 11 || pPrfLvl->general_profile_compatibility_flag[11])
-  {
-    pPrfLvl->general_inbld_flag = u(pRP, 1);
+    if(pPrfLvl->general_profile_idc == 1 || pPrfLvl->general_profile_compatibility_flag[1] ||
+       pPrfLvl->general_profile_idc == 2 || pPrfLvl->general_profile_compatibility_flag[2] ||
+       pPrfLvl->general_profile_idc == 3 || pPrfLvl->general_profile_compatibility_flag[3] ||
+       pPrfLvl->general_profile_idc == 4 || pPrfLvl->general_profile_compatibility_flag[4] ||
+       pPrfLvl->general_profile_idc == 5 || pPrfLvl->general_profile_compatibility_flag[5] ||
+       pPrfLvl->general_profile_idc == 9 || pPrfLvl->general_profile_compatibility_flag[9] ||
+       pPrfLvl->general_profile_idc == 11 || pPrfLvl->general_profile_compatibility_flag[11])
+    {
+      pPrfLvl->general_inbld_flag = u(pRP, 1);
+    }
+    else
+      skip(pRP, 1); // general_reserved_zero_bit
   }
-  else
-    skip(pRP, 1); // general_reserved_zero_bit
-
   pPrfLvl->general_level_idc = u(pRP, 8);
 
   for(int32_t i = 0; i < iMaxSubLayersMinus1; i++)
@@ -807,7 +809,7 @@ static void hevc_vui_parameters(AL_TVuiParam* pVuiParam, int32_t iMaxSubLayersMi
 }
 
 /*****************************************************************************/
-AL_PARSE_RESULT AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
+AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
 {
   skipAllZerosAndTheNextByte(pRP);
   u(pRP, 16); // Skip NUT + temporal_id
@@ -821,7 +823,7 @@ AL_PARSE_RESULT AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
   pSPS->sps_max_sub_layers_minus1 = max_sub_layers;
   pSPS->sps_temporal_id_nesting_flag = u(pRP, 1);
 
-  hevc_profile_tier_level(&pSPS->profile_and_level, pSPS->sps_max_sub_layers_minus1, pRP);
+  hevc_profile_tier_level(&pSPS->profile_and_level, pSPS->sps_max_sub_layers_minus1, true, pRP);
 
   if(pSPS->profile_and_level.general_level_idc == 0)
     pSPS->profile_and_level.general_level_idc = CONCEAL_LEVEL_IDC;
@@ -1051,7 +1053,7 @@ AL_PARSE_RESULT AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
 
   pSPS->bConceal = false;
 
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
@@ -1116,7 +1118,7 @@ bool AL_HEVC_short_term_ref_pic_set(AL_THevcSps* pSPS, uint8_t RpsIdx, AL_TRbspP
 }
 
 /*****************************************************************************/
-AL_PARSE_RESULT AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
+AL_EParseResult AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
 {
   AL_THevcVps* pVPS;
 
@@ -1127,7 +1129,7 @@ AL_PARSE_RESULT AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
   int32_t vps_id = u(pRP, 4);
 
   if(vps_id >= AL_HEVC_MAX_VPS)
-    return AL_UNSUPPORTED;
+    return AL_PARSE_UNSUPPORTED;
 
   pVPS = &pIAup->hevcAup.pVPS[vps_id];
   pVPS->vps_video_parameter_set_id = vps_id;
@@ -1140,7 +1142,7 @@ AL_PARSE_RESULT AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
   pVPS->vps_temporal_id_nesting_flag = u(pRP, 1);
   skip(pRP, 16); // vps_reserved_0xffff_16bits
 
-  hevc_profile_tier_level(&pVPS->profile_and_level[0], pVPS->vps_max_sub_layers_minus1, pRP);
+  hevc_profile_tier_level(&pVPS->profile_and_level[0], pVPS->vps_max_sub_layers_minus1, true, pRP);
 
   if(pVPS->profile_and_level[0].general_level_idc == 0)
     pVPS->profile_and_level[0].general_level_idc = CONCEAL_LEVEL_IDC;
@@ -1200,44 +1202,49 @@ AL_PARSE_RESULT AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
   }
   rbsp_trailing_bits(pRP);
 
-  return AL_OK;
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT SeiActiveParameterSets(AL_TRbspParser* pRP, AL_THevcAup* aup, uint8_t* pSpsId)
+static AL_ESeiParseResult SeiActiveParameterSets(AL_TRbspParser* pRP, AL_THevcAup* aup, uint8_t* pSpsId)
 {
   uint8_t active_video_parameter_set_id = u(pRP, 4);
-  /*self_Contained_cvs_flag =*/ u(pRP, 1);
-  /*no_parameter_set_update_flag =*/ u(pRP, 1);
+  u(pRP, 1); /* self_Contained_cvs_flag */
+  u(pRP, 1); /* no_parameter_set_update_flag */
   uint8_t num_sps_ids_minus1 = ue(pRP);
-  COMPLY(num_sps_ids_minus1 < AL_HEVC_MAX_SPS);
+
+  if(num_sps_ids_minus1 < AL_HEVC_MAX_SPS)
+    return AL_SEI_PARSE_RESULT_PARSING_ERROR;
 
   uint8_t active_seq_parameter_set_id[AL_HEVC_MAX_SPS];
 
   for(int32_t i = 0; i <= num_sps_ids_minus1; ++i)
   {
     active_seq_parameter_set_id[i] = ue(pRP);
-    COMPLY(active_seq_parameter_set_id[i] < AL_HEVC_MAX_SPS);
+
+    if(active_seq_parameter_set_id[i] < AL_HEVC_MAX_SPS)
+      return AL_SEI_PARSE_RESULT_PARSING_ERROR;
   }
 
   AL_THevcVps const* pVPS = &aup->pVPS[active_video_parameter_set_id];
   uint8_t MaxLayersMinus1 = Min(62, pVPS->vps_max_layers_minus1);
 
   for(int32_t i = pVPS->vps_base_layer_internal_flag; i <= MaxLayersMinus1; ++i)
-    /*layer_sps_idx[i] =*/ ue(pRP);
+    ue(pRP); /* layer_sps_idx[i] */
 
-  COMPLY(aup->pSPS[active_seq_parameter_set_id[0]].bConceal == false);
+  if(aup->pSPS[active_seq_parameter_set_id[0]].bConceal == false)
+    return AL_SEI_PARSE_RESULT_PARSING_ERROR;
 
   *pSpsId = active_seq_parameter_set_id[0];
 
-  return AL_OK;
+  return AL_SEI_PARSE_RESULT_PARSED;
 }
 
 /*****************************************************************************/
-static bool SeiPicTiming(AL_TRbspParser* pRP, AL_THevcSps* pSPS, AL_THevcPicTiming* pPicTiming)
+static AL_ESeiParseResult SeiPicTiming(AL_TRbspParser* pRP, AL_THevcSps* pSPS, AL_THevcPicTiming* pPicTiming)
 {
   if(pSPS == NULL || pSPS->bConceal)
-    return false;
+    return AL_SEI_PARSE_RESULT_PARSING_ERROR;
 
   Rtos_Memset(pPicTiming, 0, sizeof(*pPicTiming));
 
@@ -1287,51 +1294,44 @@ static bool SeiPicTiming(AL_TRbspParser* pRP, AL_THevcSps* pSPS, AL_THevcPicTimi
       }
     }
   }
-  return true;
+  return AL_SEI_PARSE_RESULT_PARSED;
 }
 
 /*****************************************************************************/
-static bool ParseSeiPayload(SeiParserParam* p, AL_TRbspParser* pRP, AL_ESeiPayloadType ePayloadType, int32_t iPayloadSize, bool* bCanSendToUser, bool* bParsed)
+static AL_ESeiParseResult ParseHevcSpecificSeis(AL_TRbspParser* pRP, AL_ESeiPayloadType ePayloadType, uint32_t uPayloadSize, AL_TAup* pOutputAup, bool* pCanSendToUser)
 {
-  bool bParsingOk = true;
-  AL_THevcAup* aup = &p->pIAup->hevcAup;
-  *bCanSendToUser = true;
-  *bParsed = true;
+  (void)uPayloadSize;
+
+  AL_THevcAup* aup = &pOutputAup->hevcAup;
+  AL_ESeiParseResult eParseResult = AL_SEI_PARSE_RESULT_UNKNOWN_SEI;
+  *pCanSendToUser = true;
   switch(ePayloadType)
   {
-  case SEI_PTYPE_PIC_TIMING: // picture_timing parsing
+  case SEI_PTYPE_PIC_TIMING:
   {
-    if(aup->pActiveSPS)
-    {
-      AL_THevcPicTiming tPictureTiming;
-      bParsingOk = SeiPicTiming(pRP, aup->pActiveSPS, &tPictureTiming);
+    AL_THevcPicTiming tPictureTiming;
+    eParseResult = SeiPicTiming(pRP, aup->pActiveSPS, &tPictureTiming);
 
-      if(bParsingOk)
-        aup->ePicStruct = tPictureTiming.pic_struct;
-    }
-    else
-      skip(pRP, iPayloadSize << 3);
+    if(eParseResult == AL_SEI_PARSE_RESULT_PARSED)
+      aup->ePicStruct = tPictureTiming.pic_struct;
     break;
   }
   case SEI_PTYPE_ACTIVE_PARAMETER_SETS:
   {
     uint8_t uSpsId;
-    AL_PARSE_RESULT eResult = SeiActiveParameterSets(pRP, aup, &uSpsId);
-    bParsingOk = eResult == AL_OK;
+    eParseResult = SeiActiveParameterSets(pRP, aup, &uSpsId);
 
-    if(bParsingOk)
+    if(eParseResult == AL_SEI_PARSE_RESULT_PARSED)
       aup->pActiveSPS = &aup->pSPS[uSpsId];
     break;
   }
   default:
   {
-    *bParsed = false;
-    *bCanSendToUser = false;
     break;
   }
   }
 
-  return bParsingOk;
+  return eParseResult;
 }
 
 /*****************************************************************************/
@@ -1341,12 +1341,13 @@ bool AL_HEVC_ParseSEI(AL_TAup* pIAup, AL_TRbspParser* pRP, bool bIsPrefix, AL_CB
 
   u(pRP, 16); // Skip NUT + temporal_id
 
-  SeiParserParam tUserParam = { pIAup, bIsPrefix, cb, pMeta };
-  SeiParserCB tSeiParserCb = { ParseSeiPayload, &tUserParam };
+  AL_TSeiParserCtx tParserCtx;
+  AL_SeiParser_Init(&tParserCtx, pIAup, pMeta, cb);
+  AL_SeiParser_AddCustomSeiParsing(&tParserCtx, ParseHevcSpecificSeis);
 
   do
   {
-    if(!ParseSeiHeader(pRP, &tSeiParserCb))
+    if(!AL_SeiParser_Parse(&tParserCtx, pRP, bIsPrefix))
       return false;
   }
   while(more_rbsp_data(pRP));

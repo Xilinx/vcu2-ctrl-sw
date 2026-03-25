@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/FbcMapSize.h"
@@ -89,4 +89,22 @@ uint32_t AL_GetFbcMapSize(AL_TDimension tDimension, AL_TPicFormat const* pPicFor
     return GetFbcMapPlaneSize(tDimension, pPicFormat->eStorageMode, pPicFormat->uBitDepth, false);
   }
   return 0;
+}
+
+uint32_t AL_GetFbcSumOfMap(uint8_t const* pMap, AL_TDimension tPlaneDim, AL_TDimension tTileDim, uint32_t uPitchMap)
+{
+  uint32_t uSumOfMap = 0;
+  uint32_t uWidthInTile = AL_UnsignedCeilDiv(tPlaneDim.iWidth, tTileDim.iWidth);
+  uint32_t uHeightInTile = AL_UnsignedCeilDiv(tPlaneDim.iHeight, tTileDim.iHeight);
+
+  for(uint32_t y = 0; y < uHeightInTile; ++y)
+  {
+    for(uint32_t x = 0; x < uWidthInTile; ++x)
+    {
+      uint8_t uMap = pMap[y * uPitchMap + x / 2];
+      uSumOfMap += (x & 1) ? uMap >> 4 : uMap & 0x0F;
+    }
+  }
+
+  return uSumOfMap;
 }

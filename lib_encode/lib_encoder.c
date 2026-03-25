@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_encode/lib_encoder.h"
@@ -110,7 +110,7 @@ void AL_Encoder_NotifyIsSkip(AL_HEncoder hEnc)
 }
 
 /*****************************************************************************/
-void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, int32_t iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
+void AL_Encoder_NotifyGMV(AL_HEncoder hEnc, AL_64S iNumFrame, int32_t iGMV_x, int32_t iGMV_y)
 {
   if(!pArch)
     return;

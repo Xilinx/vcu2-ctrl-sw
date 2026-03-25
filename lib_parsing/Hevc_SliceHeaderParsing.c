@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "Hevc_SliceHeaderParsing.h"
@@ -538,8 +538,20 @@ bool AL_HEVC_ParseSliceHeader(AL_THevcSliceHdr* pSlice, AL_THevcSliceHdr* pIndSl
 
       int32_t syntax_size = pSlice->offset_len_minus1 + 1;
 
+      uint32_t uChkStrSizeInBytes = get_avail_size(pRP) >> 3;
+      uint32_t uChkStrConsumed = 0;
+
       for(int32_t i = 1; i <= pSlice->num_entry_point_offsets; ++i)
+      {
         pSlice->entry_point_offset_minus1[i] = u(pRP, syntax_size);
+        uChkStrConsumed += (pSlice->entry_point_offset_minus1[i] + 1);
+
+        if(uChkStrConsumed > uChkStrSizeInBytes)
+        {
+          Rtos_Log(AL_LOG_ERROR, "for pSlice->num_entry_point_offsets=%d, failure with last pSlice->entry_point_offset_minus1[]= %8.8x and uChkStrConsumed %8.8x vs uChkStrSize %8.8x\n", pSlice->num_entry_point_offsets, pSlice->entry_point_offset_minus1[i], uChkStrConsumed, uChkStrSizeInBytes);
+          return false;
+        }
+      }
     }
   }
 

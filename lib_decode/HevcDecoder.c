@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "FrameParam.h"
@@ -121,8 +121,9 @@ static AL_ESequenceMode getSequenceMode(AL_THevcSps const* pSPS)
 }
 
 /******************************************************************************/
-static void extractStreamSettings(AL_THevcSps const* pSPS, AL_TStreamSettings* pStreamSettings)
+static void extractStreamSettings(AL_TDecCtx* pCtx, AL_THevcSps const* pSPS, AL_TStreamSettings* pStreamSettings)
 {
+  (void)pCtx;
   AL_TDimension tSPSDim = { pSPS->pic_width_in_luma_samples, pSPS->pic_height_in_luma_samples };
   uint32_t uFlags = (pSPS->profile_and_level.general_max_12bit_constraint_flag << 15) |
                     (pSPS->profile_and_level.general_max_10bit_constraint_flag << 14) |
@@ -142,6 +143,7 @@ static void extractStreamSettings(AL_THevcSps const* pSPS, AL_TStreamSettings* p
   pStreamSettings->eProfile = AL_PROFILE_HEVC | pSPS->profile_and_level.general_profile_idc | AL_RExt_FLAGS(uFlags);
   pStreamSettings->eSequenceMode = getSequenceMode(pSPS);
   pStreamSettings->iMaxRef = 0;
+  pStreamSettings->uNumInstances = pCtx->tMultiInstSplit.uNumInstanceColumn * pCtx->tMultiInstSplit.uNumInstanceRow;
 }
 
 /*****************************************************************************/
@@ -280,6 +282,7 @@ static bool allocateBuffers(AL_TDecCtx* pCtx, AL_THevcSps const* pSPS)
   tPictMngrParam.zSubBufSizes = zSizes;
   tPictMngrParam.bForceDisplay = pCtx->pChanParam->bCallDecodeCallbackAtStart;
   tPictMngrParam.tOutputPosition = pCtx->tOutputPosition;
+  tPictMngrParam.uNumInstances = pCtx->tCurrentStreamSettings.uNumInstances;
 
   AL_TDpbInitParam tDpbParams = { iDpbRef, pCtx->eDpbMode };
   AL_IReferenceManager* pRefMngr = AL_Dpb_Create(&tDpbParams);
@@ -333,6 +336,8 @@ static bool initChannel(AL_TDecCtx* pCtx, AL_THevcSps const* pSPS)
     }
   }
 
+  AL_MultiInstanceSplit_SetDefaultDimension(&pCtx->tMultiInstSplit, pChan->iWidth, pChan->iHeight);
+
   return AL_Default_Decoder_CreateChannel(pCtx, AL_Default_Decoder_EndParsing, AL_Default_Decoder_EndDecoding);
 }
 
@@ -370,7 +375,7 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_THevcSliceHdr* pSlice)
 
     if(!pCtx->bAreBuffersAllocated)
     {
-      extractStreamSettings(pSlice->pSPS, &pCtx->tCurrentStreamSettings);
+      extractStreamSettings(pCtx, pSlice->pSPS, &pCtx->tCurrentStreamSettings);
       pCtx->tInitialStreamSettings = pCtx->tCurrentStreamSettings;
     }
 
@@ -427,7 +432,7 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_THevcSliceHdr* pSlice)
 }
 
 /*****************************************************************************/
-static void copyScalingList(AL_THevcPps* pPPS, AL_TScl* pSCL)
+static void copyScalingList(AL_THevcPps* pPPS, AL_TScalingList* pSCL)
 {
   Rtos_Memcpy((*pSCL)[0].t4x4Y, pPPS->scaling_list_param.UseDefaultScalingMatrixFlag[0] ? AL_HEVC_DefaultScalingLists4x4[0] :
               pPPS->scaling_list_param.ScalingList[0][0], 16);
@@ -506,7 +511,7 @@ static bool isFirstSliceSegmentInPicture(AL_THevcSliceHdr* pSlice)
 }
 
 /*****************************************************************************/
-static void processScalingList(AL_THevcAup* pAUP, AL_THevcSliceHdr* pSlice, AL_TScl* pScl)
+static void processScalingList(AL_THevcAup* pAUP, AL_THevcSliceHdr* pSlice, AL_TScalingList* pScl)
 {
   int32_t const ppsid = slicePpsId(pSlice);
 
@@ -781,7 +786,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     if(isValid)
     {
       spsSettings.bDecodeIntraOnly = pCtx->tCurrentStreamSettings.bDecodeIntraOnly;
-      extractStreamSettings(pSPS, &spsSettings);
+      extractStreamSettings(pCtx, pSPS, &spsSettings);
       // get value from pre alloc
       spsSettings.iMaxRef = pCtx->tCurrentStreamSettings.iMaxRef;
     }
@@ -889,7 +894,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
   if(bLastSlice && !bIsLastAUNal)
     isValid = false;
 
-  AL_TScl ScalingList = { 0 };
+  AL_TScalingList ScalingList = { 0 };
 
   pFrmCtx->bIsIntraOnly &= pSlice->slice_type == AL_SLICE_I;
 
@@ -1011,17 +1016,17 @@ static bool isSliceData(AL_ENut nut)
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT parsePPSandUpdateConcealment(AL_TAup* IAup, AL_TRbspParser* rp, AL_TDecCtx* pCtx)
+static AL_EParseResult parsePPSandUpdateConcealment(AL_TAup* IAup, AL_TRbspParser* rp, AL_TDecCtx* pCtx)
 {
   uint16_t PpsId;
-  AL_PARSE_RESULT result = AL_HEVC_ParsePPS(IAup, rp, &PpsId);
+  AL_EParseResult result = AL_HEVC_ParsePPS(IAup, rp, &PpsId);
 
   if(PpsId >= AL_HEVC_MAX_PPS)
-    return AL_UNSUPPORTED;
+    return AL_PARSE_UNSUPPORTED;
 
   AL_THevcAup* aup = &IAup->hevcAup;
 
-  aup->pPPS[PpsId].bConceal = (result != AL_OK);
+  aup->pPPS[PpsId].bConceal = (result != AL_PARSE_OK);
 
   if(!aup->pPPS[PpsId].bConceal)
   {
@@ -1045,14 +1050,14 @@ static bool isActiveSPSChanging(AL_THevcSps* pNewSPS, AL_THevcSps* pActiveSPS)
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT parseAndApplySPS(AL_TAup* pIAup, AL_TRbspParser* pRP, AL_TDecCtx* pCtx)
+static AL_EParseResult parseAndApplySPS(AL_TAup* pIAup, AL_TRbspParser* pRP, AL_TDecCtx* pCtx)
 {
   AL_THevcSps tNewSPS;
-  AL_PARSE_RESULT eParseResult = AL_HEVC_ParseSPS(pRP, &tNewSPS);
+  AL_EParseResult eParseResult = AL_HEVC_ParseSPS(pRP, &tNewSPS);
 
-  if(eParseResult != AL_BAD_ID)
+  if(eParseResult != AL_PARSE_BAD_ID)
   {
-    if(eParseResult == AL_OK)
+    if(eParseResult == AL_PARSE_OK)
     {
       if(AL_Default_Decoder_HasOngoingFrame(pCtx) && isActiveSPSChanging(&tNewSPS, pIAup->hevcAup.pActiveSPS))
       {
@@ -1060,7 +1065,7 @@ static AL_PARSE_RESULT parseAndApplySPS(AL_TAup* pIAup, AL_TRbspParser* pRP, AL_
         // So we consider we received the full frame.
         finishPreviousFrame(pCtx);
 
-        eParseResult = AL_LAUNCHED_OK;
+        eParseResult = AL_PARSER_LAUNCHED_OK;
       }
 
       pIAup->hevcAup.pSPS[tNewSPS.sps_seq_parameter_set_id] = tNewSPS;
@@ -1133,6 +1138,7 @@ void AL_HEVC_InitParser(AL_NalParser* pParser)
   pParser->parseAps = NULL;
   pParser->parsePh = NULL;
   pParser->parseSei = AL_HEVC_ParseSEI;
+  pParser->parseOtherNal = NULL;
   pParser->decodeSliceData = decodeSliceData;
   pParser->isSliceData = isSliceData;
   pParser->finishPendingRequest = finishPreviousFrame;

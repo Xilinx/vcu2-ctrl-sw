@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #include "lib_common/Error.h"
@@ -33,14 +33,16 @@ static bool initChannel(AL_TDecCtx* pCtx)
   pChan->iHeight = pStreamSettings->tDim.iHeight;
   pChan->eMaxChromaMode = pStreamSettings->eChroma;
 
+  AL_MultiInstanceSplit_SetDefaultDimension(&pCtx->tMultiInstSplit, pChan->iWidth, pChan->iHeight);
+
   return AL_Default_Decoder_CreateChannel(pCtx, NULL, Jpeg_EndDecoding);
 }
 
 /*****************************************************************************/
-static AL_PARSE_RESULT DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP, int32_t* pParsedBytes)
+static AL_EParseResult DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream, AL_TDecJpegParam* pJP, int32_t* pParsedBytes)
 {
   AL_TRbspParser rp;
-  AL_PARSE_RESULT eResult = AL_CONCEAL;
+  AL_EParseResult eResult = AL_PARSE_CONCEAL;
   pJP->eType = AL_TYPE_UNKNOWN;
   InitRbspParser(pBufStream, NULL, 0, false, &rp);
 
@@ -77,9 +79,12 @@ static AL_TStreamSettings extractStreamSettings(AL_TDecJpegParam* pJP)
   tStreamSettings.eSequenceMode = AL_SM_PROGRESSIVE;
   tStreamSettings.iLevel = 0;
   tStreamSettings.bDecodeIntraOnly = false;
+  tStreamSettings.bDecodeRefOnly = false;
+  tStreamSettings.uTemporalLayer = (uint32_t)-1;
 
   if(pJP->eType == AL_TYPE_JPEG)
     tStreamSettings.eProfile = AL_PROFILE_JPEG;
+  tStreamSettings.uNumInstances = 1;
 
   return tStreamSettings;
 }
@@ -206,7 +211,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
 
   int32_t iParsedBytes = 0;
 
-  if(DecodeHeader(pCtx, &tBufStream, &tJpegParam, &iParsedBytes) != AL_OK)
+  if(DecodeHeader(pCtx, &tBufStream, &tJpegParam, &iParsedBytes) != AL_PARSE_OK)
   {
     AL_Default_Decoder_SetError(pCtx, AL_ERR_INVALID_OR_UNSUPPORTED_FILE_FORMAT, -1, true);
     return false;
@@ -252,6 +257,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
       tPictMngrParam.bForceDisplay = pCtx->pChanParam->bCallDecodeCallbackAtStart;
       tPictMngrParam.tOutputPosition.iX = 0;
       tPictMngrParam.tOutputPosition.iY = 0;
+      tPictMngrParam.uNumInstances = 1;
 
       AL_TDpbInitParam tDpbParams = { pCtx->pChanParam->uNumCore, pCtx->eDpbMode };
       AL_IReferenceManager* pRefMngr = AL_Dpb_Create(&tDpbParams);

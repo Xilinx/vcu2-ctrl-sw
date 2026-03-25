@@ -1,23 +1,23 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 #pragma once
 
-#define DECLARE_FULL_REQ(s) \
+#define DECLARE_FULL_REQUEST(s) \
 struct s ## _full { \
-  struct msg_interface_header hdr; \
-  struct s req; \
+  struct msg_interface_header header; \
+  struct s request; \
 }
 
 #define DECLARE_FULL_REPLY(s) \
 struct s ## _full { \
-  struct msg_interface_header hdr; \
+  struct msg_interface_header header; \
   struct s reply; \
 }
 
 #define DECLARE_FULL_EVENT(s) \
 struct s ## _full { \
-  struct msg_interface_header hdr; \
+  struct msg_interface_header header; \
   struct s event; \
 }
 
@@ -47,17 +47,17 @@ enum {
  * those struct byte per byte.
  */
 struct msg_interface_header {
-  uint64_t drv_client_hdl;
-  uint64_t drv_cmd_hdl;
+  uint64_t driver_client_handle;
+  uint64_t driver_command_handle;
   uint16_t type;
   uint16_t payload_len;
-  uint16_t padding[2];
+  uint16_t padding[22];
 };
 
 struct msg_interface_get_cma_req {
   uint64_t uSize;
 };
-DECLARE_FULL_REQ(msg_interface_get_cma_req);
+DECLARE_FULL_REQUEST(msg_interface_get_cma_req);
 
 struct msg_interface_get_cma_reply {
   uint64_t phyAddr;
@@ -67,7 +67,7 @@ DECLARE_FULL_REPLY(msg_interface_get_cma_reply);
 struct msg_interface_put_cma_req {
   uint64_t phyAddr;
 };
-DECLARE_FULL_REQ(msg_interface_put_cma_req);
+DECLARE_FULL_REQUEST(msg_interface_put_cma_req);
 
 struct msg_interface_put_cma_reply {
   int64_t ret;
@@ -77,7 +77,7 @@ DECLARE_FULL_REPLY(msg_interface_put_cma_reply);
 struct msg_interface_perf_info_req {
   uint8_t isProfile;
 };
-DECLARE_FULL_REQ(msg_interface_perf_info_req);
+DECLARE_FULL_REQUEST(msg_interface_perf_info_req);
 
 struct msg_interface_perf_info_reply {
   uint64_t offset;
@@ -90,4 +90,4 @@ struct msg_interface_write_req {
   int32_t len;
   /* payload follow */
 };
-DECLARE_FULL_REQ(msg_interface_write_req);
+DECLARE_FULL_REQUEST(msg_interface_write_req);

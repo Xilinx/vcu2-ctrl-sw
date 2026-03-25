@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -11,6 +11,7 @@
 #include "FrameParam.h"
 
 #include "lib_common_dec/DecSliceParam.h"
+#include "lib_common/Index.h"
 
 /******************************************************************************/
 static void FillRefPicID(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
@@ -33,7 +34,7 @@ static void FillConcealValue(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
 {
   AL_TDpb* pDpb = (AL_TDpb*)pCtx->PictMngr.pRefMngr;
 
-  if(pDpb->tLastPOCNodeID == AL_BAD_INDEX)
+  if(!AL_IS_VALID_INDEX(pDpb->tLastPOCNodeID))
     pSliceParam->bValidConceal = false;
   else
   {

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2025 Allegro DVT <github-ip@allegrodvt.com>
+// SPDX-FileCopyrightText: © 2026 Allegro DVT <github-ip@allegrodvt.com>
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
@@ -45,9 +45,6 @@ static const AL_TBufInfo EP2_BUF_QP_BY_MB =
    \return maximum size (in bytes) needed to store
 *****************************************************************************/
 uint32_t AL_GetAllocSizeEP2(AL_TDimension tDim, AL_ECodec eCodec, uint8_t uLog2MaxCuSize);
-
-// AL_DEPRECATED("Doesn't support pitch different of AL_EncGetMinPitch. Use AL_GetAllocSizeSrc(). Will be removed in 0.9")
-uint32_t AL_GetAllocSize_Src(AL_TDimension tDim, uint8_t uBitDepth, AL_EChromaMode eChromaMode, AL_ESrcMode eSrcFmt);
 
 /*****************************************************************************
    \brief Retrieves the size of a Source YUV frame buffer
@@ -120,21 +117,10 @@ uint16_t AL_GetEncoderFbcMapPitch(uint32_t uWidth, uint8_t uBitDepth, AL_EFbStor
 
 /*****************************************************************************
    \brief Get the size of the fbc map in encoder given compressed frame parameters
-   \param[in] eChromaMode Chroma Mode
    \param[in] tDim Frame size in pixels
-   \param[in] iMinCodedBlkSize Smallest coded block size in pixels
-   \param[in] uBitDepth Pixel bit depth
-   \param[in] eStorageMode Pixel storage mode
+   \param[in] pPicFormat pointer to the picture format containing: bitdepth, chroma mode, ...
    \return The size in byte of the fbc map
 *****************************************************************************/
-uint32_t AL_GetEncoderFbcMapSize(AL_EChromaMode eChromaMode, AL_TDimension tDim, int32_t iMinCodedBlkSize, uint8_t uBitDepth, AL_EFbStorageMode eStorageMode);
-
-AL_DEPRECATED("Renamed as AL_EncGetMinPitch, Will be removed in 0.9")
-int32_t AL_CalculatePitchValue(int32_t iWidth, uint8_t uBitDepth, AL_EFbStorageMode eStorageMode);
-
-AL_DEPRECATED("Use AL_GetAllocSizeSrc_PixPlane.")
-uint32_t AL_GetAllocSizeSrc_Y(AL_ESrcMode eSrcFmt, int32_t iPitch, int32_t iStrideHeight);
-AL_DEPRECATED("Use AL_GetAllocSizeSrc_PixPlane.")
-uint32_t AL_GetAllocSizeSrc_UV(AL_ESrcMode eSrcFmt, int32_t iPitch, int32_t iStrideHeight, AL_EChromaMode eChromaMode);
+uint32_t AL_GetEncoderFbcMapSize(AL_TDimension tDim, AL_TPicFormat const* pPicFormat);
 
 /*!@}*/
