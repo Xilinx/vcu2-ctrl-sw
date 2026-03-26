@@ -66,6 +66,8 @@ typedef struct
   uint64_t hDec;
   AL_TDecCallBacks CB;
   AL_RiscvDecoderCtx* pCtx;
+  bool bPreallocationCalled;
+  AL_EVENT resolutionFoundOnPreallocationEvent;
   AL_EVENT destroyEvent;
 }AL_HDecoderWrapper;
 
@@ -184,6 +186,9 @@ static void handleEvtResolutionFound(void* buffer)
   pWrapper = (void*)(intptr_t)event.hWrapper;
   pWrapper->CB.resolutionFoundCB.func(event.BufferNumber, &event.settings, &event.cropInfo,
                                       pWrapper->CB.resolutionFoundCB.userParam);
+
+  if(pWrapper->bPreallocationCalled)
+    Rtos_SetEvent(pWrapper->resolutionFoundOnPreallocationEvent);
 }
 
 static void handleEvtEndParsing(void* buffer)
@@ -439,6 +444,16 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
     return AL_ERR_NO_MEMORY;
   }
 
+
+  pWrapper->resolutionFoundOnPreallocationEvent = Rtos_CreateEvent(false);
+
+  if(pWrapper->resolutionFoundOnPreallocationEvent == NULL)
+  {
+    Rtos_DeleteEvent(pWrapper->destroyEvent);
+    Rtos_Free(pWrapper);
+    return AL_ERR_NO_MEMORY;
+  }
+
   AL_TDecSettings* pSettings = (AL_TDecSettings*)pSet;
   req.header.type = MSG_INTERFACE_TYPE_CREATE_DECODER_REQ;
   req.request.hWrapper = (intptr_t)pWrapper;
@@ -459,6 +474,7 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
   pWrapper->pCtx = ctx;
   pWrapper->hDec = reply.hDec;
   pWrapper->CB = *pCB;
+  pWrapper->bPreallocationCalled = false;
   *hDec = pWrapper;
 
   return reply.eRet;
@@ -746,9 +762,13 @@ static bool AL_Decoder_PreallocateBuffers_Riscv(AL_HDecoder hDec)
   req.header.type = MSG_INTERFACE_TYPE_PREALLOCATE_BUFFERS_REQ;
   req.request.hDec = pWrapper->hDec;
 
+  pWrapper->bPreallocationCalled = true;
+
   CMD_MARSHALL(cmd_reply, req, msg_interface_preallocate_buffers);
   int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_preallocate_buffers);
+
+  Rtos_WaitEvent(pWrapper->resolutionFoundOnPreallocationEvent, AL_WAIT_FOREVER);
 
   return (ret < 0) ? false : reply.res;
 }
