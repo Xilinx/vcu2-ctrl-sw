@@ -25,6 +25,30 @@ static const char PathSeparator = '/';
 static const char WinPathSeparator = '\\';
 
 /****************************************************************************/
+std::string DirName(const std::string& filename)
+{
+  size_t lastseparatorpos = filename.find_last_of(PathSeparator);
+#if defined(_WIN32)
+  size_t lastwinseparatorpos = filename.find_last_of(WinPathSeparator);
+  lastseparatorpos = lastseparatorpos > lastwinseparatorpos ? lastseparatorpos : lastwinseparatorpos;
+#endif
+  std::string dirname = filename.substr(0, lastseparatorpos + 1);
+  return dirname;
+}
+
+/****************************************************************************/
+std::string BaseName(const std::string& filename)
+{
+  size_t lastseparatorpos = filename.find_last_of(PathSeparator);
+#if defined(_WIN32)
+  size_t lastwinseparatorpos = filename.find_last_of(WinPathSeparator);
+  lastseparatorpos = lastseparatorpos > lastwinseparatorpos ? lastseparatorpos : lastwinseparatorpos;
+#endif
+  std::string dirname = filename.substr(lastseparatorpos + 1);
+  return dirname;
+}
+
+/****************************************************************************/
 void FormatFolderPath(std::string& folderPath)
 {
   if(folderPath.empty())

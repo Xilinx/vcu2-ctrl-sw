@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "AvcParser.h"
+
+#include "lib_common/Arithmetics.h"
 #include "lib_common/Utils.h"
 #include "lib_common/SeiInternal.h"
 #include "lib_common_dec/ParseResult.h"
@@ -540,9 +542,6 @@ AL_EParseResult AL_AVC_ParseSPS(AL_TRbspParser* pRP, AL_TAvcSps* pSPS)
 
   pSPS->pic_width_in_mbs_minus1 = ue(pRP);
   pSPS->pic_height_in_map_units_minus1 = ue(pRP);
-
-  COMPLY(pSPS->pic_width_in_mbs_minus1 >= 1);
-  COMPLY(pSPS->pic_height_in_map_units_minus1 >= 1);
 
   pSPS->frame_mbs_only_flag = u(pRP, 1);
 

@@ -4,7 +4,8 @@
 #include "Avc_SliceHeaderParsing.h"
 
 #include "lib_common/SliceConsts.h"
-#include "lib_common/Utils.h"
+
+#include "lib_common/Arithmetics.h"
 #include "lib_common/Nuts.h"
 #include "lib_common_dec/RbspParser.h"
 #include "lib_common/AvcUtils.h"
@@ -76,7 +77,6 @@ static void AL_AVC_spread_weight_table(AL_TRbspParser* pRP, AL_TAvcSliceHdr* pSl
    \brief the ref_pic_list_modification function parses the reordering syntax elements from a Slice Header NAL
    \param[in]  pRP             Pointer to NAL buffer
    \param[out] pSlice          Pointer to the slice header structure that will be filled
-   \param[in]  NumPocTotalCurr Number of pictures available as reference for the current picture
    \return return true if no error was detected in reordering syntax
 *****************************************************************************/
 static bool AL_AVC_sref_pic_list_reordering(AL_TRbspParser* pRP, AL_TAvcSliceHdr* pSlice)

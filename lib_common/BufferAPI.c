@@ -187,6 +187,7 @@ void AL_Buffer_Destroy(AL_TBuffer* hBuf)
   {
     AL_HANDLE hChunk = hBuf->hBufs[i];
     AL_Allocator_Free(hBuf->pAllocator, hChunk);
+    hChunk = NULL;
   }
 
   Rtos_ReleaseMutex(pBuf->pLock);
@@ -412,14 +413,25 @@ static void BufferForEachChunk(AL_TBuffer const* pBuf, BufferChunkCB pfnChunkCB)
   }
 }
 
+// Type compliant callback
+static void InvalidateCacheMemoryBufferChunkCB(uint8_t* pChunk, size_t zChunkSize)
+{
+  Rtos_InvalidateCacheMemory((void*)pChunk, zChunkSize);
+}
+
+static void FlushCacheMemoryBufferChunkCB(uint8_t* pChunk, size_t zChunkSize)
+{
+  Rtos_FlushCacheMemory((void*)pChunk, zChunkSize);
+}
+
 void AL_Buffer_InvalidateMemory(AL_TBuffer const* pBuf)
 {
-  BufferForEachChunk(pBuf, (BufferChunkCB)Rtos_InvalidateCacheMemory);
+  BufferForEachChunk(pBuf, InvalidateCacheMemoryBufferChunkCB);
 }
 
 void AL_Buffer_FlushMemory(AL_TBuffer const* pBuf)
 {
-  BufferForEachChunk(pBuf, (BufferChunkCB)Rtos_FlushCacheMemory);
+  BufferForEachChunk(pBuf, FlushCacheMemoryBufferChunkCB);
 }
 
 void AL_Buffer_Cleanup(AL_TBuffer* pBuf)

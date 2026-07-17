@@ -3,7 +3,7 @@
 
 #include "SourceBufferChecker.h"
 #include "lib_common/PixMapBufferInternal.h"
-#include "lib_common/Utils.h"
+
 #include "lib_common/Round.h"
 #include "lib_common_enc/EncBuffers.h"
 #include "lib_common_enc/IpEncFourCC.h"
@@ -18,7 +18,7 @@ void AL_SrcBuffersChecker_Init(AL_TSrcBufferChecker* pCtx, AL_TEncChanParam cons
   AL_EChromaMode eChromaMode = AL_GET_CHROMA_MODE(pChParam->ePicFormat);
 
   AL_TPicFormat tPicFormat = AL_EncGetSrcPicFormat(eChromaMode, pChParam->uSrcBitDepth, pChParam->eSrcMode);
-  pCtx->fourCC = AL_GetFourCC(tPicFormat);
+  pCtx->fourCC = AL_GetFourCC(&tPicFormat);
   pCtx->bMonochrome = tPicFormat.eChromaMode == AL_CHROMA_MONO;
   pCtx->srcMode = pChParam->eSrcMode;
 }
@@ -37,7 +37,7 @@ static TFourCC GetMonochromeFourCC(TFourCC tFourCC)
   AL_GetPicFormat(tFourCC, &tPicFmt);
   tPicFmt.eChromaMode = AL_CHROMA_4_0_0;
   tPicFmt.ePlaneMode = AL_PLANE_MODE_MONOPLANE;
-  return AL_GetFourCC(tPicFmt);
+  return AL_GetFourCC(&tPicFmt);
 }
 
 static bool CheckMetaData(AL_TSrcBufferChecker* pCtx, AL_TBuffer* pBuf)

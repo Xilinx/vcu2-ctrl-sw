@@ -32,6 +32,7 @@ static bool initChannel(AL_TDecCtx* pCtx)
   pChan->iWidth = pStreamSettings->tDim.iWidth;
   pChan->iHeight = pStreamSettings->tDim.iHeight;
   pChan->eMaxChromaMode = pStreamSettings->eChroma;
+  pChan->iMaxSlices = 1;
 
   AL_MultiInstanceSplit_SetDefaultDimension(&pCtx->tMultiInstSplit, pChan->iWidth, pChan->iHeight);
 
@@ -59,6 +60,7 @@ static AL_EParseResult DecodeHeader(AL_TDecCtx* pCtx, AL_TCircBuffer* pBufStream
     COMPLY(eMarker == SOI_MARKER);
 
     int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+
     eResult = AL_JPEG_ParseHeaders(pJP, &rp, &pCtx->QuantBuffer[iOffset], &pCtx->HuffmanBuffer[iOffset], &pCtx->MinMaxBuf[iOffset]);
   }
   *pParsedBytes = offset(&rp) >> 3;
@@ -94,7 +96,6 @@ static void GetRecAddr(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
 {
   AL_TRecBuffers* pRecs = &pCtx->pRecs;
   AL_PictMngr_GetBuffers(&pCtx->PictMngr, NULL, pRecs, NULL, NULL);
-  AL_TStreamSettings const* pStreamSettings = &pCtx->tCurrentStreamSettings;
 
   TFourCC tOutputFourCC = AL_PixMapBuffer_GetFourCC(pRecs->pFrame);
   AL_TPicFormat tOutputPicFormat;
@@ -104,37 +105,42 @@ static void GetRecAddr(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
   AL_EPlaneId eFirstChromaPlane = tOutputPicFormat.ePlaneMode == AL_PLANE_MODE_PLANAR ? AL_PLANE_U : AL_PLANE_UV;
 
   pAddr->tDecBuffers.uBitdepth = AL_GetBitDepth(tOutputFourCC);
-  pAddr->tDecBuffers.uPitch = AL_PixMapBuffer_GetPlanePitch(pRecs->pFrame, eFirstPlane);
-  Rtos_Assert(pAddr->tDecBuffers.uPitch != 0);
+  pAddr->tDecBuffers.uPitchY = AL_PixMapBuffer_GetPlanePitch(pRecs->pFrame, eFirstPlane);
+  Rtos_Assert(pAddr->tDecBuffers.uPitchY != 0);
 
   pAddr->tDecBuffers.pRecY = AL_PixMapBuffer_GetPlanePhysicalAddress(pRecs->pFrame, eFirstPlane);
   pAddr->tDecBuffers.pRecC1 = 0;
   pAddr->tDecBuffers.pRecC2 = 0;
+  pAddr->tDecBuffers.uPitchC = 0;
 
-  if(pStreamSettings->eChroma != AL_CHROMA_MONO)
+  if(tOutputPicFormat.eChromaMode != AL_CHROMA_MONO && tOutputPicFormat.ePlaneMode != AL_PLANE_MODE_INTERLEAVED)
+  {
     pAddr->tDecBuffers.pRecC1 = AL_PixMapBuffer_GetPlanePhysicalAddress(pRecs->pFrame, eFirstChromaPlane);
+    pAddr->tDecBuffers.uPitchC = AL_PixMapBuffer_GetPlanePitch(pRecs->pFrame, eFirstChromaPlane);
+    Rtos_Assert(pAddr->tDecBuffers.uPitchC != 0);
 
-  if(pStreamSettings->eChroma == AL_CHROMA_4_4_4)
-    pAddr->tDecBuffers.pRecC2 = AL_PixMapBuffer_GetPlanePhysicalAddress(pRecs->pFrame, AL_PLANE_V);
-
+    if(tOutputPicFormat.eChromaMode == AL_CHROMA_4_4_4)
+      pAddr->tDecBuffers.pRecC2 = AL_PixMapBuffer_GetPlanePhysicalAddress(pRecs->pFrame, AL_PLANE_V);
+  }
 }
 
 /*****************************************************************************/
 static void FillAddrs(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
 {
-  AL_TCircBuffer* pBufStream = &pCtx->Stream;
+  AL_TCircBuffer* pBufStream = pCtx->pStream;
   pAddr->uOffset = pBufStream->iOffset;
   pAddr->uAvailSize = pBufStream->iAvailSize;
   pAddr->pStream = pBufStream->tMD.uPhysicalAddr;
   pAddr->uStreamSize = pBufStream->tMD.uSize;
-  int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
-  pAddr->pHuff = pCtx->HuffmanBuffer[iOffset].tMD.uPhysicalAddr;
-  pAddr->pQuantTab = pCtx->QuantBuffer[iOffset].tMD.uPhysicalAddr;
-  pAddr->pMinMaxTab = pCtx->MinMaxBuf[iOffset].tMD.uPhysicalAddr;
-
-  Rtos_FlushCacheMemory(pCtx->HuffmanBuffer[iOffset].tMD.pVirtualAddr, pCtx->HuffmanBuffer[iOffset].tMD.uSize);
-  Rtos_FlushCacheMemory(pCtx->QuantBuffer[iOffset].tMD.pVirtualAddr, pCtx->QuantBuffer[iOffset].tMD.uSize);
-  Rtos_FlushCacheMemory(pCtx->MinMaxBuf[iOffset].tMD.pVirtualAddr, pCtx->MinMaxBuf[iOffset].tMD.uSize);
+  {
+    int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+    pAddr->pHuff = pCtx->HuffmanBuffer[iOffset].tMD.uPhysicalAddr;
+    pAddr->pQuantTab = pCtx->QuantBuffer[iOffset].tMD.uPhysicalAddr;
+    pAddr->pMinMaxTab = pCtx->MinMaxBuf[iOffset].tMD.uPhysicalAddr;
+    Rtos_FlushCacheMemory(pCtx->HuffmanBuffer[iOffset].tMD.pVirtualAddr, pCtx->HuffmanBuffer[iOffset].tMD.uSize);
+    Rtos_FlushCacheMemory(pCtx->QuantBuffer[iOffset].tMD.pVirtualAddr, pCtx->QuantBuffer[iOffset].tMD.uSize);
+    Rtos_FlushCacheMemory(pCtx->MinMaxBuf[iOffset].tMD.pVirtualAddr, pCtx->MinMaxBuf[iOffset].tMD.uSize);
+  }
   GetRecAddr(pCtx, pAddr);
 }
 
@@ -199,13 +205,12 @@ static AL_ERR resolutionFound(AL_TDecCtx* pCtx, AL_TStreamSettings const* pCurre
 /*****************************************************************************/
 bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
 {
-  AL_TDecJpegParam tJpegParam;
-  Rtos_Memset(&tJpegParam, 0, sizeof(tJpegParam));
+  AL_TDecJpegParam tJpegParam = { 0 };
 
   tJpegParam.bitdepth = 8;
 
   AL_TCircBuffer tBufStream;
-  tBufStream.tMD = pCtx->Stream.tMD;
+  tBufStream.tMD = pCtx->pStream->tMD;
   tBufStream.iOffset = pNal->tStartCode.uPosition;
   tBufStream.iAvailSize = pNal->uSize;
 
@@ -219,8 +224,8 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
 
   if(AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec))
   {
-    pCtx->Stream.iOffset = (pCtx->Stream.iOffset + iParsedBytes) % pCtx->Stream.tMD.uSize;
-    pCtx->Stream.iAvailSize -= iParsedBytes;
+    pCtx->pStream->iOffset = (pCtx->pStream->iOffset + iParsedBytes) % pCtx->pStream->tMD.uSize;
+    pCtx->pStream->iAvailSize -= iParsedBytes;
   }
 
   if(!isHeaderParamsCompatibleWithStreamSettings(pCtx, &tJpegParam))
@@ -249,6 +254,7 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
     if(!pCtx->bAreBuffersAllocated)
     {
       AL_TPictMngrParam tPictMngrParam;
+      tPictMngrParam.eCodec = AL_CODEC_JPEG;
       tPictMngrParam.uNumRef = pCtx->pChanParam->uNumCore;
       tPictMngrParam.eFbStorageMode = pCtx->pChanParam->eFBStorageMode;
       tPictMngrParam.uNumAnnexBuf = 0;
@@ -259,7 +265,9 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
       tPictMngrParam.tOutputPosition.iY = 0;
       tPictMngrParam.uNumInstances = 1;
 
-      AL_TDpbInitParam tDpbParams = { pCtx->pChanParam->uNumCore, pCtx->eDpbMode };
+      AL_TDpbInitParam tDpbParams;
+      tDpbParams.uNumRef = pCtx->pChanParam->uNumCore;
+      tDpbParams.eMode = pCtx->eDpbMode;
       AL_IReferenceManager* pRefMngr = AL_Dpb_Create(&tDpbParams);
 
       if(!AL_PictMngr_BasicInit(&pCtx->PictMngr, pRefMngr, &tPictMngrParam, pCtx->pAllocator))
@@ -271,20 +279,28 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
     }
   }
 
-  AL_TCropInfo const tCropInfo = { false, 0, 0, 0, 0 }; // XXX
-  AL_ERR error = resolutionFound(pCtx, &tCurStreamSettings, &tCropInfo);
+  AL_TStreamSettings const* pStreamSettings = &pCtx->tCurrentStreamSettings;
 
-  // In the case of mjpeg, it needs to wait only the first time
-  if(!AL_PictMngr_IsInitComplete(&pCtx->PictMngr))
-    Rtos_WaitEvent(pCtx->hDecOutSettingsConfiguredEvt, AL_WAIT_FOREVER);
+  if(!pCtx->bAreBuffersAllocated ||
+     !AL_AreDimensionsEqual(tCurStreamSettings.tDim, pStreamSettings->tDim))
+  {
+    AL_TCropInfo const tCropInfo = { false, 0, 0, 0, 0 }; // XXX
+    AL_ERR error = resolutionFound(pCtx, &tCurStreamSettings, &tCropInfo);
+
+    // In the case of mjpeg, it needs to wait only the first time
+    if(!AL_PictMngr_IsInitComplete(&pCtx->PictMngr))
+      Rtos_WaitEvent(pCtx->hDecOutSettingsConfiguredEvt, AL_WAIT_FOREVER);
+
+    if(AL_IS_ERROR_CODE(error))
+    {
+      AL_Default_Decoder_SetError(pCtx, error, -1, true);
+      return false;
+    }
+
+    pCtx->tCurrentStreamSettings = tCurStreamSettings;
+  }
 
   tJpegParam.tOutPicFormat = pCtx->pChanParam->tOutputSettings.tPicFormat;
-
-  if(AL_IS_ERROR_CODE(error))
-  {
-    AL_Default_Decoder_SetError(pCtx, error, -1, true);
-    return false;
-  }
 
   if(bAllocatedBuffers)
   {
@@ -296,9 +312,9 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
 
   Rtos_GetSemaphore(pCtx->Sem, AL_WAIT_FOREVER);
 
-  AL_EChromaMode eDecodedChromaMode = tCurStreamSettings.eChroma;
+  AL_EChromaMode eDecodedChromaMode = pStreamSettings->eChroma;
 
-  AL_PictMngr_BeginFrame(&pCtx->PictMngr, false, tCurStreamSettings.tDim, eDecodedChromaMode);
+  AL_PictMngr_BeginFrame(&pCtx->PictMngr, false, pStreamSettings->tDim, eDecodedChromaMode);
   tJpegParam.tFrmID = AL_PictMngr_GetCurrentFrmID(&pCtx->PictMngr);
   tJpegParam.tMvID = AL_PictMngr_GetCurrentAnnexID(&pCtx->PictMngr);
   tJpegParam.FrmNum = pCtx->iNumFrmBlk1;
@@ -307,11 +323,11 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
   AL_TJpegBufferAddrs tPicBufAddrs;
   FillAddrs(pCtx, &tPicBufAddrs);
 
-  if(pCtx->pInputBuffer)
+  if(pCtx->pInputBuffer != NULL)
   {
     AL_THandleMetaData* pMeta = (AL_THandleMetaData*)AL_Buffer_GetMetaData(pCtx->pRecs.pFrame, AL_META_TYPE_HANDLE);
 
-    if(!pMeta)
+    if(pMeta == NULL)
     {
       pMeta = AL_HandleMetaData_Create(AL_MAX_SLICES_SUBFRAME, sizeof(AL_TDecMetaHandle));
       AL_Buffer_AddMetaData(pCtx->pRecs.pFrame, (AL_TMetaData*)pMeta);
@@ -322,15 +338,14 @@ bool AL_JPEG_DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal)
   }
 
   Rtos_GetMutex(pCtx->DecMutex);
-  pCtx->iStreamOffset[pCtx->iNumFrmBlk1 % pCtx->iStackSize] = (pCtx->Stream.iOffset + pCtx->Stream.iAvailSize) % pCtx->Stream.tMD.uSize;
+  pCtx->iStreamOffset[pCtx->iNumFrmBlk1 % pCtx->iStackSize] = (pCtx->pStream->iOffset + pCtx->pStream->iAvailSize) % pCtx->pStream->tMD.uSize;
   Rtos_ReleaseMutex(pCtx->DecMutex);
 
-  AL_TDpbInsertParam tParam;
-  Rtos_Memset(&tParam, 0, sizeof(AL_TDpbInsertParam));
+  AL_TDpbInsertParam tParam = { 0 };
   tParam.bPicOutputFlag = true;
   AL_PictMngr_Insert(&pCtx->PictMngr, tJpegParam.tFrmID, tJpegParam.tMvID, &tParam);
 
-  if(pCtx->pScheduler)
+  if(pCtx->pScheduler != NULL)
     AL_IDecScheduler_DecodeJpeg(pCtx->pScheduler, pCtx->hChannel, &tJpegParam, &tPicBufAddrs);
 
   pCtx->iNumFrmBlk1++;
@@ -344,4 +359,3 @@ AL_ERR CreateJpegDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler, AL_TA
 {
   return AL_CreateDefaultDecoder((AL_TDecoder**)hDec, pScheduler, pAllocator, pSettings, pCB);
 }
-

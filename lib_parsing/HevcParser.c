@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 #include "HevcParser.h"
+#include "SeiParser.h"
+
+#include "lib_rtos/assert.h"
+#include "lib_common/Arithmetics.h"
 #include "lib_common/Utils.h"
 #include "lib_common/SeiInternal.h"
 #include "lib_common/ScalingList.h"
-#include "SeiParser.h"
 
 #define CONCEAL_LEVEL_IDC 60 * 3
 
@@ -25,7 +28,8 @@ static void initPps(AL_THevcPps* pPPS)
   pPPS->pps_beta_offset_div2 = 0;
   pPPS->pps_tc_offset_div2 = 0;
 
-  pPPS->pps_extension_7bits = 0;
+  pPPS->pps_multilayer_extension_flag = 0;
+  pPPS->pps_extension_6bits = 0;
   pPPS->pps_range_extension_flag = 0;
   pPPS->log2_transform_skip_block_size_minus2 = 0;
   pPPS->cross_component_prediction_enabled_flag = 0;
@@ -104,10 +108,73 @@ static void hevc_scaling_list_data(AL_TSCLParam* pSCLParam, AL_TRbspParser* pRP)
 }
 
 /*****************************************************************************/
+static void colour_mapping_table(AL_TRbspParser* pRP, AL_THevcPps* pPPS)
+{
+  (void)pRP;
+  (void)pPPS;
+
+  // XXX Here we skip till the end of the Nal which is valid only because
+  // the following data in pps_extension_6bits are also skipped
+  while(more_rbsp_data(pRP))
+    skip(pRP, 1);
+}
+
+static void pps_multilayer_extension(AL_TRbspParser* pRP, AL_THevcPps* pPPS)
+{
+  pPPS->poc_reset_info_present_flag = u(pRP, 1);
+  pPPS->pps_infer_scaling_list_flag = u(pRP, 1);
+
+  if(pPPS->pps_infer_scaling_list_flag)
+    pPPS->pps_scaling_list_ref_layer_id = u(pRP, 6);
+  pPPS->num_ref_loc_offsets = ue(pRP);
+
+  for(uint32_t i = 0; i < pPPS->num_ref_loc_offsets; i++)
+  {
+    Rtos_Assert(i < MAX_NUM_LAYER);
+    pPPS->ref_loc_offset_layer_id[i] = u(pRP, 6);
+    pPPS->scaled_ref_layer_offset_present_flag[i] = u(pRP, 1);
+
+    if(pPPS->scaled_ref_layer_offset_present_flag[i])
+    {
+      pPPS->scaled_ref_layer_left_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->scaled_ref_layer_top_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->scaled_ref_layer_right_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->scaled_ref_layer_bottom_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+    }
+    pPPS->ref_region_offset_present_flag[i] = u(pRP, 1);
+
+    if(pPPS->ref_region_offset_present_flag[i])
+    {
+      pPPS->ref_region_left_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->ref_region_top_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->ref_region_right_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+      pPPS->ref_region_bottom_offset[pPPS->ref_loc_offset_layer_id[i]] = se(pRP);
+    }
+    pPPS->resample_phase_set_present_flag[i] = u(pRP, 1);
+
+    if(pPPS->resample_phase_set_present_flag[i])
+    {
+      pPPS->phase_hor_luma[pPPS->ref_loc_offset_layer_id[i]] = ue(pRP);
+      pPPS->phase_ver_luma[pPPS->ref_loc_offset_layer_id[i]] = ue(pRP);
+      pPPS->phase_hor_chroma_plus8[pPPS->ref_loc_offset_layer_id[i]] = ue(pRP);
+      pPPS->phase_ver_chroma_plus8[pPPS->ref_loc_offset_layer_id[i]] = ue(pRP);
+    }
+  }
+
+  pPPS->colour_mapping_enabled_flag = u(pRP, 1);
+
+  if(pPPS->colour_mapping_enabled_flag)
+    colour_mapping_table(pRP, pPPS);
+}
+
 AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* pPpsId)
 {
   skipAllZerosAndTheNextByte(pRP);
-  u(pRP, 16); // Skip NUT + temporal_id
+
+  u(pRP, 1); // forbidden zero bit
+  uint8_t nut = u(pRP, 6);
+  uint8_t nuh_layer_id = u(pRP, 6);
+  uint8_t nuh_temporal_layer_id_plus_1 = u(pRP, 3);
 
   uint16_t pps_id = ue(pRP);
 
@@ -121,6 +188,10 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
 
   // default values
   initPps(pPPS);
+
+  pPPS->nal_unit_type = nut;
+  pPPS->nuh_layer_id = nuh_layer_id;
+  pPPS->nuh_temporal_layer_id_plus_1 = nuh_temporal_layer_id_plus_1;
 
   pPPS->pps_pic_parameter_set_id = pps_id;
   pPPS->pps_seq_parameter_set_id = ue(pRP);
@@ -211,23 +282,19 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
     }
 
     /* register tile topology within the frame */
+    uint32_t uLine = 0;
+
     for(uint8_t i = 0; i <= pPPS->num_tile_rows_minus1; ++i)
     {
+      uint32_t uClmn = 0;
+
       for(uint8_t j = 0; j <= pPPS->num_tile_columns_minus1; ++j)
       {
-        uint8_t line = 0;
-        uint8_t clmn = 0;
-        uint8_t uClmn = 0;
-        uint8_t uLine = 0;
-
-        while(line < i)
-          uLine += pPPS->pTileRowHeights[line++];
-
-        while(clmn < j)
-          uClmn += pPPS->pTileColWidths[clmn++];
-
         pPPS->TileTopology[(i * (pPPS->num_tile_columns_minus1 + 1)) + j] = uLine * uLCUPicWidth + uClmn;
+        uClmn += pPPS->pTileColWidths[j];
       }
+
+      uLine += pPPS->pTileRowHeights[i];
     }
 
     pPPS->loop_filter_across_tiles_enabled_flag = u(pRP, 1);
@@ -235,6 +302,8 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
 
   pPPS->loop_filter_across_slices_enabled_flag = u(pRP, 1);
   pPPS->deblocking_filter_control_present_flag = u(pRP, 1);
+
+  COMPLY(pPPS->deblocking_filter_control_present_flag != UINT8_MAX);
 
   if(pPPS->deblocking_filter_control_present_flag)
   {
@@ -250,10 +319,10 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
 
   pPPS->pps_scaling_list_data_present_flag = u(pRP, 1);
 
+  COMPLY(pPPS->pps_scaling_list_data_present_flag != UINT8_MAX);
+
   if(pPPS->pps_scaling_list_data_present_flag)
     hevc_scaling_list_data(&pPPS->scaling_list_param, pRP);
-  else // get scaling_list data from associated sps
-    pPPS->scaling_list_param = pPPS->pSPS->scaling_list_param;
 
   pPPS->lists_modification_present_flag = u(pRP, 1);
   pPPS->log2_parallel_merge_level_minus2 = Clip3(ue(pRP), 0, pPPS->pSPS->Log2CtbSize - 2);
@@ -261,11 +330,16 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
   pPPS->slice_segment_header_extension_present_flag = u(pRP, 1);
   pPPS->pps_extension_present_flag = u(pRP, 1);
 
+  COMPLY(pPPS->pps_extension_present_flag != UINT8_MAX);
+
   if(pPPS->pps_extension_present_flag)
   {
     pPPS->pps_range_extension_flag = u(pRP, 1);
-    pPPS->pps_extension_7bits = u(pRP, 7);
+    pPPS->pps_multilayer_extension_flag = u(pRP, 1);
+    pPPS->pps_extension_6bits = u(pRP, 6);
   }
+
+  COMPLY(pPPS->pps_range_extension_flag != UINT8_MAX);
 
   if(pPPS->pps_range_extension_flag)
   {
@@ -289,7 +363,16 @@ AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* 
     pPPS->log2_sao_offset_scale_chroma = ue(pRP);
   }
 
-  if(pPPS->pps_extension_7bits) // pps_extension_flag
+  COMPLY(pPPS->pps_multilayer_extension_flag != UINT8_MAX);
+
+  if(pPPS->pps_multilayer_extension_flag)
+  {
+    pps_multilayer_extension(pRP, pPPS);
+  }
+
+  COMPLY(pPPS->pps_extension_6bits != UINT8_MAX);
+
+  if(pPPS->pps_extension_6bits) // pps_extension_flag
   {
     while(more_rbsp_data(pRP))
       skip(pRP, 1); // pps_extension_data_flag
@@ -605,12 +688,11 @@ static void hevc_profile_tier_level(AL_THevcProfilevel* pPrfLvl, int32_t iMaxSub
 }
 
 /*****************************************************************************/
-static void initSps(AL_THevcSps* pSPS)
+void AL_HEVC_InitSps(AL_THevcSps* pSPS)
 {
   Rtos_Memset(pSPS, 0, sizeof(AL_THevcSps));
 
   pSPS->chroma_format_idc = 1;
-
   pSPS->bConceal = true;
 }
 
@@ -812,21 +894,37 @@ static void hevc_vui_parameters(AL_TVuiParam* pVuiParam, int32_t iMaxSubLayersMi
 AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
 {
   skipAllZerosAndTheNextByte(pRP);
-  u(pRP, 16); // Skip NUT + temporal_id
 
-  initSps(pSPS);
+  u(pRP, 1); // forbidden zero bit
+  pSPS->nal_unit_type = u(pRP, 6);
+  pSPS->nuh_layer_id = u(pRP, 6);
+  pSPS->nuh_temporal_layer_id_plus_1 = u(pRP, 3);
 
   pSPS->sps_video_parameter_set_id = u(pRP, 4);
   COMPLY_ID(pSPS->sps_video_parameter_set_id < AL_HEVC_MAX_VPS);
 
-  int32_t max_sub_layers = Clip3(u(pRP, 3), 0, AL_MAX_SUB_LAYER - 1);
-  pSPS->sps_max_sub_layers_minus1 = max_sub_layers;
-  pSPS->sps_temporal_id_nesting_flag = u(pRP, 1);
+  AL_THevcVps* pVPS = &pSPS->pVPS[pSPS->sps_video_parameter_set_id];
 
-  hevc_profile_tier_level(&pSPS->profile_and_level, pSPS->sps_max_sub_layers_minus1, true, pRP);
+  if(pSPS->nuh_layer_id == 0)
+  {
+    int32_t max_sub_layers = Clip3(u(pRP, 3), 0, AL_MAX_SUB_LAYER - 1);
+    pSPS->sps_max_sub_layers_minus1 = max_sub_layers;
+  }
+  else
+  {
+    pSPS->sps_ext_or_max_sub_layers_minus1 = u(pRP, 3);
+    pSPS->sps_max_sub_layers_minus1 = pSPS->sps_ext_or_max_sub_layers_minus1 == 7 ? pVPS->vps_max_sub_layers_minus1 : pSPS->sps_ext_or_max_sub_layers_minus1;
+  }
+  bool MultiLayerExtSpsFlag = (pSPS->nuh_layer_id != 0 && pSPS->sps_ext_or_max_sub_layers_minus1 == 7);
 
-  if(pSPS->profile_and_level.general_level_idc == 0)
-    pSPS->profile_and_level.general_level_idc = CONCEAL_LEVEL_IDC;
+  if(!MultiLayerExtSpsFlag)
+  {
+    pSPS->sps_temporal_id_nesting_flag = u(pRP, 1);
+    hevc_profile_tier_level(&pSPS->profile_and_level, pSPS->sps_max_sub_layers_minus1, true, pRP);
+
+    if(pSPS->profile_and_level.general_level_idc == 0)
+      pSPS->profile_and_level.general_level_idc = CONCEAL_LEVEL_IDC;
+  }
 
   pSPS->sps_seq_parameter_set_id = ue(pRP);
   COMPLY_ID(pSPS->sps_seq_parameter_set_id < AL_HEVC_MAX_SPS);
@@ -834,67 +932,93 @@ AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
   // default VUI values
   initVui(&pSPS->vui_param, &pSPS->profile_and_level);
 
-  pSPS->chroma_format_idc = ue(pRP);
+  if(MultiLayerExtSpsFlag)
+  {
+    Rtos_AssertWithMessage(false, "Can not decode multilayer stream", __FILE__, __LINE__);
+  }
+  else
+  {
+    pSPS->chroma_format_idc = ue(pRP);
 
-  COMPLY(pSPS->chroma_format_idc < AL_CHROMA_MAX_ENUM);
+    COMPLY(pSPS->chroma_format_idc < AL_CHROMA_MAX_ENUM);
 
-  if(pSPS->chroma_format_idc == 3)
-    pSPS->separate_colour_plane_flag = u(pRP, 1);
+    if(pSPS->chroma_format_idc == 3)
+      pSPS->separate_colour_plane_flag = u(pRP, 1);
+
+    pSPS->pic_width_in_luma_samples = ue(pRP);
+    pSPS->pic_height_in_luma_samples = ue(pRP);
+
+    pSPS->conformance_window_flag = u(pRP, 1);
+
+    if(pSPS->conformance_window_flag)
+    {
+      pSPS->conf_win_left_offset = ue(pRP);
+      pSPS->conf_win_right_offset = ue(pRP);
+      pSPS->conf_win_top_offset = ue(pRP);
+      pSPS->conf_win_bottom_offset = ue(pRP);
+
+      if(pSPS->conf_win_bottom_offset + pSPS->conf_win_top_offset >= pSPS->pic_height_in_luma_samples)
+      {
+        pSPS->conf_win_top_offset = 0;
+        pSPS->conf_win_bottom_offset = 0;
+      }
+
+      if(pSPS->conf_win_left_offset + pSPS->conf_win_right_offset >= pSPS->pic_width_in_luma_samples)
+      {
+        pSPS->conf_win_left_offset = 0;
+        pSPS->conf_win_right_offset = 0;
+      }
+    }
+    else
+    {
+      pSPS->conf_win_left_offset = 0;
+      pSPS->conf_win_right_offset = 0;
+      pSPS->conf_win_top_offset = 0;
+      pSPS->conf_win_bottom_offset = 0;
+    }
+
+    pSPS->bit_depth_luma_minus8 = Clip3(ue(pRP), 0, MAX_BIT_DEPTH_MINUS_8);
+    pSPS->bit_depth_chroma_minus8 = Clip3(ue(pRP), 0, MAX_BIT_DEPTH_MINUS_8);
+  }
 
   if(pSPS->separate_colour_plane_flag)
     pSPS->ChromaArrayType = 0;
   else
     pSPS->ChromaArrayType = pSPS->chroma_format_idc;
 
-  pSPS->pic_width_in_luma_samples = ue(pRP);
-  pSPS->pic_height_in_luma_samples = ue(pRP);
-
-  pSPS->conformance_window_flag = u(pRP, 1);
-
-  if(pSPS->conformance_window_flag)
-  {
-    pSPS->conf_win_left_offset = ue(pRP);
-    pSPS->conf_win_right_offset = ue(pRP);
-    pSPS->conf_win_top_offset = ue(pRP);
-    pSPS->conf_win_bottom_offset = ue(pRP);
-
-    if(pSPS->conf_win_bottom_offset + pSPS->conf_win_top_offset >= pSPS->pic_height_in_luma_samples)
-    {
-      pSPS->conf_win_top_offset = 0;
-      pSPS->conf_win_bottom_offset = 0;
-    }
-
-    if(pSPS->conf_win_left_offset + pSPS->conf_win_right_offset >= pSPS->pic_width_in_luma_samples)
-    {
-      pSPS->conf_win_left_offset = 0;
-      pSPS->conf_win_right_offset = 0;
-    }
-  }
-
-  pSPS->bit_depth_luma_minus8 = Clip3(ue(pRP), 0, MAX_BIT_DEPTH_MINUS_8);
-  pSPS->bit_depth_chroma_minus8 = Clip3(ue(pRP), 0, MAX_BIT_DEPTH_MINUS_8);
-
   pSPS->log2_max_slice_pic_order_cnt_lsb_minus4 = ue(pRP);
 
   COMPLY(pSPS->log2_max_slice_pic_order_cnt_lsb_minus4 <= MAX_POC_LSB_MINUS_4);
 
-  pSPS->sps_sub_layer_ordering_info_present_flag = u(pRP, 1);
-  int32_t layer_offset = pSPS->sps_sub_layer_ordering_info_present_flag ? 0 : max_sub_layers;
-
-  for(int32_t i = layer_offset; i <= max_sub_layers; ++i)
+  if(!MultiLayerExtSpsFlag)
   {
-    pSPS->sps_max_dec_pic_buffering_minus1[i] = ue(pRP);
-    pSPS->sps_max_num_reorder_pics[i] = ue(pRP);
-    pSPS->sps_max_latency_increase_plus1[i] = ue(pRP);
-  }
+    pSPS->sps_sub_layer_ordering_info_present_flag = u(pRP, 1);
+    int32_t layer_offset = pSPS->sps_sub_layer_ordering_info_present_flag ? 0 : pSPS->sps_max_sub_layers_minus1;
 
-  if(!pSPS->sps_sub_layer_ordering_info_present_flag)
-  {
-    for(int32_t i = 0; i < layer_offset; ++i)
+    for(int32_t i = layer_offset; i <= pSPS->sps_max_sub_layers_minus1; ++i)
     {
-      pSPS->sps_max_dec_pic_buffering_minus1[i] = pSPS->sps_max_dec_pic_buffering_minus1[layer_offset];
-      pSPS->sps_max_num_reorder_pics[i] = pSPS->sps_max_num_reorder_pics[layer_offset];
-      pSPS->sps_max_latency_increase_plus1[i] = pSPS->sps_max_latency_increase_plus1[layer_offset];
+      pSPS->sps_max_dec_pic_buffering_minus1[i] = ue(pRP);
+      pSPS->sps_max_num_reorder_pics[i] = ue(pRP);
+      pSPS->sps_max_latency_increase_plus1[i] = ue(pRP);
+    }
+
+    if(!pSPS->sps_sub_layer_ordering_info_present_flag)
+    {
+      for(int32_t i = 0; i < layer_offset; ++i)
+      {
+        pSPS->sps_max_dec_pic_buffering_minus1[i] = pSPS->sps_max_dec_pic_buffering_minus1[layer_offset];
+        pSPS->sps_max_num_reorder_pics[i] = pSPS->sps_max_num_reorder_pics[layer_offset];
+        pSPS->sps_max_latency_increase_plus1[i] = pSPS->sps_max_latency_increase_plus1[layer_offset];
+      }
+    }
+  }
+  else
+  {
+    for(int32_t i = 0; i <= pSPS->sps_max_sub_layers_minus1; ++i)
+    {
+      pSPS->sps_max_dec_pic_buffering_minus1[i] = pVPS->vps_max_dec_pic_buffering_minus1[i];
+      pSPS->sps_max_num_reorder_pics[i] = pVPS->vps_max_num_reorder_pics[i];
+      pSPS->sps_max_latency_increase_plus1[i] = pVPS->vps_max_latency_increase_plus1[i];
     }
   }
 
@@ -929,13 +1053,23 @@ AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
 
   if(pSPS->scaling_list_enabled_flag)
   {
-    pSPS->sps_scaling_list_data_present_flag = u(pRP, 1);
+    if(MultiLayerExtSpsFlag)
+      pSPS->sps_infer_scaling_list_flag = u(pRP, 1);
 
-    if(pSPS->sps_scaling_list_data_present_flag)
-      hevc_scaling_list_data(&pSPS->scaling_list_param, pRP);
+    if(pSPS->sps_infer_scaling_list_flag)
+    {
+      pSPS->sps_scaling_list_ref_layer_id = u(pRP, 6);
+    }
     else
-      for(int32_t i = 0; i < 20; ++i)
-        pSPS->scaling_list_param.UseDefaultScalingMatrixFlag[i] = 1;
+    {
+      pSPS->sps_scaling_list_data_present_flag = u(pRP, 1);
+
+      if(pSPS->sps_scaling_list_data_present_flag)
+        hevc_scaling_list_data(&pSPS->scaling_list_param, pRP);
+      else
+        for(int32_t i = 0; i < 20; ++i)
+          pSPS->scaling_list_param.UseDefaultScalingMatrixFlag[i] = 1;
+    }
   }
 
   pSPS->amp_enabled_flag = u(pRP, 1);
@@ -1008,7 +1142,8 @@ AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
   if(pSPS->sps_extension_present_flag)
   {
     pSPS->sps_range_extension_flag = u(pRP, 1);
-    pSPS->sps_extension_7bits = u(pRP, 7);
+    pSPS->sps_multilayer_extension_flag = u(pRP, 1);
+    pSPS->sps_extension_6bits = u(pRP, 6);
   }
 
   if(pSPS->sps_range_extension_flag)
@@ -1024,7 +1159,12 @@ AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
     pSPS->cabac_bypass_alignment_enabled_flag = u(pRP, 1);
   }
 
-  if(pSPS->sps_extension_7bits) // sps_extension_flag
+  if(pSPS->sps_multilayer_extension_flag)
+  {
+    pSPS->inter_view_mv_vert_constraint_flag = u(pRP, 1);
+  }
+
+  if(pSPS->sps_extension_6bits) // sps_extension_flag
   {
     while(more_rbsp_data(pRP))
       skip(pRP, 1); // sps_extension_data_flag
@@ -1034,13 +1174,7 @@ AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS)
   pSPS->PicWidthInCtbs = (pSPS->pic_width_in_luma_samples + ((1 << pSPS->Log2CtbSize) - 1)) >> pSPS->Log2CtbSize;
   pSPS->PicHeightInCtbs = (pSPS->pic_height_in_luma_samples + ((1 << pSPS->Log2CtbSize) - 1)) >> pSPS->Log2CtbSize;
 
-  COMPLY_WITH_LOG(pSPS->PicWidthInCtbs >= 2, "SPS width less than 2 CTBs is not supported\n");
-  COMPLY_WITH_LOG(pSPS->PicHeightInCtbs >= 2, "SPS height less than 2 CTBs is not supported\n");
-
-  pSPS->PicWidthInMinCbs = pSPS->pic_width_in_luma_samples >> pSPS->Log2MinCbSize;
-  pSPS->PicHeightInMinCbs = pSPS->pic_height_in_luma_samples >> pSPS->Log2MinCbSize;
-
-  pSPS->SpsMaxLatency = pSPS->sps_max_latency_increase_plus1[max_sub_layers] ? pSPS->sps_max_num_reorder_pics[max_sub_layers] + pSPS->sps_max_latency_increase_plus1[max_sub_layers] - 1 : UINT32_MAX;
+  pSPS->SpsMaxLatency = pSPS->sps_max_latency_increase_plus1[pSPS->sps_max_sub_layers_minus1] ? pSPS->sps_max_num_reorder_pics[pSPS->sps_max_sub_layers_minus1] + pSPS->sps_max_latency_increase_plus1[pSPS->sps_max_sub_layers_minus1] - 1 : UINT32_MAX;
 
   pSPS->MaxPicOrderCntLsb = 1 << (pSPS->log2_max_slice_pic_order_cnt_lsb_minus4 + 4);
 
@@ -1099,7 +1233,7 @@ bool AL_HEVC_short_term_ref_pic_set(AL_THevcSps* pSPS, uint8_t RpsIdx, AL_TRbspP
 
     pRefPicSet->num_positive_pics = ue(pRP);
 
-    if(pRefPicSet->num_negative_pics > AL_MAX_REF)
+    if(pRefPicSet->num_positive_pics > AL_MAX_REF)
       return false;
 
     for(uint8_t j = 0; j < pRefPicSet->num_negative_pics; ++j)
@@ -1149,6 +1283,8 @@ AL_EParseResult AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
 
   pVPS->vps_sub_layer_ordering_info_present_flag = u(pRP, 1);
 
+  COMPLY(pVPS->vps_sub_layer_ordering_info_present_flag != UINT8_MAX);
+
   int32_t layer_offset = pVPS->vps_sub_layer_ordering_info_present_flag ? 0 : pVPS->vps_max_sub_layers_minus1;
 
   for(int32_t i = layer_offset; i <= pVPS->vps_max_sub_layers_minus1; ++i)
@@ -1158,18 +1294,31 @@ AL_EParseResult AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
     pVPS->vps_max_latency_increase_plus1[i] = ue(pRP);
   }
 
+  if(!pVPS->vps_sub_layer_ordering_info_present_flag)
+  {
+    for(int32_t i = 0; i < layer_offset; ++i)
+    {
+      pVPS->vps_max_dec_pic_buffering_minus1[i] = pVPS->vps_max_dec_pic_buffering_minus1[layer_offset];
+      pVPS->vps_max_num_reorder_pics[i] = pVPS->vps_max_num_reorder_pics[layer_offset];
+      pVPS->vps_max_latency_increase_plus1[i] = pVPS->vps_max_latency_increase_plus1[layer_offset];
+    }
+  }
+
   pVPS->vps_max_layer_id = u(pRP, 6);
   pVPS->vps_num_layer_sets_minus1 = ue(pRP);
 
+  COMPLY(more_rbsp_data(pRP));
+
   for(int32_t i = 1; i <= pVPS->vps_num_layer_sets_minus1; ++i)
   {
-    uint16_t uOffset = Min(i, 1);
+    uint16_t uOffset = Min(i, MAX_DEC_NUM_LAYER - 1);
 
     for(int32_t j = 0; j <= pVPS->vps_max_layer_id; j++)
       pVPS->layer_id_included_flag[uOffset][j] = u(pRP, 1);
   }
 
   pVPS->vps_timing_info_present_flag = u(pRP, 1);
+  COMPLY(pVPS->vps_timing_info_present_flag != UINT8_MAX);
 
   if(pVPS->vps_timing_info_present_flag)
   {
@@ -1197,6 +1346,9 @@ AL_EParseResult AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP)
 
   if(u(pRP, 1)) // vps_extension_flag
   {
+    while(!byte_aligned(pRP))
+      skip(pRP, 1); // vps_extension_alignment_bit_equal_to_one
+
     while(more_rbsp_data(pRP))
       skip(pRP, 1); // vps_extension_data_flag
   }
@@ -1360,34 +1512,27 @@ bool AL_HEVC_ParseSEI(AL_TAup* pIAup, AL_TRbspParser* pRP, bool bIsPrefix, AL_CB
 /*****************************************************************************/
 void AL_HEVC_GetCropInfo(AL_THevcSps const* pSPS, AL_TCropInfo* pCropInfo)
 {
-  if(pSPS->conformance_window_flag)
+  pCropInfo->bCropping = true;
+
+  if(pSPS->chroma_format_idc == 1 || pSPS->chroma_format_idc == 2)
   {
-    pCropInfo->bCropping = true;
-
-    if(pSPS->chroma_format_idc == 1 || pSPS->chroma_format_idc == 2)
-    {
-      pCropInfo->uCropOffsetLeft = 2 * pSPS->conf_win_left_offset;
-      pCropInfo->uCropOffsetRight = 2 * pSPS->conf_win_right_offset;
-    }
-    else
-    {
-      pCropInfo->uCropOffsetLeft = pSPS->conf_win_left_offset;
-      pCropInfo->uCropOffsetRight = pSPS->conf_win_right_offset;
-    }
-
-    if(pSPS->chroma_format_idc == 1)
-    {
-      pCropInfo->uCropOffsetTop = 2 * pSPS->conf_win_top_offset;
-      pCropInfo->uCropOffsetBottom = 2 * pSPS->conf_win_bottom_offset;
-    }
-    else
-    {
-      pCropInfo->uCropOffsetTop = pSPS->conf_win_top_offset;
-      pCropInfo->uCropOffsetBottom = pSPS->conf_win_bottom_offset;
-    }
+    pCropInfo->uCropOffsetLeft = 2 * pSPS->conf_win_left_offset;
+    pCropInfo->uCropOffsetRight = 2 * pSPS->conf_win_right_offset;
   }
   else
   {
-    ResetCropInfo(pCropInfo);
+    pCropInfo->uCropOffsetLeft = pSPS->conf_win_left_offset;
+    pCropInfo->uCropOffsetRight = pSPS->conf_win_right_offset;
+  }
+
+  if(pSPS->chroma_format_idc == 1)
+  {
+    pCropInfo->uCropOffsetTop = 2 * pSPS->conf_win_top_offset;
+    pCropInfo->uCropOffsetBottom = 2 * pSPS->conf_win_bottom_offset;
+  }
+  else
+  {
+    pCropInfo->uCropOffsetTop = pSPS->conf_win_top_offset;
+    pCropInfo->uCropOffsetBottom = pSPS->conf_win_bottom_offset;
   }
 }

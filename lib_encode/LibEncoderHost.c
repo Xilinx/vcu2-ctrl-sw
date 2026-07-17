@@ -5,9 +5,10 @@
 #include "IP_EncoderCtx.h"
 #include "lib_encode/I_EncScheduler.h"
 #include "lib_encode/Common_Encoder.h"
-#include "lib_encode/lib_encoder.h"
+#include "lib_common/Arithmetics.h"
+#include "lib_encode/lib_encode.h"
 #include "lib_encode/I_EncArch.h"
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 
 #include "lib_rtos/lib_rtos.h"
 
@@ -67,13 +68,12 @@ static AL_ERR AL_Encoder_Create_Host(AL_HEncoder* hEnc, AL_IEncScheduler* pSched
 
   AL_ERR errorCode = AL_ERR_NO_MEMORY;
 
-  AL_TEncoder* pEncoder = (AL_HEncoder)Rtos_Malloc(sizeof(AL_TEncoder));
-  *hEnc = (AL_HEncoder)pEncoder;
+  AL_TEncoder* pEncoder = Rtos_Calloc(1, sizeof(*pEncoder));
 
-  if(!pEncoder)
+  if(pEncoder == NULL)
     goto fail;
 
-  Rtos_Memset(pEncoder, 0, sizeof(*pEncoder));
+  *hEnc = (AL_HEncoder)pEncoder;
 
   errorCode = CreateEncCtx(pScheduler, pAlloc, pSettings, callback, &pEncoder->pCtx);
 

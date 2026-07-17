@@ -11,6 +11,7 @@
 #include "lib_common_dec/ParseResult.h"
 
 void AL_HEVC_InitAUP(AL_THevcAup* pAUP);
+void AL_HEVC_InitSps(AL_THevcSps* pSPS);
 AL_EParseResult AL_HEVC_ParsePPS(AL_TAup* pIAup, AL_TRbspParser* pRP, uint16_t* pPpsId);
 AL_EParseResult AL_HEVC_ParseSPS(AL_TRbspParser* pRP, AL_THevcSps* pSPS);
 AL_EParseResult AL_HEVC_ParseVPS(AL_TAup* pIAup, AL_TRbspParser* pRP);

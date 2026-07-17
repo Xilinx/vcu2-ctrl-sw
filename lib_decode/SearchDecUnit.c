@@ -3,8 +3,9 @@
 
 #include "SearchDecUnit.h"
 #include "lib_common/Nuts.h"
+#include "lib_common/Utils.h" // ARRAY_SIZE
 #include "lib_common/SeiInternal.h"
-#include "lib_common/Utils.h"
+
 #include "lib_common/AvcUtils.h"
 #include "lib_common/HevcUtils.h"
 #include "lib_rtos/lib_rtos.h"
@@ -57,6 +58,12 @@ void AL_SearchDecUnit_AddNals(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode const* p
   for(int32_t i = 0; i < iNumNalSC; i++)
   {
     dst[pCtx->iNalCount].tStartCode = pNalSC[i];
+
+    if(pCtx->eCodec == AL_CODEC_HEVC)
+    {
+      dst[pCtx->iNalCount].tStartCode.uReserved.multilayer.uLayerID = (pCtx->pStream[pNalSC[i].uPosition + 3] & 1) << 5;
+      dst[pCtx->iNalCount].tStartCode.uReserved.multilayer.uLayerID |= (pCtx->pStream[pNalSC[i].uPosition + 4] & 0xf8) >> 3;
+    }
 
     if(i + 1 == iNumNalSC)
       dst[pCtx->iNalCount].uSize = DeltaPosition(pNalSC[i].uPosition, uLastByte, pCtx->uStreamBufSize);
@@ -225,9 +232,9 @@ static uint32_t skipNalHeader(uint32_t uPos, AL_ECodec eCodec, uint32_t uSize)
 
 /*****************************************************************************/
 #define IS_START_CODE(pBuf, uSize, uPos) ( \
-    (pBuf[uPos % uSize] == 0x00) && \
-    (pBuf[(uPos + 1) % uSize] == 0x00) && \
-    (pBuf[(uPos + 2) % uSize] == 0x01))
+    ((pBuf)[(uPos) % (uSize)] == 0x00) && \
+    ((pBuf)[((uPos) + 1) % (uSize)] == 0x00) && \
+    ((pBuf)[((uPos) + 2) % (uSize)] == 0x01))
 
 /*****************************************************************************/
 static bool isFirstSliceNAL(AL_TDecUnitSearchCtx* pCtx, AL_TNal* pNal)

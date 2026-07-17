@@ -5,5 +5,6 @@
 
 #include <string>
 #include "lib_app/Sink.hpp"
+#include "lib_common/Profiles.h"
 
-IFrameSink* createRateCtrlMetaSink(std::string const& path);
+IFrameSink* createRateCtrlMetaSink(std::string const& path, AL_ECodec eCodec);

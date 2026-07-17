@@ -2,17 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 #include <alloca.h>
-#include <string.h>
-#include <stdio.h>
-#include <sys/ioctl.h>
 #include <errno.h>
 
 #include "lib_rtos/lib_rtos.h"
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 #include "LibEncoderRiscvInternal.h"
 #include "lib_encode/LibEncoderRiscv.h"
 #include "lib_common/BufferAPIInternal.h"
-#include "lib_common/Utils.h"
+
+#include "lib_common/Arithmetics.h"
 #include "lib_encode/EncSchedulerCommon.h"
 #include "lib_common/RiscvDmaAllocator.h"
 #include "RiscvProxyAllocator.h"
@@ -21,7 +19,8 @@
 #include "lib_common_enc/RateCtrlMeta.h"
 #include "lib_encode/msg_interface_generated.h"
 #include "lib_encode/ITU_Section.h"
-#include "codec_uapi.h"
+#include "driver/al_riscv/codec_uapi_ioctl.h"
+#include "driver/al_riscv/codec_uapi_struct.h"
 
 #define CMD_MARSHALL(cmd, req, type_lower) do { \
     struct rd_wr_ctx ctx; \
@@ -67,19 +66,19 @@
 
 typedef struct AL_RiscvEncoderCtx
 {
-  int32_t fd;
+  AL_DRIVER driver;
   AL_THREAD poller;
-  volatile bool is_shutdown;
+  Rtos_AtomicVolatileType is_running;
   AL_TAllocator* proxyAllocator;
 }AL_RiscvEncoderCtx;
 
 typedef struct
 {
   uint64_t hEnc;
-  AL_CB_EndEncoding CB[MAX_NUM_LAYER];
+  AL_CB_EndEncoding CB[MAX_ENC_NUM_LAYER];
   AL_EProfile eProfile;
   AL_EStartCodeBytesAlignedMode eStartCodeBytesAligned;
-  AL_TCommonChannelInfo chanInfo[MAX_NUM_LAYER];
+  AL_TCommonChannelInfo chanInfo[MAX_ENC_NUM_LAYER];
   AL_RiscvEncoderCtx* pCtx;
   AL_EVENT destroyEvent;
 }AL_HEncoderWrapper;
@@ -93,7 +92,7 @@ struct rd_wr_ctx
 typedef struct AL_TRiscvMetaData
 {
   AL_TMetaData tMeta;
-  uint64_t pRec;
+  AL_PTR64 pRec;
   AL_TReconstructedInfo recInfo;
 }AL_TRiscvMetaData;
 
@@ -123,12 +122,12 @@ static bool RiscvMeta_Destroy(AL_TMetaData* pMeta)
 static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void);
 static AL_TMetaData* RiscvMeta_Clone(AL_TMetaData const* pMeta)
 {
-  if(!pMeta)
+  if(pMeta == NULL)
     return NULL;
 
   AL_TRiscvMetaData* copy = AL_RiscvMetaData_Create();
 
-  if(!copy)
+  if(copy == NULL)
     return NULL;
 
   AL_TRiscvMetaData const* original = (AL_TRiscvMetaData const*)pMeta;
@@ -141,7 +140,7 @@ static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void)
 {
   AL_TRiscvMetaData* pMeta = (AL_TRiscvMetaData*)Rtos_Malloc(sizeof(*pMeta));
 
-  if(!pMeta)
+  if(pMeta == NULL)
     return NULL;
 
   pMeta->tMeta.eType = AL_META_TYPE_RISCV;
@@ -175,36 +174,31 @@ static void handleEvtBufferRefcount(void* buffer)
 
 static void copyStreamSections(struct msg_interface_evt_end_encoding* event)
 {
-  AL_TStreamSectionInBuffer* pSectionInBuffer;
-  AL_HEncoderWrapper* pWrapper;
-  AL_TStreamMetaData* pMeta;
-  AL_TBuffer* pStream;
-  int32_t i;
-  int32_t j;
-
-  pWrapper = (void*)(intptr_t)event->hWrapper;
-  pStream = (AL_TBuffer*)(intptr_t)event->pStream;
-
-  pMeta = (AL_TStreamMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_STREAM);
+  AL_HEncoderWrapper* pWrapper = (AL_HEncoderWrapper*)(intptr_t)event->hWrapper;
+  AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->pStream;
+  AL_TStreamMetaData* pMeta = (AL_TStreamMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_STREAM);
   Rtos_Assert(pMeta);
 
   pMeta->uNumSection = event->uNumSection;
 
+  int32_t i;
+
   for(i = 0; i < event->uNumSection; i++)
     pMeta->pSections[i] = event->sections[i];
 
-  if(!event->uNumSectionInBuffer)
+  if(event->uNumSectionInBuffer == 0)
     return;
 
   /* copy sections info located in section buffer */
-  pSectionInBuffer = AL_RiscvCmaMap(pWrapper->pCtx->fd, event->uSectionBufferSize, event->uSectionBufferOffset);
+  // TODO: Pass driver instead of weird cast
+  AL_TStreamSectionInBuffer* pSectionInBuffer = AL_RiscvCmaMap((int)(intptr_t)pWrapper->pCtx->driver, event->uSectionBufferSize, event->uSectionBufferOffset);
 
-  if(!pSectionInBuffer)
+  if(pSectionInBuffer == NULL)
     return;
 
   pMeta->uNumSection += event->uNumSectionInBuffer;
 
-  for(j = 0; j < event->uNumSectionInBuffer; j++)
+  for(int j = 0; j < event->uNumSectionInBuffer; j++)
   {
     pMeta->pSections[i + j].uOffset = pSectionInBuffer[j].uOffset;
     pMeta->pSections[i + j].uLength = pSectionInBuffer[j].uLength;
@@ -212,46 +206,40 @@ static void copyStreamSections(struct msg_interface_evt_end_encoding* event)
   }
 
   AL_RiscvCmaUnmap(pSectionInBuffer, event->uSectionBufferSize);
-  AL_RiscvCmaFree(pWrapper->pCtx->fd, event->pSectionBufferAddr);
+  // TODO: Pass driver instead of weird cast
+  AL_RiscvCmaFree((int)(intptr_t)pWrapper->pCtx->driver, event->pSectionBufferAddr);
 }
 
 static void copyPictureType(struct msg_interface_evt_end_encoding* event)
 {
-  AL_TPictureMetaData* pMeta;
-  AL_TBuffer* pStream;
+  AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->pStream;
+  AL_TPictureMetaData* pMeta = (AL_TPictureMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_PICTURE);
 
-  pStream = (AL_TBuffer*)(intptr_t)event->pStream;
+  if(pMeta == NULL)
+    return;
 
-  pMeta = (AL_TPictureMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_PICTURE);
-
-  if(pMeta)
-  {
-    pMeta->eType = event->eType;
-    pMeta->bSkipped = event->bSkipped;
-  }
+  pMeta->eType = event->eType;
+  pMeta->bSkipped = event->bSkipped;
 }
 
 static void handleEvtEndEncodingCommon(struct msg_interface_evt_end_encoding* event)
 {
-  if(event->pStream)
-    copyStreamSections(event);
+  AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->pStream;
 
-  if(event->pStream)
-    copyPictureType(event);
+  if(pStream == NULL)
+    return;
+
+  copyStreamSections(event);
+  copyPictureType(event);
 }
 
 static void handleEvtEndEncodingHostCb(struct msg_interface_evt_end_encoding* event)
 {
-  AL_HEncoderWrapper* pWrapper;
-  AL_TBuffer* pStream;
-  AL_TBuffer* pSrc;
-  int32_t iLayerID;
+  AL_HEncoderWrapper* pWrapper = (AL_HEncoderWrapper*)(intptr_t)event->hWrapper;
+  AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->pStream;
+  AL_TBuffer* pSrc = (AL_TBuffer*)(intptr_t)event->pSrc;
+  int32_t iLayerID = event->iLayerID;
 
-  pWrapper = (void*)(intptr_t)event->hWrapper;
-  pStream = (AL_TBuffer*)(intptr_t)event->pStream;
-  pSrc = (AL_TBuffer*)(intptr_t)event->pSrc;
-
-  iLayerID = event->iLayerID;
   pWrapper->CB[iLayerID].func(pWrapper->CB[iLayerID].userParam, pStream, pSrc, iLayerID);
 }
 
@@ -268,17 +256,15 @@ static void handleEvtEndEncoding(void* buffer)
 static void handleEvtEndEncodingCopyStats(struct msg_interface_evt_end_encoding_with_stat* event)
 {
   AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->end_encoding.pStream;
-  AL_TRateCtrlMetaData* pMeta;
-
   Rtos_Assert(pStream);
 
-  pMeta = (AL_TRateCtrlMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_RATECTRL);
+  AL_TRateCtrlMetaData* pMeta = (AL_TRateCtrlMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_RATECTRL);
 
-  if(pMeta)
-  {
-    pMeta->bFilled = event->bFilled;
-    pMeta->tRateCtrlStats = event->stats;
-  }
+  if(pMeta == NULL)
+    return;
+
+  pMeta->bFilled = event->bFilled;
+  pMeta->tRateCtrlStats = event->stats;
 }
 
 static void handleEvtEndEncodingWithStat(void* buffer)
@@ -295,10 +281,9 @@ static void handleEvtEndEncodingWithStat(void* buffer)
 static void handleEvtDestroyMarker(void* buffer)
 {
   struct msg_interface_evt_destroy_marker event;
-  AL_HEncoderWrapper* pWrapper;
 
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_destroy_marker);
-  pWrapper = (void*)(intptr_t)event.hWrapper;
+  AL_HEncoderWrapper* pWrapper = (AL_HEncoderWrapper*)(intptr_t)event.hWrapper;
   Rtos_SetEvent(pWrapper->destroyEvent);
 }
 
@@ -309,9 +294,9 @@ static void* pollerThread(void* arg)
   struct codec_event event;
   event.event = alloca(getMaxEventSize());
 
-  while(!pCtx->is_shutdown)
+  while(pCtx->is_running)
   {
-    int ret = ioctl(pCtx->fd, CODEC_GET_EVENT, &event);
+    int ret = Rtos_DriverIoctl(pCtx->driver, CODEC_GET_EVENT, &event);
 
     /* This ioctl will timeout after 1 second to allow leaving this thread
      * properly.
@@ -380,12 +365,12 @@ static AL_ERR AL_Encoder_CreateWithCtx_Riscv(AL_HEncoder* hEnc, AL_RiscV_Ctx ctx
 
   AL_HEncoderWrapper* pWrapper = Rtos_Malloc(sizeof(*pWrapper));
 
-  if(!pWrapper)
+  if(pWrapper == NULL)
     return AL_ERR_NO_MEMORY;
 
   pWrapper->destroyEvent = Rtos_CreateEvent(false);
 
-  if(!pWrapper->destroyEvent)
+  if(pWrapper->destroyEvent == NULL)
   {
     Rtos_Free(pWrapper);
     return AL_ERR_NO_MEMORY;
@@ -400,7 +385,7 @@ static AL_ERR AL_Encoder_CreateWithCtx_Riscv(AL_HEncoder* hEnc, AL_RiscV_Ctx ctx
   AL_RiscvEncoderCtx* pCtx = ctx;
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_create_encoder);
-  int ret = ioctl(pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_create_encoder);
 
   if((ret < 0) || AL_IS_ERROR_CODE(reply.eRet))
@@ -434,8 +419,8 @@ static void AL_Encoder_Destroy_Riscv(AL_HEncoder hEnc)
   req.request.hEnc = pWrapper->hEnc;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_destroy_encoder);
-  /* We do not need to check ioctl return value since we cant to destroy the encoder */
-  ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  /* We do not need to check Rtos_DriverIoctl return value since we cant to destroy the encoder */
+  Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   Rtos_WaitEvent(pWrapper->destroyEvent, AL_WAIT_FOREVER);
   Rtos_DeleteEvent(pWrapper->destroyEvent);
   Rtos_Free(pWrapper);
@@ -454,7 +439,7 @@ static bool AL_Encoder_GetInfo_Riscv(AL_HEncoder hEnc, AL_TEncoderInfo* pEncInfo
   req.request.hEnc = pWrapper->hEnc;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_info);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_info);
 
   if(ret < 0)
@@ -474,7 +459,7 @@ static int32_t AL_Encoder_NotifyCommon(AL_HEncoder hEnc, struct msg_interface_no
   req->request.hEnc = pWrapper->hEnc;
 
   CMD_MARSHALL_REF(cmd_reply, req, msg_interface_notify);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_notify);
 
   return (ret < 0) ? AL_ERROR : reply.res;
@@ -533,12 +518,12 @@ static AL_TRiscvMetaData* getOrAllocRiscvMetaData(AL_TBuffer* pBuf)
 {
   AL_TRiscvMetaData* pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pBuf, AL_META_TYPE_RISCV);
 
-  if(pRiscvMeta)
+  if(pRiscvMeta != NULL)
     return pRiscvMeta;
 
   pRiscvMeta = AL_RiscvMetaData_Create();
 
-  if(!pRiscvMeta)
+  if(pRiscvMeta == NULL)
     return NULL;
 
   if(AL_Buffer_AddMetaData(pBuf, &pRiscvMeta->tMeta))
@@ -552,35 +537,31 @@ static AL_TRiscvMetaData* getOrAllocRiscvMetaData(AL_TBuffer* pBuf)
 static void AL_Encoder_ReleaseRecPicture_Common(AL_HEncoderWrapper* pWrapper, uint64_t pRec, AL_TReconstructedInfo* pRecInfo, int32_t iLayerID)
 {
   struct msg_interface_release_rec_req_full req;
-  struct msg_interface_release_rec_reply reply;
-  struct codec_cmd_reply cmd_reply;
-
   req.header.type = MSG_INTERFACE_TYPE_RELEASE_REC_REQ;
   req.request.hEnc = pWrapper->hEnc;
   req.request.pRec = pRec;
   req.request.recInfo = *pRecInfo;
   req.request.iLayerID = iLayerID;
 
+  struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_release_rec);
-  ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
+  struct msg_interface_release_rec_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_release_rec);
 }
 
 static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic, int32_t iLayerID)
 {
   struct msg_interface_get_rec_req_full req;
-  struct msg_interface_get_rec_reply reply;
   AL_HEncoderWrapper* pWrapper = hEnc;
-  struct codec_cmd_reply cmd_reply;
-  AL_TRiscvMetaData* pMeta;
-  AL_HANDLE hRecBuf;
-
   req.header.type = MSG_INTERFACE_TYPE_GET_REC_REQ;
   req.request.hEnc = pWrapper->hEnc;
   req.request.iLayerID = iLayerID;
 
+  struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_rec);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
+  struct msg_interface_get_rec_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_rec);
 
   bool res = (ret < 0) ? false : reply.res;
@@ -588,9 +569,9 @@ static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic
   if(!res)
     return false;
 
-  hRecBuf = RiscvProxy_CreateByAddr(pWrapper->pCtx->proxyAllocator, reply.chunk.pAddr, reply.chunk.uSize);
+  AL_HANDLE hRecBuf = RiscvProxy_CreateByAddr(pWrapper->pCtx->proxyAllocator, reply.chunk.pAddr, reply.chunk.uSize);
 
-  if(!hRecBuf)
+  if(hRecBuf != NULL)
   {
     AL_Encoder_ReleaseRecPicture_Common(pWrapper, reply.pRec, &reply.recInfo, iLayerID);
     return false;
@@ -598,9 +579,9 @@ static bool AL_Encoder_GetRecPicture_Layer(AL_HEncoder hEnc, AL_TRecPic* pRecPic
 
   SetRecPic(pRecPic, pWrapper->pCtx->proxyAllocator, hRecBuf, &pWrapper->chanInfo[iLayerID], &reply.recInfo);
 
-  pMeta = getOrAllocRiscvMetaData(pRecPic->pBuf);
+  AL_TRiscvMetaData* pMeta = getOrAllocRiscvMetaData(pRecPic->pBuf);
 
-  if(!pMeta)
+  if(pMeta == NULL)
   {
     AL_Allocator_Free(pWrapper->pCtx->proxyAllocator, hRecBuf);
     AL_Encoder_ReleaseRecPicture_Common(pWrapper, reply.pRec, &reply.recInfo, iLayerID);
@@ -651,7 +632,7 @@ static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStre
 
   AL_TRateCtrlMetaData* pMeta = (AL_TRateCtrlMetaData*)AL_Buffer_GetMetaData(pStream, AL_META_TYPE_RATECTRL);
 
-  if(pMeta && pMeta->pMVBuf)
+  if((pMeta != NULL) && (pMeta->pMVBuf != NULL))
   {
     req.request.pAddrStats = AL_Buffer_GetPhysicalAddress(pMeta->pMVBuf);
     req.request.uSizeStats = AL_Buffer_GetSize(pMeta->pMVBuf);
@@ -660,7 +641,7 @@ static bool AL_Encoder_PutStreamBuffer_Layer(AL_HEncoder hEnc, AL_TBuffer* pStre
   AL_Buffer_Ref(pStream);
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_push_stream_buffer);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_push_stream_buffer_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_push_stream_buffer);
 
@@ -681,7 +662,7 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
 {
   AL_TPixMapMetaData* pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pFrame, AL_META_TYPE_PIXMAP);
 
-  if(!pMeta)
+  if(pMeta == NULL)
     return false;
 
   struct msg_interface_process_req_full req;
@@ -716,7 +697,7 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_process);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_process_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_process);
 
@@ -744,7 +725,7 @@ static bool AL_Encoder_Process_Flush_Layer(AL_HEncoder hEnc, int32_t iLayerID)
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_process);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_process_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_process);
 
@@ -755,8 +736,7 @@ static bool AL_Encoder_Process_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TB
 {
   if(pFrame)
     return AL_Encoder_Process_Frame_Layer(hEnc, pFrame, pQpTable, iLayerID);
-  else
-    return AL_Encoder_Process_Flush_Layer(hEnc, iLayerID);
+  return AL_Encoder_Process_Flush_Layer(hEnc, iLayerID);
 }
 
 static bool AL_Encoder_Process_Riscv(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable)
@@ -787,7 +767,7 @@ static AL_ERR AL_Encoder_GetLastError_Riscv(AL_HEncoder hEnc)
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_last_error);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_get_last_error_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_last_error);
 
@@ -803,7 +783,7 @@ static bool AL_Encoder_SmartCommon(AL_HEncoder hEnc, struct msg_interface_smart_
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL_REF(cmd_reply, req, msg_interface_smart);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_smart_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_smart);
 
@@ -1072,7 +1052,7 @@ static bool AL_Encoder_SetHDRSEIs_Riscv(AL_HEncoder hEnc, AL_THDRSEIs* pHDRSEIs)
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_hdr);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   struct msg_interface_hdr_reply reply;
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_hdr);
 
@@ -1143,34 +1123,35 @@ AL_IEncArch* LibEncodeRiscvGet(void)
 /*****************************************************************************/
 AL_RiscV_Ctx AL_Riscv_Encode_CreateCtx(const char* deviceName)
 {
-  AL_RiscvEncoderCtx* pCtx = Rtos_Malloc(sizeof(*pCtx));
+  AL_RiscvEncoderCtx* pCtx = Rtos_Calloc(1, sizeof(*pCtx));
 
   if(pCtx == NULL)
     return NULL;
 
-  pCtx->fd = (int32_t)(intptr_t)Rtos_DriverOpen(deviceName);
+  int iErrno = 0;
+  pCtx->driver = Rtos_DriverOpen(deviceName, &iErrno);
 
-  if(pCtx->fd < 0)
+  if(iErrno != 0)
     goto fail_open;
 
+  Rtos_AtomicIncrement(&pCtx->is_running);
   pCtx->poller = Rtos_CreateThread(pollerThread, pCtx);
 
   if(pCtx->poller == NULL)
     goto fail_thread;
 
-  pCtx->proxyAllocator = AL_RiscvGetProxyAllocator(pCtx->fd);
+  pCtx->proxyAllocator = AL_RiscvGetProxyAllocator(pCtx->driver);
 
   if(pCtx->proxyAllocator == NULL)
     goto fail_proxy;
-
-  pCtx->is_shutdown = false;
 
   return pCtx;
 
   fail_proxy:
   Rtos_DeleteThread(pCtx->poller);
   fail_thread:
-  Rtos_DriverClose((void*)(intptr_t)pCtx->fd);
+  Rtos_AtomicDecrement(&pCtx->is_running);
+  Rtos_DriverClose(pCtx->driver);
   fail_open:
   Rtos_Free(pCtx);
 
@@ -1182,11 +1163,11 @@ void AL_Riscv_Encode_DestroyCtx(AL_RiscV_Ctx ctx)
 {
   AL_RiscvEncoderCtx* pCtx = ctx;
 
-  pCtx->is_shutdown = true;
+  Rtos_AtomicDecrement(&pCtx->is_running);
   Rtos_JoinThread(pCtx->poller);
   Rtos_DeleteThread(pCtx->poller);
   AL_Allocator_Destroy(pCtx->proxyAllocator);
-  Rtos_DriverClose((void*)(intptr_t)pCtx->fd);
+  Rtos_DriverClose(pCtx->driver);
   Rtos_Free(pCtx);
 }
 
@@ -1195,7 +1176,7 @@ AL_TAllocator* AL_Riscv_Encode_DmaAlloc_Create(AL_RiscV_Ctx ctx)
 {
   AL_RiscvEncoderCtx* pCtx = ctx;
 
-  return AL_RiscvGetDmaAllocator(pCtx->fd);
+  return AL_RiscvGetDmaAllocator(pCtx->driver);
 }
 
 /*****************************************************************************/
@@ -1205,7 +1186,7 @@ uint32_t AL_Riscv_Encode_Get_FwVersion(AL_RiscV_Ctx ctx)
   struct codec_fw_info fwInfo;
 
   /* Check RISCV FW info  */
-  if(ioctl(pCtx->fd, CODEC_GET_FW_INFO, &fwInfo) < 0)
+  if(Rtos_DriverIoctl(pCtx->driver, CODEC_GET_FW_INFO, &fwInfo) < 0)
     return 0;
 
   return fwInfo.version;

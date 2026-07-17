@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "lib_common_dec/DecSliceParam.h"
+#include "lib_common_dec/DecPicParam.h"
 #include "lib_common_dec/RbspParser.h"
 #include "lib_common_dec/ParseResult.h"
 

@@ -3,7 +3,7 @@
 
 #include "DecHardwareConfig.h"
 #include "lib_rtos/lib_rtos.h"
-#include "lib_common_dec/Defines_mcu.h"
+#include "lib_common_dec/Scheduler_Defs.h"
 
 /*****************************************************************************/
 AL_EChromaMode AL_HWConfig_Dec_GetSupportedChromaMode(void)

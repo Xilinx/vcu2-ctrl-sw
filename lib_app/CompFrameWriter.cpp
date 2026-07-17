@@ -13,6 +13,7 @@ extern "C"
 
 #include <iostream>
 #include <algorithm>
+#include <stdexcept>
 
 using namespace std;
 
@@ -112,7 +113,9 @@ void CompFrameWriter::WriteMapFrameHeader(void)
 bool CompFrameWriter::HasChanged(AL_TBuffer* pBuf, AL_TCropInfo const* pCrop) const
 {
   AL_TPicFormat tPicFormat;
-  AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuf), &tPicFormat);
+
+  if(!AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuf), &tPicFormat))
+    throw runtime_error("Unknow picture format");
 
   bool bEqual = AreDimensionsEqual(AL_PixMapBuffer_GetDimension(pBuf), m_tPicDim);
 
@@ -272,6 +275,6 @@ void CompFrameWriter::WriteMap(const uint8_t* pMap, uint32_t uPitchInMap, uint16
       pMap += uPitchInMap;
     }
 
-    pMap = AlignMap(pMap, uHeightInMap, uPitchInMap);
+    pMap = AlignMap(pMap, uPitchInMap, uHeightInMap);
   }
 }

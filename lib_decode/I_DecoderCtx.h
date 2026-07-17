@@ -25,6 +25,7 @@
 #include "lib_decode/DecoderFrameCtx.h"
 #include "lib_decode/lib_decode.h"
 #include "lib_decode/SearchDecUnit.h"
+#include <stdint.h>
 
 typedef enum
 {
@@ -33,6 +34,18 @@ typedef enum
   SEND_LAST_VCL,
   SEND_REMAINING_NAL,
 }AL_DecodeNalStep;
+
+typedef enum
+{
+  AL_AOM_STREAM_FORMAT_UNKNOWN,
+  AL_AOM_STREAM_FORMAT_IVF,
+  AL_AOM_STREAM_FORMAT_ANNEXB,
+  AL_AOM_STREAM_FORMAT_LOW_OVERHEAD, /* AV1 low-overhead bitstream format, spec section 5 */
+}AL_EAomStreamFormat;
+
+/* Probe guard: within 64 OBUs after the initial TD, we should see enough evidence
+ * that this is a real AV1 stream: sequence header plus first frame/header */
+#define AOM_DEMUX_PROBE_MAX_OBUS 64
 
 typedef struct AL_TDecCtx AL_TDecCtx;
 
@@ -51,6 +64,7 @@ typedef struct
   AL_ENut eos;
   AL_ENut eob;
 }AL_NonVclNuts;
+
 typedef struct
 {
   void (* parseDps)(AL_TAup*, AL_TRbspParser*);
@@ -85,11 +99,13 @@ typedef struct
 *****************************************************************************/
 struct AL_TDecCtx
 {
+  uint8_t uMaxLayerId;
   AL_TFeeder* Feeder;
   AL_EDecInputMode eInputMode;
 
   TBuffer BufNoAE;            // Deanti-Emulated buffer used for high level syntax parsing
-  AL_TCircBuffer Stream;             // Input stream buffer
+  AL_TCircBuffer StreamPrivate;             // Input stream buffer please only use pStream has accessor
+  AL_TCircBuffer* pStream;             // Input stream buffer
   AL_TCircBuffer NalStream;
   AL_TBuffer* pInputBuffer;     // keep a reference to input buffer and its meta data
 
@@ -148,6 +164,7 @@ struct AL_TDecCtx
   int32_t iTraceLastFrame;
   int32_t iTraceCounter;
   bool bShouldPrintFrameDelimiter;
+  bool bOutputTraceOnly;
 
   // stream context status
   bool bFirstIsValid;

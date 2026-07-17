@@ -8,7 +8,7 @@
 #include "NalUnitParser.h"
 #include "NalUnitParserPrivate.h"
 
-#include "lib_common/Utils.h"
+#include "lib_common/Arithmetics.h"
 #include "lib_common/AvcLevelsLimit.h"
 #include "lib_common/AvcUtils.h"
 #include "lib_common/Error.h"
@@ -16,7 +16,7 @@
 
 #include "lib_common_dec/RbspParser.h"
 #include "lib_common_dec/DecInfoInternal.h"
-#include "lib_common_dec/Defines_mcu.h"
+#include "lib_common_dec/Scheduler_Defs.h"
 #include "lib_common_dec/DecHardwareConfig.h"
 #include "lib_common_dec/StreamSettingsInternal.h"
 #include "lib_common_dec/HDRMeta.h"
@@ -76,7 +76,7 @@ static int32_t getMaxNumberOfSlices(AL_TDecCtx const* pCtx, AL_TAvcSps const* pS
   }
 
   if(numUnitsInTick == 0 || timeScale == 0)
-    return Min(macroblocksCountInPicture, AL_AVC_GetSpecificationMaxNumberOfSlices());
+    return Min(macroblocksCountInPicture, AL_AVC_GetSpecificationMaxNumberOfSlices(pStreamSettings->iLevel));
 
   return AL_AVC_GetMaxNumberOfSlices(pStreamSettings->eProfile, pStreamSettings->iLevel, numUnitsInTick, timeScale, macroblocksCountInPicture);
 }
@@ -209,8 +209,7 @@ static bool allocateBuffers(AL_TDecCtx* pCtx, AL_TAvcSps const* pSPS, bool bHasF
   AL_TStreamSettings const* pStreamSettings = &pCtx->tCurrentStreamSettings;
   Rtos_Assert(iNumMBs == ((pStreamSettings->tDim.iWidth / 16) * (pStreamSettings->tDim.iHeight / 16)));
 
-  AL_TDecoderPoolSizes tSizes;
-  Rtos_Memset(&tSizes, 0, sizeof(AL_TDecoderPoolSizes));
+  AL_TDecoderPoolSizes tSizes = { 0 };
 
   int32_t iSPSMaxSlices = getMaxNumberOfSlices(pCtx, pSPS) + 1; // One more for conceal slice
   tSizes.iWPSize = iSPSMaxSlices * WP_SLICE_SIZE;
@@ -223,6 +222,7 @@ static bool allocateBuffers(AL_TDecCtx* pCtx, AL_TAvcSps const* pSPS, bool bHasF
     goto fail_alloc;
 
   AL_TPictMngrParam tPictMngrParam;
+  tPictMngrParam.eCodec = AL_CODEC_AVC;
   tPictMngrParam.uNumRef = AL_AVC_GetMaxDpbBuffers(pStreamSettings, pSPS->max_num_ref_frames * (1 + bHasFields));
   tPictMngrParam.eFbStorageMode = pCtx->pChanParam->eFBStorageMode;
   tPictMngrParam.uNumAnnexBuf = AL_AVC_GetMinOutputBuffersNeeded(pStreamSettings, pCtx->iStackSize);
@@ -235,7 +235,9 @@ static bool allocateBuffers(AL_TDecCtx* pCtx, AL_TAvcSps const* pSPS, bool bHasF
   tPictMngrParam.tOutputPosition = pCtx->tOutputPosition;
   tPictMngrParam.uNumInstances = pCtx->tCurrentStreamSettings.uNumInstances;
 
-  AL_TDpbInitParam tDpbParams = { tPictMngrParam.uNumRef, pCtx->eDpbMode };
+  AL_TDpbInitParam tDpbParams;
+  tDpbParams.uNumRef = tPictMngrParam.uNumRef;
+  tDpbParams.eMode = pCtx->eDpbMode;
   AL_IReferenceManager* pRefMngr = AL_Dpb_Create(&tDpbParams);
 
   if(!AL_PictMngr_BasicInit(&pCtx->PictMngr, pRefMngr, &tPictMngrParam, pCtx->pAllocator))
@@ -452,8 +454,7 @@ static void updatePictManager(AL_TPictMngrCtx* pCtx, AL_ENut eNUT, AL_TAvcSliceH
 
   AL_EMarkingRef eMarkingFlag = ((pSlice->nal_ref_idc > 0) || bClearRef) ? (pSlice->long_term_reference_flag ? LONG_TERM_REF : SHORT_TERM_REF) : UNUSED_FOR_REF;
 
-  AL_TDpbInsertParam tParam;
-  Rtos_Memset(&tParam, 0, sizeof(AL_TDpbInsertParam));
+  AL_TDpbInsertParam tParam = { 0 };
   tParam.iFramePOC = pDpb->iCurFramePOC;
   tParam.ePicStruct = pDpb->ePicStruct;
   tParam.eMarkingFlag = eMarkingFlag;
@@ -618,7 +619,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
 
   // Slice header deanti-emulation
   AL_TRbspParser rp;
-  AL_TCircBuffer* pBufStream = &pCtx->Stream;
+  AL_TCircBuffer* pBufStream = pCtx->pStream;
   InitRbspParser(pBufStream, pCtx->BufNoAE.tMD.pVirtualAddr, pCtx->BufNoAE.tMD.uSize, true, &rp);
 
   // Parse Slice Header
@@ -739,7 +740,7 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
   if(isValid && pSlice->slice_type != AL_SLICE_I)
     AL_SET_DEC_OPT(pPicParam, IntraOnly, 0);
 
-  pPicBuffers->tStream.tMD = pCtx->Stream.tMD;
+  pPicBuffers->tStream.tMD = pCtx->pStream->tMD;
 
   // Compute Current POC
   if(isValid && (!pSlice->first_mb_in_slice || !bSliceBelongsToSameFrame))
@@ -808,7 +809,6 @@ static bool decodeSliceData(AL_TAup* pIAUP, AL_TDecCtx* pCtx, AL_ENut eNUT, bool
     }
     else
     {
-      AL_AVC_FillSlicePicIdRegister(pCtx, pSliceParam);
       pConceal->bValidFrame = true;
       AL_SetConcealParameters(pCtx, pSliceParam);
     }

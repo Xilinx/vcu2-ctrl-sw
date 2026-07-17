@@ -12,18 +12,19 @@
 #include "lib_decode/lib_decode.h"
 #include "LibDecoderRiscvInternal.h"
 #include "lib_decode/LibDecoderRiscv.h"
+#include "lib_common/Arithmetics.h"
 #include "lib_common/BufferAPIInternal.h"
+#include "lib_common/BufferHandleMeta.h"
 #include "lib_common/PicFormat.h"
-#include "lib_common_dec/DecBuffersInternal.h"
-#include "lib_common_dec/DecOutputSettingsInternal.h"
 #include "lib_common/RiscvDmaAllocator.h"
 #include "lib_common/BufferStreamMeta.h"
 #include "lib_common/DisplayInfoMeta.h"
+#include "lib_common_dec/DecBuffersInternal.h"
 #include "lib_common_dec/HDRMeta.h"
-#include "lib_common/Utils.h"
 
 #include "lib_decode/msg_interface_generated.h"
-#include "codec_uapi.h"
+#include "driver/al_riscv/codec_uapi_ioctl.h"
+#include "driver/al_riscv/codec_uapi_struct.h"
 
 #define CMD_MARSHALL(cmd, req, type_lower) do { \
     struct rd_wr_ctx ctx; \
@@ -56,9 +57,9 @@
 
 typedef struct
 {
-  int32_t fd;
+  AL_HANDLE driver;
   AL_THREAD poller;
-  volatile bool is_shutdown;
+  Rtos_AtomicVolatileType is_running;
 }AL_RiscvDecoderCtx;
 
 typedef struct
@@ -80,14 +81,14 @@ typedef struct AL_TRiscvMetaData
 struct rd_wr_ctx
 {
   char* buffer;
-  int32_t pos;
+  ptrdiff_t pos;
 };
 
 static void write_cb(int32_t len, void* in, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
-  memcpy(&ctx->buffer[ctx->pos], in, len);
+  Rtos_Memcpy(&ctx->buffer[ctx->pos], in, len);
   ctx->pos += len;
 }
 
@@ -95,7 +96,7 @@ static void read_cb(int32_t len, void* out, void* args)
 {
   struct rd_wr_ctx* ctx = args;
 
-  memcpy(out, &ctx->buffer[ctx->pos], len);
+  Rtos_Memcpy(out, &ctx->buffer[ctx->pos], len);
   ctx->pos += len;
 }
 
@@ -109,12 +110,12 @@ static bool RiscvMeta_Destroy(AL_TMetaData* pMeta)
 static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void);
 static AL_TMetaData* RiscvMeta_Clone(AL_TMetaData const* pMeta)
 {
-  if(!pMeta)
+  if(pMeta == NULL)
     return NULL;
 
   AL_TRiscvMetaData* copy = AL_RiscvMetaData_Create();
 
-  if(!copy)
+  if(copy == NULL)
     return NULL;
 
   AL_TRiscvMetaData const* original = (AL_TRiscvMetaData const*)pMeta;
@@ -128,7 +129,7 @@ static AL_TRiscvMetaData* AL_RiscvMetaData_Create(void)
 {
   AL_TRiscvMetaData* pMeta = (AL_TRiscvMetaData*)Rtos_Malloc(sizeof(*pMeta));
 
-  if(!pMeta)
+  if(pMeta == NULL)
     return NULL;
 
   pMeta->tMeta.eType = AL_META_TYPE_RISCV;
@@ -161,7 +162,6 @@ static int32_t getMaxEventSize(void)
 static void handleEvtBitstreamBufferRefcount(void* buffer)
 {
   struct msg_interface_evt_bitstream_buffer_refcount event;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_bitstream_buffer_refcount);
 
   AL_Buffer_Unref((AL_TBuffer*)(intptr_t)event.pBuf);
@@ -170,7 +170,6 @@ static void handleEvtBitstreamBufferRefcount(void* buffer)
 static void handleEvtDisplayPictureBufferRefcount(void* buffer)
 {
   struct msg_interface_evt_display_picture_refcount event;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_display_picture_refcount);
 
   AL_Buffer_Unref((AL_TBuffer*)(intptr_t)event.pDisplay);
@@ -179,11 +178,10 @@ static void handleEvtDisplayPictureBufferRefcount(void* buffer)
 static void handleEvtResolutionFound(void* buffer)
 {
   struct msg_interface_evt_resolution_found event;
-  AL_HDecoderWrapper* pWrapper;
 
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_resolution_found);
 
-  pWrapper = (void*)(intptr_t)event.hWrapper;
+  AL_HDecoderWrapper* pWrapper = (AL_HDecoderWrapper*)(intptr_t)event.hWrapper;
   pWrapper->CB.resolutionFoundCB.func(event.BufferNumber, &event.settings, &event.cropInfo,
                                       pWrapper->CB.resolutionFoundCB.userParam);
 
@@ -191,19 +189,45 @@ static void handleEvtResolutionFound(void* buffer)
     Rtos_SetEvent(pWrapper->resolutionFoundOnPreallocationEvent);
 }
 
+static void GetHandleMetaDataFromRiscv(AL_TBuffer* pParsedFrame, struct msg_interface_evt_end_parsing const* event)
+{
+  if(event->iNumHandles == 0)
+    return;
+
+  AL_THandleMetaData* pMeta = (AL_THandleMetaData*)AL_Buffer_GetMetaData(pParsedFrame, AL_META_TYPE_HANDLE);
+
+  if(pMeta != NULL)
+  {
+    // Refresh to have the latest meta data
+    AL_Buffer_RemoveMetaData(pParsedFrame, (AL_TMetaData*)pMeta);
+  }
+
+  pMeta = AL_HandleMetaData_Create(AL_MAX_SLICES_SUBFRAME, sizeof(AL_TDecMetaHandle));
+
+  if(!AL_Buffer_AddMetaData(pParsedFrame, (AL_TMetaData*)pMeta))
+    Rtos_Log(AL_LOG_ERROR, "Could not add handle meta data");
+
+  Rtos_Assert(event->iNumHandles <= AL_MAX_SLICES_SUBFRAME);
+
+  for(uint8_t i = 0; i < event->iNumHandles; i++)
+  {
+    AL_TDecMetaHandle handle = { event->decHandles[i].eState, (AL_TBuffer*)(intptr_t)event->decHandles[i].pHandle };
+    AL_HandleMetaData_AddHandle(pMeta, &handle);
+  }
+}
+
 static void handleEvtEndParsing(void* buffer)
 {
   struct msg_interface_evt_end_parsing event;
-  AL_HDecoderWrapper* pWrapper;
-  AL_TBuffer* pParsedFrame;
 
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_end_parsing);
 
-  pWrapper = (void*)(intptr_t)event.hWrapper;
-  pParsedFrame = (AL_TBuffer*)(intptr_t)event.pParsedFrame;
+  AL_HDecoderWrapper* pWrapper = (AL_HDecoderWrapper*)(intptr_t)event.hWrapper;
+  AL_TBuffer* pParsedFrame = (AL_TBuffer*)(intptr_t)event.pParsedFrame;
 
-  /* endParsingCB can be NULL */
-  if(pWrapper->CB.endParsingCB.func)
+  GetHandleMetaDataFromRiscv(pParsedFrame, &event);
+
+  if(pWrapper->CB.endParsingCB.func != NULL)
     pWrapper->CB.endParsingCB.func(pParsedFrame, pWrapper->CB.endParsingCB.userParam,
                                    event.iParsingID);
 }
@@ -211,42 +235,35 @@ static void handleEvtEndParsing(void* buffer)
 static void handleEvtEndDecoding(void* buffer)
 {
   struct msg_interface_evt_end_decoding event;
-  AL_HDecoderWrapper* pWrapper;
-  AL_TBuffer* pDecodedFrame;
 
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_end_decoding);
 
-  pWrapper = (void*)(intptr_t)event.hWrapper;
-  pDecodedFrame = (AL_TBuffer*)(intptr_t)event.pDecodedFrame;
+  AL_HDecoderWrapper* pWrapper = (AL_HDecoderWrapper*)(intptr_t)event.hWrapper;
+  AL_TBuffer* pDecodedFrame = (AL_TBuffer*)(intptr_t)event.pDecodedFrame;
 
-  pWrapper->CB.endDecodingCB.func(pDecodedFrame, pWrapper->CB.endDecodingCB.userParam);
+  if(pWrapper->CB.endDecodingCB.func != NULL)
+    pWrapper->CB.endDecodingCB.func(pDecodedFrame, pWrapper->CB.endDecodingCB.userParam);
 }
 
 static void handleEvtDisplay(struct msg_interface_evt_display* evt)
 {
-  AL_TRiscvMetaData* pRiscvMeta;
-  AL_HDecoderWrapper* pWrapper;
-  AL_TBuffer* pDisplayedFrame;
-  AL_TPixMapMetaData* pMeta;
-  AL_TDisplayInfoMetaData* pDispMeta;
+  AL_HDecoderWrapper* pWrapper = (AL_HDecoderWrapper*)(intptr_t)evt->hWrapper;
+  AL_TBuffer* pDisplayedFrame = (AL_TBuffer*)(intptr_t)evt->pDisplayedFrame;
 
-  pWrapper = (void*)(intptr_t)evt->hWrapper;
-  pDisplayedFrame = (AL_TBuffer*)(intptr_t)evt->pDisplayedFrame;
-
-  if(pDisplayedFrame)
+  if(pDisplayedFrame != NULL)
   {
-    pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_PIXMAP);
-    Rtos_Assert(pMeta);
+    AL_TPixMapMetaData* pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_PIXMAP);
+    Rtos_Assert(pMeta != NULL);
     pMeta->tDim = evt->tDim;
     pMeta->tFourCC = evt->tFourCC;
 
-    pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_RISCV);
-    Rtos_Assert(pRiscvMeta);
+    AL_TRiscvMetaData* pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_RISCV);
+    Rtos_Assert(pRiscvMeta != NULL);
     pRiscvMeta->decodedError = evt->decodedError;
 
-    pDispMeta = (AL_TDisplayInfoMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_DISPLAY_INFO);
+    AL_TDisplayInfoMetaData* pDispMeta = (AL_TDisplayInfoMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_DISPLAY_INFO);
 
-    if(pDispMeta)
+    if(pDispMeta != NULL)
     {
       pDispMeta->eOutputID = evt->info.eOutputID;
       pDispMeta->ePicStruct = evt->info.ePicStruct;
@@ -259,8 +276,9 @@ static void handleEvtDisplay(struct msg_interface_evt_display* evt)
     }
   }
 
-  pWrapper->CB.displayCB.func(pDisplayedFrame, evt->pInfo ? &evt->info : NULL,
-                              pWrapper->CB.displayCB.userParam);
+  if(pWrapper->CB.displayCB.func != NULL)
+    pWrapper->CB.displayCB.func(pDisplayedFrame, evt->pInfo ? &evt->info : NULL,
+                                pWrapper->CB.displayCB.userParam);
 }
 
 static void handleEvtDisplayWithoutHdr(void* buffer)
@@ -275,13 +293,11 @@ static void handleEvtDisplayWithoutHdr(void* buffer)
 static void handleEvtDisplayWithHdr(void* buffer)
 {
   struct msg_interface_evt_display_with_hdr event;
-  AL_TBuffer* pDisplayedFrame;
-  AL_THDRMetaData* pMetaHdr;
 
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_display_with_hdr);
-  pDisplayedFrame = (AL_TBuffer*)(intptr_t)event.evt_display.pDisplayedFrame;
 
-  pMetaHdr = pDisplayedFrame ? (AL_THDRMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_HDR) : NULL;
+  AL_TBuffer* pDisplayedFrame = (AL_TBuffer*)(intptr_t)event.evt_display.pDisplayedFrame;
+  AL_THDRMetaData* pMetaHdr = pDisplayedFrame ? (AL_THDRMetaData*)AL_Buffer_GetMetaData(pDisplayedFrame, AL_META_TYPE_HDR) : NULL;
 
   if(pMetaHdr)
   {
@@ -297,54 +313,51 @@ static void handleEvtDisplayWithHdr(void* buffer)
 static void handleEvtSeiBuf(void* buffer)
 {
   struct msg_interface_evt_sei_buf event;
-  AL_HDecoderWrapper* pWrapper;
-  void* pSeiBuffer = NULL;
-  int32_t iPayloadSize;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_sei_buf);
-  pWrapper = (void*)(intptr_t)event.hWrapper;
-  pSeiBuffer = AL_RiscvCmaMap(pWrapper->pCtx->fd, event.iPayloadSize, event.uOffsetSei);
-  iPayloadSize = pSeiBuffer ? event.iPayloadSize : 0;
 
-  /* parsedSeiCB can be NULL */
-  if(pWrapper->CB.parsedSeiCB.func)
+  AL_HDecoderWrapper* pWrapper = (void*)(intptr_t)event.hWrapper;
+  // TODO: Pass driver instead of weird cast
+  void* pSeiBuffer = AL_RiscvCmaMap((int)(intptr_t)pWrapper->pCtx->driver, event.iPayloadSize, event.uOffsetSei);
+  int32_t iPayloadSize = pSeiBuffer != NULL ? event.iPayloadSize : 0;
+
+  if(pWrapper->CB.parsedSeiCB.func != NULL)
     pWrapper->CB.parsedSeiCB.func(event.bIsPrefix, event.iPayloadType, pSeiBuffer,
                                   iPayloadSize, pWrapper->CB.parsedSeiCB.userParam);
 
   AL_RiscvCmaUnmap(pSeiBuffer, event.iPayloadSize);
-  AL_RiscvCmaFree(pWrapper->pCtx->fd, event.pAddrSei);
+  // TODO: Pass driver instead of weird cast
+  AL_RiscvCmaFree((int)(intptr_t)pWrapper->pCtx->driver, event.pAddrSei);
 }
 
 static void handleEvtSeiMsg(void* buffer)
 {
   struct msg_interface_evt_sei_msg event;
-  AL_HDecoderWrapper* pWrapper;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_sei_msg);
 
-  pWrapper = (void*)(intptr_t)event.hWrapper;
-  pWrapper->CB.parsedSeiCB.func(event.bIsPrefix, event.iPayloadType, event.payload,
-                                event.iPayloadSize, pWrapper->CB.parsedSeiCB.userParam);
+  AL_HDecoderWrapper* pWrapper = (void*)(intptr_t)event.hWrapper;
+
+  if(pWrapper->CB.parsedSeiCB.func != NULL)
+    pWrapper->CB.parsedSeiCB.func(event.bIsPrefix, event.iPayloadType, event.payload,
+                                  event.iPayloadSize, pWrapper->CB.parsedSeiCB.userParam);
 }
 
 static void handleErrorMsg(void* buffer)
 {
   struct msg_interface_evt_error event;
-  AL_HDecoderWrapper* pWrapper;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_error);
 
-  pWrapper = (void*)(intptr_t)event.hWrapper;
-  pWrapper->CB.errorCB.func(event.uError, pWrapper->CB.errorCB.userParam);
+  AL_HDecoderWrapper* pWrapper = (void*)(intptr_t)event.hWrapper;
+
+  if(pWrapper->CB.errorCB.func != NULL)
+    pWrapper->CB.errorCB.func(event.eError, pWrapper->CB.errorCB.userParam);
 }
 
 static void handleEvtDestroyMarker(void* buffer)
 {
   struct msg_interface_evt_destroy_marker event;
-  AL_HDecoderWrapper* pWrapper;
-
   EVENT_UNMARSHALL(event, buffer, msg_interface_evt_destroy_marker);
-  pWrapper = (void*)(intptr_t)event.hWrapper;
+
+  AL_HDecoderWrapper* pWrapper = (void*)(intptr_t)event.hWrapper;
   Rtos_SetEvent(pWrapper->destroyEvent);
 }
 
@@ -356,9 +369,9 @@ static void* pollerThread(void* arg)
   struct codec_event event;
   event.event = alloca(getMaxEventSize());
 
-  while(!pCtx->is_shutdown)
+  while(pCtx->is_running)
   {
-    int ret = ioctl(pCtx->fd, CODEC_GET_EVENT, &event);
+    int ret = Rtos_DriverIoctl(pCtx->driver, CODEC_GET_EVENT, &event);
 
     /* This ioctl will timeout after 1 second to allow leaving this thread
      * properly.
@@ -428,22 +441,18 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
 {
   (void)pAllocator;
 
-  struct msg_interface_create_decoder_req_full req;
-  struct msg_interface_create_decoder_reply reply;
-
   AL_HDecoderWrapper* pWrapper = Rtos_Malloc(sizeof(*pWrapper));
 
-  if(!pWrapper)
+  if(pWrapper == NULL)
     return AL_ERR_NO_MEMORY;
 
   pWrapper->destroyEvent = Rtos_CreateEvent(false);
 
-  if(!pWrapper->destroyEvent)
+  if(pWrapper->destroyEvent == NULL)
   {
     Rtos_Free(pWrapper);
     return AL_ERR_NO_MEMORY;
   }
-
 
   pWrapper->resolutionFoundOnPreallocationEvent = Rtos_CreateEvent(false);
 
@@ -454,6 +463,8 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
     return AL_ERR_NO_MEMORY;
   }
 
+  struct msg_interface_create_decoder_req_full req;
+  struct msg_interface_create_decoder_reply reply;
   AL_TDecSettings* pSettings = (AL_TDecSettings*)pSet;
   req.header.type = MSG_INTERFACE_TYPE_CREATE_DECODER_REQ;
   req.request.hWrapper = (intptr_t)pWrapper;
@@ -463,7 +474,7 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
   struct codec_cmd_reply cmd_reply;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_create_decoder);
-  int ret = ioctl(pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_create_decoder);
 
   if((ret < 0) || AL_IS_ERROR_CODE(reply.eRet))
@@ -480,6 +491,7 @@ static AL_ERR AL_Decoder_CreateWithCtx_Riscv(AL_HDecoder* hDec, AL_RiscV_Ctx ctx
   return reply.eRet;
 
   error:
+  Rtos_DeleteEvent(pWrapper->resolutionFoundOnPreallocationEvent);
   Rtos_DeleteEvent(pWrapper->destroyEvent);
   Rtos_Free(pWrapper);
 
@@ -497,14 +509,15 @@ static void AL_Decoder_Destroy_Riscv(AL_HDecoder hDec)
   req.request.hDec = pWrapper->hDec;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_destroy_decoder);
-  ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   Rtos_WaitEvent(pWrapper->destroyEvent, AL_WAIT_FOREVER);
+  Rtos_DeleteEvent(pWrapper->resolutionFoundOnPreallocationEvent);
   Rtos_DeleteEvent(pWrapper->destroyEvent);
   Rtos_Free(pWrapper);
 }
 
 /*****************************************************************************/
-static void AL_Decoder_SetParam_Riscv(AL_HDecoder hDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter)
+static void AL_Decoder_SetParam_Riscv(AL_HDecoder hDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter, bool bOutputTraceOnly)
 {
   struct msg_interface_setparam_req_full req;
   AL_HDecoderWrapper* pWrapper = hDec;
@@ -514,13 +527,14 @@ static void AL_Decoder_SetParam_Riscv(AL_HDecoder hDec, const char* sPrefix, int
   (void)iFrmID;
   (void)iNumFrm;
   (void)bShouldPrintFrameDelimiter;
+  (void)bOutputTraceOnly;
 
   req.header.type = MSG_INTERFACE_TYPE_SETPARAM_REQ;
   req.request.hDec = pWrapper->hDec;
   req.request.bForceCleanBuffers = AL_CLEAN_BUFFERS;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_setparam);
-  ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
 }
 
 /*****************************************************************************/
@@ -551,10 +565,10 @@ static bool AL_Decoder_PushStreamBuffer_Riscv(AL_HDecoder hDec, AL_TBuffer* pBuf
   AL_Buffer_Ref(pBuf);
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_push_bitstream_buffer);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_push_bitstream_buffer);
 
-  bool res = (ret < 0) ? false : reply.res;
+  bool res = (ret < 0) ? false : reply.bSuccess;
 
   if(!res)
     AL_Buffer_Unref(pBuf);
@@ -591,22 +605,20 @@ static void AL_Decoder_Flush_Riscv(AL_HDecoder hDec)
   req.request.hDec = pWrapper->hDec;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_flush);
-  ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
 }
 
 /*****************************************************************************/
 static AL_TRiscvMetaData* getOrAllocRiscvMetaData(AL_TBuffer* pDisplay)
 {
-  AL_TRiscvMetaData* pRiscvMeta;
+  AL_TRiscvMetaData* pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_RISCV);
 
-  pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_RISCV);
-
-  if(pRiscvMeta)
+  if(pRiscvMeta != NULL)
     return pRiscvMeta;
 
   pRiscvMeta = AL_RiscvMetaData_Create();
 
-  if(!pRiscvMeta)
+  if(pRiscvMeta == NULL)
     return NULL;
 
   if(AL_Buffer_AddMetaData(pDisplay, &pRiscvMeta->tMeta))
@@ -620,15 +632,16 @@ static AL_TRiscvMetaData* getOrAllocRiscvMetaData(AL_TBuffer* pDisplay)
 /*****************************************************************************/
 static bool AL_Decoder_PutDisplayPicture_Riscv(AL_HDecoder hDec, AL_TBuffer* pDisplay)
 {
-  struct msg_interface_put_display_picture_req_full req;
-  struct msg_interface_put_display_picture_reply reply;
   AL_TPixMapMetaData* pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_PIXMAP);
 
-  if(!pMeta)
+  if(pMeta == NULL)
     return false;
 
-  if(!getOrAllocRiscvMetaData(pDisplay))
+  if(getOrAllocRiscvMetaData(pDisplay) == NULL)
     return false;
+
+  struct msg_interface_put_display_picture_req_full req;
+  struct msg_interface_put_display_picture_reply reply;
 
   AL_HDecoderWrapper* pWrapper = hDec;
   req.header.type = MSG_INTERFACE_TYPE_PUT_DISPLAY_PICTURE_REQ;
@@ -636,7 +649,7 @@ static bool AL_Decoder_PutDisplayPicture_Riscv(AL_HDecoder hDec, AL_TBuffer* pDi
   req.request.pDisplay = (intptr_t)pDisplay;
   req.request.tDim = pMeta->tDim;
   req.request.tFourCC = pMeta->tFourCC;
-  req.request.hasHdrMeta = AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_HDR) != NULL;
+  req.request.bHasHdrMeta = AL_Buffer_GetMetaData(pDisplay, AL_META_TYPE_HDR) != NULL;
 
   for(int i = 0; i < AL_BUFFER_MAX_CHUNK; i++)
   {
@@ -650,10 +663,10 @@ static bool AL_Decoder_PutDisplayPicture_Riscv(AL_HDecoder hDec, AL_TBuffer* pDi
   AL_Buffer_Ref(pDisplay);
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_put_display_picture);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_put_display_picture);
 
-  bool res = (ret < 0) ? false : reply.res;
+  bool res = (ret < 0) ? false : reply.bSuccess;
 
   if(!res)
     AL_Buffer_Unref(pDisplay);
@@ -677,10 +690,10 @@ static bool AL_Decoder_SetDecOutputSettings_Riscv(AL_HDecoder hDec, AL_TDecOutpu
   req.request.tPicFormat = pDecOutputSettings->tPicFormat;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_configure_output_settings);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_configure_output_settings);
 
-  return (ret < 0) ? false : reply.res;
+  return (ret < 0) ? false : reply.bSuccess;
 }
 
 /*****************************************************************************/
@@ -695,7 +708,7 @@ static int32_t AL_Decoder_GetMaxBD_Riscv(AL_HDecoder hDec)
 
   struct codec_cmd_reply cmd_reply;
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_maxdepth);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_maxdepth);
 
   return (ret < 0) ? 0 : reply.iMaxDepth;
@@ -713,7 +726,7 @@ static AL_ECodec AL_Decoder_GetCodec_Riscv(AL_HDecoder hDec)
   req.request.hDec = pWrapper->hDec;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_codec);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_codec);
 
   return (ret < 0) ? AL_CODEC_INVALID : reply.eCodec;
@@ -731,7 +744,7 @@ static AL_ERR AL_Decoder_GetLastError_Riscv(AL_HDecoder hDec)
   req.request.hDec = pWrapper->hDec;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_get_last_error);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_get_last_error);
 
   return (ret < 0) ? AL_ERROR : reply.eLastError;
@@ -740,13 +753,11 @@ static AL_ERR AL_Decoder_GetLastError_Riscv(AL_HDecoder hDec)
 /*****************************************************************************/
 static AL_ERR AL_Decoder_GetFrameError_Riscv(AL_HDecoder hDec, const AL_TBuffer* pBuf)
 {
-  AL_TRiscvMetaData* pRiscvMeta = NULL;
-
-  if(!pBuf)
+  if(pBuf == NULL)
     return AL_Decoder_GetLastError_Riscv(hDec);
 
-  pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pBuf, AL_META_TYPE_RISCV);
-  Rtos_Assert(pRiscvMeta);
+  AL_TRiscvMetaData* pRiscvMeta = (AL_TRiscvMetaData*)AL_Buffer_GetMetaData(pBuf, AL_META_TYPE_RISCV);
+  Rtos_Assert(pRiscvMeta != NULL);
 
   return pRiscvMeta->decodedError;
 }
@@ -765,22 +776,12 @@ static bool AL_Decoder_PreallocateBuffers_Riscv(AL_HDecoder hDec)
   pWrapper->bPreallocationCalled = true;
 
   CMD_MARSHALL(cmd_reply, req, msg_interface_preallocate_buffers);
-  int ret = ioctl(pWrapper->pCtx->fd, CODEC_FW_CMD_REPLY, &cmd_reply);
+  int ret = Rtos_DriverIoctl(pWrapper->pCtx->driver, CODEC_FW_CMD_REPLY, &cmd_reply);
   REPLY_UNMARSHALL(cmd_reply, reply, msg_interface_preallocate_buffers);
 
   Rtos_WaitEvent(pWrapper->resolutionFoundOnPreallocationEvent, AL_WAIT_FOREVER);
 
-  return (ret < 0) ? false : reply.res;
-}
-
-static int32_t AL_Decoder_GetMinPitch_Riscv(int32_t iWidth, AL_TPicFormat const* pPicFormat)
-{
-  return AL_DecGetLumaPixPlanePitch(iWidth, pPicFormat);
-}
-
-static int32_t AL_Decoder_GetMinStrideHeight_Riscv(int32_t iHeight, AL_TPicFormat const* pPicFormat)
-{
-  return AL_DecGetPixPlaneHeight(iHeight, pPicFormat);
+  return (ret < 0) ? false : reply.bSuccess;
 }
 
 static void AL_Deinit_Riscv(void)
@@ -805,8 +806,6 @@ static AL_IDecArchVtable vtable =
   .DecoderGetLastError = AL_Decoder_GetLastError_Riscv,
   .DecoderGetFrameError = AL_Decoder_GetFrameError_Riscv,
   .DecoderPreallocateBuffers = AL_Decoder_PreallocateBuffers_Riscv,
-  .DecoderGetMinPitch = AL_Decoder_GetMinPitch_Riscv,
-  .DecoderGetMinStrideHeight = AL_Decoder_GetMinStrideHeight_Riscv,
   .DecoderSetDecOutputSettings = AL_Decoder_SetDecOutputSettings_Riscv,
 };
 
@@ -827,27 +826,28 @@ AL_RiscV_Ctx AL_Riscv_Decode_CreateCtx(char const* deviceName)
   if(deviceName == NULL)
     return NULL;
 
-  AL_RiscvDecoderCtx* pCtx = Rtos_Malloc(sizeof(*pCtx));
+  AL_RiscvDecoderCtx* pCtx = Rtos_Calloc(1, sizeof(AL_RiscvDecoderCtx));
 
   if(pCtx == NULL)
     return NULL;
 
-  pCtx->fd = (int32_t)(intptr_t)Rtos_DriverOpen(deviceName);
+  int iErrno = 0;
+  pCtx->driver = Rtos_DriverOpen(deviceName, &iErrno);
 
-  if(pCtx->fd < 0)
+  if(iErrno != 0)
     goto fail_open;
 
+  Rtos_AtomicIncrement(&pCtx->is_running);
   pCtx->poller = Rtos_CreateThread(pollerThread, pCtx);
 
   if(pCtx->poller == NULL)
     goto fail_thread;
 
-  pCtx->is_shutdown = false;
-
   return pCtx;
 
   fail_thread:
-  Rtos_DriverClose((void*)(intptr_t)pCtx->fd);
+  Rtos_DriverClose(pCtx->driver);
+  Rtos_AtomicDecrement(&pCtx->is_running);
   fail_open:
   Rtos_Free(pCtx);
 
@@ -859,10 +859,10 @@ void AL_Riscv_Decode_DestroyCtx(AL_RiscV_Ctx ctx)
 {
   AL_RiscvDecoderCtx* pCtx = ctx;
 
-  pCtx->is_shutdown = true;
+  Rtos_AtomicDecrement(&pCtx->is_running);
   Rtos_JoinThread(pCtx->poller);
   Rtos_DeleteThread(pCtx->poller);
-  Rtos_DriverClose((void*)(intptr_t)pCtx->fd);
+  Rtos_DriverClose(pCtx->driver);
   Rtos_Free(pCtx);
 }
 
@@ -871,7 +871,7 @@ AL_TAllocator* AL_Riscv_Decode_DmaAlloc_Create(AL_RiscV_Ctx ctx)
 {
   AL_RiscvDecoderCtx* pCtx = ctx;
 
-  return AL_RiscvGetDmaAllocator(pCtx->fd);
+  return AL_RiscvGetDmaAllocator(pCtx->driver);
 }
 
 /*****************************************************************************/
@@ -881,7 +881,7 @@ uint32_t AL_Riscv_Decode_Get_FwVersion(AL_RiscV_Ctx ctx)
   struct codec_fw_info fwInfo;
 
   /* Check RISCV FW info  */
-  if(ioctl(pCtx->fd, CODEC_GET_FW_INFO, &fwInfo) < 0)
+  if(Rtos_DriverIoctl(pCtx->driver, CODEC_GET_FW_INFO, &fwInfo) < 0)
     return 0;
 
   return fwInfo.version;

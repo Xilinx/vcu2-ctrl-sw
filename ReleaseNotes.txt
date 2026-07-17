@@ -363,3 +363,9 @@ API:
     -- Bug fixes on Jpeg channels creation / destruction / scheduling
     -- Better error handling and better polling in the proxy interface
     -- Many misc bug fixes in error paths
+
+
+YYYY-MM-DD (v1.0.xx)
+  -- Rename lib_encoder.h -> lib_encode.h
+  -- Rename AL_EncGetSrcFourCC -> AL_GetEncFourCC
+  -- AL_Get{Enc, Dec,}FourCC use a const-ptr instead of a struct

@@ -25,6 +25,7 @@ typedef enum AL_EMetaType
   AL_META_TYPE_HDR, /*!< hdr settings for the frame */
   AL_META_TYPE_RATECTRL, /*!< rate-control statistics */
   AL_META_TYPE_RISCV, /*!< RISCV */
+  AL_META_TYPE_V4L2,
   AL_META_TYPE_DISPLAY_INFO,
   AL_META_TYPE_PICTURE_DECODE, /*!< decode picture meta info */
   AL_META_TYPE_QP_TABLE, /* QP table metadata that allows one QP table per type of frame I, P, B*/

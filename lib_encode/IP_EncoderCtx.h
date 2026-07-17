@@ -8,7 +8,7 @@
  *****************************************************************************/
 #pragma once
 
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 #include "lib_rtos/lib_rtos.h"
 #include "SourceBufferChecker.h"
 #include "lib_common_enc/EncPicInfo.h"
@@ -113,7 +113,7 @@ typedef struct AL_TFrameInfoPool
 {
   /* O(1) access to a frame info */
   AL_TIDPool tIDPool;
-  AL_TFrameInfo FrameInfos[MAX_NUM_LAYER * ENC_MAX_CMD];
+  AL_TFrameInfo FrameInfos[MAX_ENC_NUM_LAYER * ENC_MAX_CMD];
 }AL_TFrameInfoPool;
 
 /*****************************************************************************
@@ -136,11 +136,11 @@ typedef struct AL_TEncCtx
 
   AL_TEncSettings* pSettings;
 
-  AL_TEncLayerCtx tLayerCtx[MAX_NUM_LAYER];
+  AL_TEncLayerCtx tLayerCtx[MAX_ENC_NUM_LAYER];
 
-  AL_THeadersCtx tHeadersCtx[MAX_NUM_LAYER];
+  AL_THeadersCtx tHeadersCtx[MAX_ENC_NUM_LAYER];
   AL_TVps vps;
-  bool bEndOfStreamReceived[MAX_NUM_LAYER];
+  bool bEndOfStreamReceived[MAX_ENC_NUM_LAYER];
 
   int32_t initialCpbRemovalDelay;
   int32_t cpbRemovalDelay;

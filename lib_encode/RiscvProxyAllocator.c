@@ -3,9 +3,7 @@
 
 #include "RiscvProxyAllocator.h"
 
-#include <sys/ioctl.h>
-#include <sys/mman.h>
-
+#include "lib_rtos/types.h"
 #include "lib_rtos/lib_rtos.h"
 #include "lib_common/RiscvDmaAllocator.h"
 
@@ -23,16 +21,16 @@ typedef struct
 typedef struct
 {
   AL_TAllocator dmaAllocator;
-  int32_t fd;
+  AL_DRIVER driver;
 }AL_TRiscvProxyAllocator;
 
-static int32_t RiscvProxyAllocToFd(AL_TAllocator* pAllocator)
+static AL_DRIVER RiscvProxyAllocToDriver(AL_TAllocator* pAllocator)
 {
   AL_TRiscvProxyAllocator* pRiscvAllocator = container_of(pAllocator, AL_TRiscvProxyAllocator, dmaAllocator);
 
   if(pRiscvAllocator == NULL)
-    return -1;
-  return pRiscvAllocator->fd;
+    return NULL;
+  return pRiscvAllocator->driver;
 }
 
 static void RiscvProxyDestroy(AL_TAllocator* pAllocator)
@@ -67,10 +65,11 @@ static AL_VADDR RiscvProxyGetVirtualAddr(AL_TAllocator* pAllocator, AL_HANDLE hB
 {
   proxyBuf* proxyBuf = hBuf;
 
-  if(proxyBuf->vAddr)
+  if(proxyBuf->vAddr != NULL)
     return proxyBuf->vAddr;
 
-  proxyBuf->vAddr = (AL_VADDR)AL_RiscvCmaMap(RiscvProxyAllocToFd(pAllocator), proxyBuf->zSize, proxyBuf->tOffset);
+  // TODO: remove weird cast, and use AL_DRIVER instead
+  proxyBuf->vAddr = AL_RiscvCmaMap((int)(intptr_t)RiscvProxyAllocToDriver(pAllocator), proxyBuf->zSize, proxyBuf->tOffset);
 
   return proxyBuf->vAddr;
 }
@@ -78,7 +77,7 @@ static AL_VADDR RiscvProxyGetVirtualAddr(AL_TAllocator* pAllocator, AL_HANDLE hB
 static AL_PADDR RiscvProxyGetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
   (void)pAllocator;
-  proxyBuf* proxyBuf = hBuf;
+  proxyBuf const* proxyBuf = hBuf;
 
   return proxyBuf->pAddr;
 }
@@ -99,15 +98,18 @@ static AL_TAllocatorVTable const s_RiscvProxyAllocatorVtable =
   .pfnAllocNamed = RiscvProxyAllocNamed,
 };
 
-AL_TAllocator* AL_RiscvGetProxyAllocator(int32_t fd)
+AL_TAllocator* AL_RiscvGetProxyAllocator(AL_DRIVER driver)
 {
+  if(driver == NULL)
+    return NULL;
+
   AL_TRiscvProxyAllocator* pAllocator = Rtos_Malloc(sizeof(*pAllocator));
 
-  if(!pAllocator)
+  if(pAllocator == NULL)
     return NULL;
 
   pAllocator->dmaAllocator.vtable = &s_RiscvProxyAllocatorVtable;
-  pAllocator->fd = fd;
+  pAllocator->driver = driver;
 
   return &pAllocator->dmaAllocator;
 }
@@ -117,7 +119,7 @@ AL_HANDLE RiscvProxy_CreateByAddr(AL_TAllocator* pAllocator, AL_PADDR phyAddr, s
   (void)pAllocator;
   proxyBuf* proxyBuf = Rtos_Malloc(sizeof(*proxyBuf));
 
-  if(!proxyBuf)
+  if(proxyBuf == NULL)
     return NULL;
 
   proxyBuf->pAddr = phyAddr;

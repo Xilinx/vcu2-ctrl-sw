@@ -369,7 +369,9 @@ bool CompFrameReader::ReadFrame(AL_TBuffer* pBuffer)
   uint8_t* pMapC2 = nullptr;
 
   AL_TPicFormat tPicFormat;
-  AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuffer), &tPicFormat);
+
+  if(!AL_GetPicFormat(AL_PixMapBuffer_GetFourCC(pBuffer), &tPicFormat))
+    throw runtime_error("Unknow picture format");
 
   AL_TDimension tDim = AL_PixMapBuffer_GetDimension(pBuffer);
   TCompFrameResolution compRes = GetCurrentResolution();

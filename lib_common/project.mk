@@ -10,7 +10,6 @@ LIB_COMMON_SRC:=\
   lib_common/BufferHandleMeta.c\
   lib_common/Fifo.c\
   lib_common/FourCC.c\
-  lib_common/HardwareDriver.c\
   lib_common/PixMapBuffer.c\
   lib_common/IntVector.c\
   lib_common/Planes.c\
@@ -61,9 +60,9 @@ ifneq ($(ENABLE_CODEC),0)
   LIB_COMMON_SRC+=lib_common/BufferSeiMeta.c
 
 
-
 ifneq ($(ENABLE_RISCV),0)
   LIB_COMMON_SRC+=lib_common/RiscvDmaAllocator.c
+  LIB_COMMON_SRC+=lib_common/BufferV4L2Meta.c
 endif
 
 ifneq ($(ENABLE_ENC_SW_MULTIPASS),0)

@@ -189,8 +189,9 @@ typedef struct
 
   /*info needed for POC calculation*/
   int32_t iCurFramePOC;
-  int32_t iPrevPocMSB;
   int32_t iPrevPocLSB;
+  int32_t iPrevPocMSB;
+  int32_t iPrevPOC;
   AL_64S iPrevFrameNumOffset;
   AL_64S iPrevFrameNum;
   int32_t iTopFieldOrderCnt;
@@ -470,4 +471,5 @@ void AL_Dpb_Display(AL_TDpb* pDpb, AL_TIndex tNodeID);
    \return return the frame buffer identifier of the deleted picture
 *****************************************************************************/
 AL_TIndex AL_Dpb_Remove(AL_TDpb* pDpb, AL_TIndex tNodeID);
+
 /*!@}*/

@@ -110,9 +110,9 @@ uint8_t AL_DPBConstraint_GetMaxRef_PyramidalGop(const AL_TGopParam* pGopParam, A
       uNumRef++;
   }
 
-  if(pGopParam->bEnableLT)
-    uNumRef++;
-  else if(pGopParam->bDoubleRef)
+  if(pGopParam->bEnableLT
+     || pGopParam->bDoubleRef
+     )
     uNumRef++;
 
   return uNumRef;

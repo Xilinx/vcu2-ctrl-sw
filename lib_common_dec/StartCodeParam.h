@@ -43,7 +43,16 @@ typedef struct AL_TStartCode
   uint32_t uPosition;  /* Position of the detected NAL in the circular buffer*/
   uint8_t uNUT;       /* Nal Unit Type of the corresponding NAL */
   uint8_t uTemporalID; /* Temporal ID of the detected NAL*/
-  uint16_t uReserved;
+
+  union
+  {
+    uint16_t u16;
+    struct multilayer
+    {
+      uint8_t uLayerID;
+      uint8_t u8;
+    }multilayer;
+  }uReserved;
 }AL_TStartCode;
 
 typedef struct AL_TNal

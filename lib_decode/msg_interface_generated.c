@@ -446,6 +446,12 @@ static void marshall_struct_msg_interface_evt_resolution_found_full(struct msg_i
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_resolution_found_full(struct msg_interface_evt_resolution_found_full *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_struct_AL_TDecRiscvMetaHandle(void);
+__attribute__ ((unused))
+static void marshall_struct_AL_TDecRiscvMetaHandle(struct AL_TDecRiscvMetaHandle *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_struct_AL_TDecRiscvMetaHandle(struct AL_TDecRiscvMetaHandle *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_evt_end_parsing(void);
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_end_parsing(struct msg_interface_evt_end_parsing *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -728,6 +734,12 @@ static void marshall_enum_AL_ESamplePackMode(enum AL_ESamplePackMode *in, void (
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ESamplePackMode(enum AL_ESamplePackMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_EDecHandleState(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_EDecHandleState(enum AL_EDecHandleState *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_EDecHandleState(enum AL_EDecHandleState *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EPicStruct(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_EPicStruct(enum AL_EPicStruct *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -896,11 +908,35 @@ static void marshall_AL_TCropInfo(AL_TCropInfo *in, void (*write_cb)(int, void *
 __attribute__ ((unused))
 static void unmarshall_AL_TCropInfo(AL_TCropInfo *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_AL_EDecHandleState(void);
+__attribute__ ((unused))
+static void marshall_AL_EDecHandleState(AL_EDecHandleState *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_EDecHandleState(AL_EDecHandleState *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_PTR64(void);
+__attribute__ ((unused))
+static void marshall_AL_PTR64(AL_PTR64 *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_PTR64(AL_PTR64 *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_TDecRiscvHandle(void);
+__attribute__ ((unused))
+static void marshall_AL_TDecRiscvHandle(AL_TDecRiscvHandle *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_TDecRiscvHandle(AL_TDecRiscvHandle *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_AL_EPicStruct(void);
 __attribute__ ((unused))
 static void marshall_AL_EPicStruct(AL_EPicStruct *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_AL_EPicStruct(AL_EPicStruct *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_64U(void);
+__attribute__ ((unused))
+static void marshall_AL_64U(AL_64U *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_64U(AL_64U *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_EOutputType(void);
 __attribute__ ((unused))
@@ -1484,6 +1520,7 @@ static int32_t get_size_struct_AL_TDecSettings(void)
 	res += get_size_int32_t();
 	res += get_size_uint8_t();
 	res += get_size__Bool();
+	res += get_size__Bool();
 	res += get_size_uint32_t();
 	res += get_size_uint32_t();
 	res += get_size_AL_ECodec();
@@ -1513,6 +1550,7 @@ static void marshall_struct_AL_TDecSettings(struct AL_TDecSettings *in, void (*w
 	marshall_int32_t(&in->iStackSize, write_cb, arg);
 	marshall_int32_t(&in->iStreamBufSize, write_cb, arg);
 	marshall_uint8_t(&in->uNumCore, write_cb, arg);
+	marshall__Bool(&in->bForceMultipleDec1PerFrame, write_cb, arg);
 	marshall__Bool(&in->bNonRealtime, write_cb, arg);
 	marshall_uint32_t(&in->uFrameRate, write_cb, arg);
 	marshall_uint32_t(&in->uClkRatio, write_cb, arg);
@@ -1541,6 +1579,7 @@ static void unmarshall_struct_AL_TDecSettings(struct AL_TDecSettings *in, void (
 	unmarshall_int32_t(&in->iStackSize, read_cb, arg);
 	unmarshall_int32_t(&in->iStreamBufSize, read_cb, arg);
 	unmarshall_uint8_t(&in->uNumCore, read_cb, arg);
+	unmarshall__Bool(&in->bForceMultipleDec1PerFrame, read_cb, arg);
 	unmarshall__Bool(&in->bNonRealtime, read_cb, arg);
 	unmarshall_uint32_t(&in->uFrameRate, read_cb, arg);
 	unmarshall_uint32_t(&in->uClkRatio, read_cb, arg);
@@ -1794,19 +1833,19 @@ static int32_t get_size_struct_msg_interface_push_bitstream_buffer_reply(void)
 {
 	int res = 0;
 
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_push_bitstream_buffer_reply(struct msg_interface_push_bitstream_buffer_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint8_t(&in->res, write_cb, arg);
+	marshall__Bool(&in->bSuccess, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_push_bitstream_buffer_reply(struct msg_interface_push_bitstream_buffer_reply *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint8_t(&in->res, read_cb, arg);
+	unmarshall__Bool(&in->bSuccess, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_push_bitstream_buffer_reply_full(void)
@@ -2204,19 +2243,19 @@ static int32_t get_size_struct_msg_interface_preallocate_buffers_reply(void)
 {
 	int res = 0;
 
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_preallocate_buffers_reply(struct msg_interface_preallocate_buffers_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint8_t(&in->res, write_cb, arg);
+	marshall__Bool(&in->bSuccess, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_preallocate_buffers_reply(struct msg_interface_preallocate_buffers_reply *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint8_t(&in->res, read_cb, arg);
+	unmarshall__Bool(&in->bSuccess, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_preallocate_buffers_reply_full(void)
@@ -2246,7 +2285,7 @@ static int32_t get_size_struct_msg_interface_setparam_req(void)
 	int res = 0;
 
 	res += get_size_uint64_t();
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
@@ -2254,13 +2293,13 @@ __attribute__ ((unused))
 static void marshall_struct_msg_interface_setparam_req(struct msg_interface_setparam_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_uint64_t(&in->hDec, write_cb, arg);
-	marshall_uint8_t(&in->bForceCleanBuffers, write_cb, arg);
+	marshall__Bool(&in->bForceCleanBuffers, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_setparam_req(struct msg_interface_setparam_req *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_uint64_t(&in->hDec, read_cb, arg);
-	unmarshall_uint8_t(&in->bForceCleanBuffers, read_cb, arg);
+	unmarshall__Bool(&in->bForceCleanBuffers, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_setparam_req_full(void)
@@ -2361,7 +2400,7 @@ static int32_t get_size_struct_msg_interface_put_display_picture_req(void)
 	res += get_size_AL_TDimension();
 	res += 9 * get_size_AL_TPlane();
 	res += get_size_TFourCC();
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
@@ -2382,7 +2421,7 @@ static void marshall_struct_msg_interface_put_display_picture_req(struct msg_int
 			marshall_AL_TPlane(&tPlanes__ptr__[i], write_cb, arg);
 	}
 	marshall_TFourCC(&in->tFourCC, write_cb, arg);
-	marshall_uint8_t(&in->hasHdrMeta, write_cb, arg);
+	marshall__Bool(&in->bHasHdrMeta, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_put_display_picture_req(struct msg_interface_put_display_picture_req *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -2401,7 +2440,7 @@ static void unmarshall_struct_msg_interface_put_display_picture_req(struct msg_i
 			unmarshall_AL_TPlane(&tPlanes__ptr__[i], read_cb, arg);
 	}
 	unmarshall_TFourCC(&in->tFourCC, read_cb, arg);
-	unmarshall_uint8_t(&in->hasHdrMeta, read_cb, arg);
+	unmarshall__Bool(&in->bHasHdrMeta, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_put_display_picture_req_full(void)
@@ -2430,19 +2469,19 @@ static int32_t get_size_struct_msg_interface_put_display_picture_reply(void)
 {
 	int res = 0;
 
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_put_display_picture_reply(struct msg_interface_put_display_picture_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint8_t(&in->res, write_cb, arg);
+	marshall__Bool(&in->bSuccess, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_put_display_picture_reply(struct msg_interface_put_display_picture_reply *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint8_t(&in->res, read_cb, arg);
+	unmarshall__Bool(&in->bSuccess, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_put_display_picture_reply_full(void)
@@ -2564,19 +2603,19 @@ static int32_t get_size_struct_msg_interface_configure_output_settings_reply(voi
 {
 	int res = 0;
 
-	res += get_size_uint8_t();
+	res += get_size__Bool();
 
 	return res;
 }
 __attribute__ ((unused))
 static void marshall_struct_msg_interface_configure_output_settings_reply(struct msg_interface_configure_output_settings_reply *in, void (*write_cb)(int, void *, void *), void *arg)
 {
-	marshall_uint8_t(&in->res, write_cb, arg);
+	marshall__Bool(&in->bSuccess, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_configure_output_settings_reply(struct msg_interface_configure_output_settings_reply *in, void (*read_cb)(int, void *, void *), void *arg)
 {
-	unmarshall_uint8_t(&in->res, read_cb, arg);
+	unmarshall__Bool(&in->bSuccess, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_configure_output_settings_reply_full(void)
@@ -2764,6 +2803,28 @@ static void unmarshall_struct_msg_interface_evt_resolution_found_full(struct msg
 	unmarshall_struct_msg_interface_evt_resolution_found(&in->event, read_cb, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_struct_AL_TDecRiscvMetaHandle(void)
+{
+	int res = 0;
+
+	res += get_size_AL_EDecHandleState();
+	res += get_size_AL_PTR64();
+
+	return res;
+}
+__attribute__ ((unused))
+static void marshall_struct_AL_TDecRiscvMetaHandle(struct AL_TDecRiscvMetaHandle *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	marshall_AL_EDecHandleState(&in->eState, write_cb, arg);
+	marshall_AL_PTR64(&in->pHandle, write_cb, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_struct_AL_TDecRiscvMetaHandle(struct AL_TDecRiscvMetaHandle *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	unmarshall_AL_EDecHandleState(&in->eState, read_cb, arg);
+	unmarshall_AL_PTR64(&in->pHandle, read_cb, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_evt_end_parsing(void)
 {
 	int res = 0;
@@ -2771,6 +2832,8 @@ static int32_t get_size_struct_msg_interface_evt_end_parsing(void)
 	res += get_size_uint64_t();
 	res += get_size_uint64_t();
 	res += get_size_int32_t();
+	res += get_size_int32_t();
+	res += 32 * get_size_AL_TDecRiscvHandle();
 
 	return res;
 }
@@ -2780,6 +2843,12 @@ static void marshall_struct_msg_interface_evt_end_parsing(struct msg_interface_e
 	marshall_uint64_t(&in->hWrapper, write_cb, arg);
 	marshall_uint64_t(&in->pParsedFrame, write_cb, arg);
 	marshall_int32_t(&in->iParsingID, write_cb, arg);
+	marshall_int32_t(&in->iNumHandles, write_cb, arg);
+	{
+		AL_TDecRiscvHandle *decHandles__ptr__ = (AL_TDecRiscvHandle *)((uintptr_t)in->decHandles);
+		for (int32_t i = 0; i < 32; i++)
+			marshall_AL_TDecRiscvHandle(&decHandles__ptr__[i], write_cb, arg);
+	}
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_end_parsing(struct msg_interface_evt_end_parsing *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -2787,6 +2856,12 @@ static void unmarshall_struct_msg_interface_evt_end_parsing(struct msg_interface
 	unmarshall_uint64_t(&in->hWrapper, read_cb, arg);
 	unmarshall_uint64_t(&in->pParsedFrame, read_cb, arg);
 	unmarshall_int32_t(&in->iParsingID, read_cb, arg);
+	unmarshall_int32_t(&in->iNumHandles, read_cb, arg);
+	{
+		AL_TDecRiscvHandle *decHandles__ptr__ = (AL_TDecRiscvHandle *)((uintptr_t)in->decHandles);
+		for (int32_t i = 0; i < 32; i++)
+			unmarshall_AL_TDecRiscvHandle(&decHandles__ptr__[i], read_cb, arg);
+	}
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_evt_end_parsing_full(void)
@@ -2866,6 +2941,7 @@ static int32_t get_size_struct_AL_TInfoDecode(void)
 	res += get_size_AL_TCropInfo();
 	res += get_size_AL_EFbStorageMode();
 	res += get_size_AL_EPicStruct();
+	res += get_size_AL_64U();
 	res += get_size_uint32_t();
 	res += get_size_AL_EOutputType();
 	res += get_size_AL_TPosition();
@@ -2882,7 +2958,8 @@ static void marshall_struct_AL_TInfoDecode(struct AL_TInfoDecode *in, void (*wri
 	marshall_AL_TCropInfo(&in->tCrop, write_cb, arg);
 	marshall_AL_EFbStorageMode(&in->eFbStorageMode, write_cb, arg);
 	marshall_AL_EPicStruct(&in->ePicStruct, write_cb, arg);
-	marshall_uint32_t(&in->uCRC, write_cb, arg);
+	marshall_AL_64U(&in->uCRC, write_cb, arg);
+	marshall_uint32_t(&in->uPixCount, write_cb, arg);
 	marshall_AL_EOutputType(&in->eOutputID, write_cb, arg);
 	marshall_AL_TPosition(&in->tPos, write_cb, arg);
 }
@@ -2896,7 +2973,8 @@ static void unmarshall_struct_AL_TInfoDecode(struct AL_TInfoDecode *in, void (*r
 	unmarshall_AL_TCropInfo(&in->tCrop, read_cb, arg);
 	unmarshall_AL_EFbStorageMode(&in->eFbStorageMode, read_cb, arg);
 	unmarshall_AL_EPicStruct(&in->ePicStruct, read_cb, arg);
-	unmarshall_uint32_t(&in->uCRC, read_cb, arg);
+	unmarshall_AL_64U(&in->uCRC, read_cb, arg);
+	unmarshall_uint32_t(&in->uPixCount, read_cb, arg);
 	unmarshall_AL_EOutputType(&in->eOutputID, read_cb, arg);
 	unmarshall_AL_TPosition(&in->tPos, read_cb, arg);
 }
@@ -3694,7 +3772,7 @@ static int32_t get_size_struct_msg_interface_evt_error(void)
 	int res = 0;
 
 	res += get_size_uint64_t();
-	res += get_size_uint32_t();
+	res += get_size_AL_ERR();
 
 	return res;
 }
@@ -3702,13 +3780,13 @@ __attribute__ ((unused))
 static void marshall_struct_msg_interface_evt_error(struct msg_interface_evt_error *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_uint64_t(&in->hWrapper, write_cb, arg);
-	marshall_uint32_t(&in->uError, write_cb, arg);
+	marshall_AL_ERR(&in->eError, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_error(struct msg_interface_evt_error *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_uint64_t(&in->hWrapper, read_cb, arg);
-	unmarshall_uint32_t(&in->uError, read_cb, arg);
+	unmarshall_AL_ERR(&in->eError, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_evt_error_full(void)
@@ -3980,6 +4058,21 @@ static void marshall_enum_AL_ESamplePackMode(enum AL_ESamplePackMode *in, void (
 }
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ESamplePackMode(enum AL_ESamplePackMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_enum_AL_EDecHandleState(void)
+{
+	return sizeof(enum AL_EDecHandleState);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_EDecHandleState(enum AL_EDecHandleState *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_EDecHandleState(enum AL_EDecHandleState *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }
@@ -4404,6 +4497,51 @@ static void unmarshall_AL_TCropInfo(AL_TCropInfo *in, void (*read_cb)(int, void 
 	unmarshall_struct_AL_TCropInfo((struct AL_TCropInfo *) in, read_cb, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_AL_EDecHandleState(void)
+{
+	return sizeof(AL_EDecHandleState);
+}
+__attribute__ ((unused))
+static void marshall_AL_EDecHandleState(AL_EDecHandleState *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_EDecHandleState(AL_EDecHandleState *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_PTR64(void)
+{
+	return sizeof(AL_PTR64);
+}
+__attribute__ ((unused))
+static void marshall_AL_PTR64(AL_PTR64 *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_PTR64(AL_PTR64 *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_TDecRiscvHandle(void)
+{
+	return get_size_struct_AL_TDecRiscvMetaHandle();
+}
+__attribute__ ((unused))
+static void marshall_AL_TDecRiscvHandle(AL_TDecRiscvHandle *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	marshall_struct_AL_TDecRiscvMetaHandle((struct AL_TDecRiscvMetaHandle *) in, write_cb, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_TDecRiscvHandle(AL_TDecRiscvHandle *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	unmarshall_struct_AL_TDecRiscvMetaHandle((struct AL_TDecRiscvMetaHandle *) in, read_cb, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_AL_EPicStruct(void)
 {
 	return sizeof(AL_EPicStruct);
@@ -4415,6 +4553,21 @@ static void marshall_AL_EPicStruct(AL_EPicStruct *in, void (*write_cb)(int, void
 }
 __attribute__ ((unused))
 static void unmarshall_AL_EPicStruct(AL_EPicStruct *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_64U(void)
+{
+	return sizeof(AL_64U);
+}
+__attribute__ ((unused))
+static void marshall_AL_64U(AL_64U *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_64U(AL_64U *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }
@@ -5722,6 +5875,21 @@ void lib_decode_msg_interface_evt_resolution_found_full_marshall(struct msg_inte
 void lib_decode_msg_interface_evt_resolution_found_full_unmarshall(struct msg_interface_evt_resolution_found_full *out, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_struct_msg_interface_evt_resolution_found_full(out, read_cb, arg);
+}
+
+int lib_decode_AL_TDecRiscvMetaHandle_get_size(void)
+{
+	return get_size_struct_AL_TDecRiscvMetaHandle();
+}
+
+void lib_decode_AL_TDecRiscvMetaHandle_marshall(struct AL_TDecRiscvMetaHandle *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	marshall_struct_AL_TDecRiscvMetaHandle(in, write_cb, arg);
+}
+
+void lib_decode_AL_TDecRiscvMetaHandle_unmarshall(struct AL_TDecRiscvMetaHandle *out, void (*read_cb)(int, void *, void *), void *arg)
+{
+	unmarshall_struct_AL_TDecRiscvMetaHandle(out, read_cb, arg);
 }
 
 int lib_decode_msg_interface_evt_end_parsing_get_size(void)

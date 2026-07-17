@@ -4,18 +4,20 @@
 #include "lib_common_dec/IpDecFourCC.h"
 #include "lib_rtos/lib_rtos.h"
 
-TFourCC AL_GetDecFourCC(AL_TPicFormat const picFmt)
+TFourCC AL_GetDecFourCC(AL_TPicFormat const* pPicFormat)
 {
-  if(AL_FB_RASTER == picFmt.eStorageMode)
+  if(AL_FB_RASTER == pPicFormat->eStorageMode)
   {
-    Rtos_Assert(picFmt.eChromaMode == AL_CHROMA_MONO || picFmt.eChromaMode == AL_CHROMA_4_4_4 || picFmt.ePlaneMode == AL_PLANE_MODE_SEMIPLANAR);
+    if(!(pPicFormat->eChromaMode == AL_CHROMA_MONO || pPicFormat->eChromaMode == AL_CHROMA_4_4_4 || pPicFormat->ePlaneMode == AL_PLANE_MODE_SEMIPLANAR))
+      return FOURCC(NULL);
   }
-  else if(picFmt.bMSB)
+  else if(pPicFormat->bMSB)
   {
-    Rtos_Assert(picFmt.uBitDepth > 8);
+    if(!(pPicFormat->uBitDepth > 8))
+      return FOURCC(NULL);
   }
 
-  return AL_GetFourCC(picFmt);
+  return AL_GetFourCC(pPicFormat);
 }
 
 AL_EPlaneMode AL_ChromaModeToPlaneMode(AL_EChromaMode eChromaMode)

@@ -24,7 +24,7 @@ static AL_TBuffer* sRecBuffers_GetDisplayBuffer(AL_TRecBuffers const* tRecBuffer
 {
   (void)pFrmBufPool;
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
     return tRecBuffers->pDisplayFrame;
 
   return tRecBuffers->pFrame;
@@ -44,7 +44,7 @@ static void sRecBuffers_CleanUp(AL_TRecBuffers* tRecBuffers, AL_TFrmBufPool cons
 
   AL_Buffer_Cleanup(tRecBuffers->pFrame);
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
     AL_Buffer_Cleanup(tRecBuffers->pDisplayFrame);
 }
 
@@ -53,7 +53,7 @@ static void sRecBuffers_Release(AL_TRecBuffers* tRecBuffers, AL_TFrmBufPool cons
 {
   (void)pFrmBufPool;
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
     AL_Buffer_Unref(tRecBuffers->pDisplayFrame);
   AL_Buffer_Unref(tRecBuffers->pFrame);
 }
@@ -64,7 +64,7 @@ static bool sRecBuffers_HasBuf(AL_TRecBuffers const* tRecBuffers, AL_TBuffer con
   (void)pFrmBufPool;
   bool bHasBuf = tRecBuffers->pFrame == pBuf;
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
   {
     bHasBuf |= tRecBuffers->pDisplayFrame == pBuf;
   }
@@ -78,7 +78,7 @@ static bool sRecBuffers_AreNotNull(AL_TRecBuffers const* tRecBuffers, AL_TFrmBuf
   (void)pFrmBufPool;
   bool bNotNull = tRecBuffers->pFrame;
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
     bNotNull = bNotNull && tRecBuffers->pDisplayFrame;
 
   return bNotNull;
@@ -298,9 +298,10 @@ static void sFrmBufPool_InitAvailableBuffers(AL_TFrmBufPool* pFrmBufPool)
 }
 
 /*************************************************************************/
-static bool sFrmBufPool_Init(AL_TFrmBufPool* pFrmBufPool, AL_TAllocator* pAllocator, bool bHasSecondOutputFrame)
+static bool sFrmBufPool_Init(AL_TFrmBufPool* pFrmBufPool, AL_TAllocator* pAllocator, bool bHasPrimaryOutputFrame, bool bHasSecondOutputFrame)
 {
   (void)pAllocator;
+  (void)bHasPrimaryOutputFrame;
   (void)bHasSecondOutputFrame;
 
   pFrmBufPool->Mutex = Rtos_CreateMutex();
@@ -315,7 +316,7 @@ static bool sFrmBufPool_Init(AL_TFrmBufPool* pFrmBufPool, AL_TAllocator* pAlloca
 
   sFrmBufPool_InitAvailableBuffers(pFrmBufPool);
 
-  pFrmBufPool->bHasSecondOutputFrame = bHasSecondOutputFrame;
+  pFrmBufPool->bHasTwoOutputFrames = bHasPrimaryOutputFrame && bHasSecondOutputFrame;
   pFrmBufPool->pSecondOutputAllocator = pAllocator;
   AL_DecFramePool_Init(&pFrmBufPool->tSecondOutputPool);
 
@@ -497,7 +498,7 @@ static size_t sPictMngr_GetAllocationSizeForAnnexBuffer(AL_TPictMngrCtx* pCtx, s
 }
 
 /*****************************************************************************/
-static void sPictMngr_GetAnnexBuffers(AL_TPictMngrCtx* pCtx, TBuffer const* pRawBuf, TBuffer* pAnnexBuf)
+static void sPictMngr_GetAnnexBuffers(AL_TPictMngrCtx const* pCtx, TBuffer const* pRawBuf, TBuffer* pAnnexBuf)
 {
   for(size_t i = 0; i < pCtx->zNumAnnexBuf; i++)
   {
@@ -557,7 +558,7 @@ bool AL_PictMngr_BasicInit(AL_TPictMngrCtx* pCtx, AL_IReferenceManager* pRefMngr
   {
     size_t tAnnexSize = sPictMngr_GetAllocationSizeForAnnexBuffer(pCtx, pParam->zSubBufSizes, pParam->uNumSubBuf);
 
-    if(!AL_TBufPool_Init(&pCtx->AnnexBufPool, pParam->uNumAnnexBuf, tAnnexSize, pAllocator, "Annex"))
+    if(!AL_TBufPool_Init(&pCtx->AnnexBufPool, pParam->uNumAnnexBuf, tAnnexSize, pAllocator, "Annex", true))
       return false;
 
     pCtx->bIsAnnexPoolSet = true;
@@ -566,6 +567,7 @@ bool AL_PictMngr_BasicInit(AL_TPictMngrCtx* pCtx, AL_IReferenceManager* pRefMngr
     pCtx->bIsAnnexPoolSet = false;
 
   pCtx->eFbStorageMode = pParam->eFbStorageMode;
+  pCtx->eCodec = pParam->eCodec;
   pCtx->tFrameID = AL_BAD_INDEX;
   pCtx->tAnnexID = AL_BAD_INDEX;
 
@@ -582,14 +584,46 @@ bool AL_PictMngr_BasicInit(AL_TPictMngrCtx* pCtx, AL_IReferenceManager* pRefMngr
   return true;
 }
 
+static bool CanSecondOutputBeActivated(AL_TDecOutputSettings const* pDecOutputSettings, AL_ECodec eCodec)
+{
+  (void)pDecOutputSettings;
+  (void)eCodec;
+
+  if(eCodec == AL_CODEC_JPEG)
+  {
+  }
+
+  return true;
+}
+
+static bool IsSecondOutputEnabled(AL_TPictMngrCtx* pCtx)
+{
+  bool bEnableSecondOutput = false;
+
+  if(CanSecondOutputBeActivated(&pCtx->tDecOutputSettings, pCtx->eCodec))
+  {
+    bEnableSecondOutput = pCtx->tDecOutputSettings.bCustomFormat;
+  }
+
+  return bEnableSecondOutput;
+}
+
 /*****************************************************************************/
 bool AL_PictMngr_CompleteInit(AL_TPictMngrCtx* pCtx, AL_TAllocator* pAllocator, AL_TDecOutputSettings const* pDecOutputSettings)
 {
   pCtx->tDecOutputSettings = *pDecOutputSettings;
 
   bool bEnableSecondOutput = false;
-  bEnableSecondOutput = pCtx->tDecOutputSettings.bCustomFormat;
-  bool bSuccess = sFrmBufPool_Init(&pCtx->FrmBufPool, pAllocator, bEnableSecondOutput);
+  bEnableSecondOutput = IsSecondOutputEnabled(pCtx);
+
+  bool bEnablePrimaryOutput = true;
+
+  if(pCtx->eCodec == AL_CODEC_JPEG)
+  {
+    bEnablePrimaryOutput = !bEnableSecondOutput;
+  }
+
+  bool bSuccess = sFrmBufPool_Init(&pCtx->FrmBufPool, pAllocator, bEnablePrimaryOutput, bEnableSecondOutput);
   sFrmBufPool_SetNumInstances(&pCtx->FrmBufPool, pCtx->uNumInstances);
   pCtx->bCompleteInit = bSuccess;
   return bSuccess;
@@ -676,7 +710,7 @@ static void sBuffer_ChangePictChromaMode(AL_TBuffer* pBuf, AL_EChromaMode eChrom
   if(eChromaMode == tPicFmt.eChromaMode)
     return;
   tPicFmt = AL_GetDecPicFormat(eChromaMode, tPicFmt.uBitDepth, tPicFmt.eStorageMode, tPicFmt.bCompressed, AL_PLANE_MODE_MAX_ENUM);
-  tFourCC = AL_GetDecFourCC(tPicFmt);
+  tFourCC = AL_GetDecFourCC(&tPicFmt);
   AL_PixMapBuffer_SetFourCC(pBuf, tFourCC);
 }
 
@@ -699,21 +733,24 @@ bool AL_PictMngr_BeginFrame(AL_TPictMngrCtx* pCtx, bool bStartsNewCVS, AL_TDimen
 
   AL_TRecBuffers* pBuffers = sFrmBufPool_GetBuffersFromID(&pCtx->FrmBufPool, pCtx->tFrameID);
 
-  AL_PixMapBuffer_SetDimension(pBuffers->pFrame, tDim);
+  AL_TDimension tOutputDim = tDim;
 
+  if(pCtx->FrmBufPool.bHasTwoOutputFrames)
   {
-    sBuffer_ChangePictChromaMode(pBuffers->pFrame, eDecodedChromaMode);
-  }
-
-  if(pCtx->FrmBufPool.bHasSecondOutputFrame)
-  {
-    AL_TDimension outputDim = tDim;
-    AL_PixMapBuffer_SetDimension(pBuffers->pDisplayFrame, outputDim);
+    AL_PixMapBuffer_SetDimension(pBuffers->pDisplayFrame, tOutputDim);
 
     bool bChangeChromaMode = true;
 
     if(bChangeChromaMode)
       sBuffer_ChangePictChromaMode(pBuffers->pDisplayFrame, eDecodedChromaMode);
+  }
+  else
+    tDim = tOutputDim;
+
+  AL_PixMapBuffer_SetDimension(pBuffers->pFrame, tDim);
+
+  {
+    sBuffer_ChangePictChromaMode(pBuffers->pFrame, eDecodedChromaMode);
   }
 
   pCtx->FrmBufPool.vFrameData[pCtx->tFrameID].tRecInfo.bStartsNewCVS = bStartsNewCVS;
@@ -775,16 +812,29 @@ AL_TIndex AL_PictMngr_GetLastPicID(AL_TPictMngrCtx const* pCtx)
 }
 
 /*****************************************************************************/
+AL_TIndex AL_PictMngr_GetLastRefPicID(AL_TPictMngrCtx const* pCtx)
+{
+  return AL_IReferenceManager_GetLastRefPicID(pCtx->pRefMngr);
+}
+
+/*****************************************************************************/
 void AL_PictMngr_Insert(AL_TPictMngrCtx* pCtx, AL_TIndex tFrameID, AL_TIndex tAnnexID, void* pParam)
 {
   AL_IReferenceManager_Insert(pCtx->pRefMngr, tFrameID, tAnnexID, pParam);
 }
 
 /***************************************************************************/
-static void sFrmBufPool_UpdateCRC(AL_TFrmBufPool* pFrmBufPool, AL_TIndex tFrameID, uint32_t uCRC)
+static void sFrmBufPool_UpdateCRC(AL_TFrmBufPool* pFrmBufPool, AL_TIndex tFrameID, AL_64U uCRC)
 {
   Rtos_Assert(tFrameID < AL_REFMNGR_MAX_POOL_SIZE);
   pFrmBufPool->vFrameData[tFrameID].tRecInfo.uCRC = uCRC;
+}
+
+/***************************************************************************/
+static void sFrmBufPool_UpdatePixCount(AL_TFrmBufPool* pFrmBufPool, AL_TIndex tFrameID, uint32_t uPixCount)
+{
+  Rtos_Assert(tFrameID < AL_REFMNGR_MAX_POOL_SIZE);
+  pFrmBufPool->vFrameData[tFrameID].tRecInfo.uPixCount = uPixCount;
 }
 
 /***************************************************************************/
@@ -809,9 +859,15 @@ static void sFrmBufPool_UpdateError(AL_TFrmBufPool* pFrmBufPool, AL_TIndex tFram
 }
 
 /***************************************************************************/
-void AL_PictMngr_UpdateDisplayBufferCRC(AL_TPictMngrCtx* pCtx, AL_TIndex tFrameID, uint32_t uCRC)
+void AL_PictMngr_UpdateDisplayBufferCRC(AL_TPictMngrCtx* pCtx, AL_TIndex tFrameID, AL_64U uCRC)
 {
   sFrmBufPool_UpdateCRC(&pCtx->FrmBufPool, tFrameID, uCRC);
+}
+
+/***************************************************************************/
+void AL_PictMngr_UpdateDisplayBufferPixCount(AL_TPictMngrCtx* pCtx, AL_TIndex tFrameID, uint32_t uPixCount)
+{
+  sFrmBufPool_UpdatePixCount(&pCtx->FrmBufPool, tFrameID, uPixCount);
 }
 
 /***************************************************************************/
@@ -866,6 +922,7 @@ static void sPictMngr_GetInfoDecode(AL_TPictMngrCtx* pCtx, AL_TIndex tFrameID, A
   pInfo->tCrop = pFrmBufPool->vFrameData[tFrameID].tRecInfo.tCrop;
   pInfo->uBitDepthY = pInfo->uBitDepthC = AL_GetBitDepth(pMetaSrc->tFourCC);
   pInfo->uCRC = pFrmBufPool->vFrameData[tFrameID].tRecInfo.uCRC;
+  pInfo->uPixCount = pFrmBufPool->vFrameData[tFrameID].tRecInfo.uPixCount;
   pInfo->tDim = AL_PixMapBuffer_GetDimension(pBuf);
   pInfo->eFbStorageMode = eFbStorageMode;
   pInfo->ePicStruct = pFrmBufPool->vFrameData[tFrameID].tRecInfo.ePicStruct;
@@ -889,10 +946,8 @@ static AL_TBuffer* sPictMngr_GetDisplayBuffer(AL_TPictMngrCtx* pCtx, AL_TInfoDec
 
   AL_EFbStorageMode eOutputStorageMode = pCtx->eFbStorageMode;
 
-  if(pCtx->FrmBufPool.bHasSecondOutputFrame)
-  {
-    eOutputStorageMode = AL_FB_RASTER;
-  }
+  if(pCtx->tDecOutputSettings.bCustomFormat)
+    eOutputStorageMode = pCtx->tDecOutputSettings.tPicFormat.eStorageMode;
 
   if(pInfo)
     sPictMngr_GetInfoDecode(pCtx, tFrameID, pInfo, pStartsNewCVS, eOutputStorageMode, true);
@@ -909,6 +964,7 @@ static AL_TBuffer* sPictMngr_GetDisplayBuffer(AL_TPictMngrCtx* pCtx, AL_TInfoDec
       pMeta->ePicStruct = pInfo->ePicStruct;
       pMeta->tCrop = pInfo->tCrop;
       pMeta->uCrc = pInfo->uCRC;
+      pMeta->uPixCount = pInfo->uPixCount;
       pMeta->uStreamBitDepthY = pInfo->uBitDepthY;
       pMeta->uStreamBitDepthC = pInfo->uBitDepthC;
       pMeta->eOutputID = pInfo->eOutputID;
@@ -997,7 +1053,7 @@ AL_TRecBufferInfo const* AL_PictMngr_GetRecInfoFromID(AL_TPictMngrCtx const* pCt
 }
 
 /*************************************************************************/
-bool AL_PictMngr_GetFrameEncodingError(AL_TPictMngrCtx const* pCtx, AL_TBuffer const* pDisplayBuf, AL_ERR* pError)
+bool AL_PictMngr_GetFrameDecodingError(AL_TPictMngrCtx const* pCtx, AL_TBuffer const* pDisplayBuf, AL_ERR* pError)
 {
   if(!pCtx->bCompleteInit)
     return false;
@@ -1021,7 +1077,7 @@ static bool sFrmBufPool_FillRecBuffer(AL_TFrmBufPool* pFrmBufPool, AL_TBuffer* p
 {
   (void)pFrmBufPool;
 
-  if(pFrmBufPool->bHasSecondOutputFrame)
+  if(pFrmBufPool->bHasTwoOutputFrames)
   {
     pRecBuffers->pFrame = AL_DecFramePool_Get(&pFrmBufPool->tSecondOutputPool);
 
@@ -1149,7 +1205,7 @@ AL_TBuffer* AL_PictMngr_GetUnusedDisplayBuffer(AL_TPictMngrCtx* pCtx)
 }
 
 /*****************************************************************************/
-void AL_PictMngr_GetAnnexBuffers(AL_TPictMngrCtx* pCtx, AL_TIndex tAnnexID, TBuffer* pAnnex)
+void AL_PictMngr_GetAnnexBuffers(AL_TPictMngrCtx const* pCtx, AL_TIndex tAnnexID, TBuffer* pAnnex)
 {
   sPictMngr_GetAnnexBuffers(pCtx, &pCtx->AnnexBufPool.pBufs[tAnnexID], pAnnex);
 }
@@ -1165,8 +1221,10 @@ bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSli
   AL_TRecBuffers* pRecBuffers = sFrmBufPool_GetBuffersFromID(&pCtx->FrmBufPool, pCtx->tFrameID);
   pRecs->pFrame = pRecBuffers->pFrame;
 
-  if(pCtx->FrmBufPool.bHasSecondOutputFrame)
+  if(pCtx->FrmBufPool.bHasTwoOutputFrames)
     pRecs->pDisplayFrame = pRecBuffers->pDisplayFrame;
+  else
+    pRecs->pDisplayFrame = pRecs->pFrame;
 
   if(pAnnex && AL_IS_VALID_INDEX(pCtx->tAnnexID))
     sPictMngr_GetAnnexBuffers(pCtx, &pCtx->AnnexBufPool.pBufs[pCtx->tAnnexID], pAnnex);
@@ -1183,20 +1241,22 @@ bool AL_PictMngr_GetBuffers(AL_TPictMngrCtx* pCtx, AL_TDecSliceParam const* pSli
 
   for(int32_t i = 0; i < uMaxRef; ++i)
   {
-    if(AL_IS_VALID_INDEX(pFrameIds[i]))
     {
-      AL_TRecBuffers* pBufs = sFrmBufPool_GetBuffersFromID(&pCtx->FrmBufPool, pFrameIds[i]);
-      pRefBuffers->pRefBufs[i] = pBufs->pFrame;
-    }
-    else
-      pRefBuffers->pRefBufs[i] = pRecs->pFrame;
+      if(AL_IS_VALID_INDEX(pFrameIds[i]))
+      {
+        AL_TRecBuffers* pBufs = sFrmBufPool_GetBuffersFromID(&pCtx->FrmBufPool, pFrameIds[i]);
+        pRefBuffers->pRefBufs[i] = pBufs->pFrame;
+      }
+      else
+        pRefBuffers->pRefBufs[i] = pRecs->pFrame;
 
-    if(AL_IS_VALID_INDEX(pAnnexIds[i]))
-      sPictMngr_GetAnnexBuffers(pCtx, &pCtx->AnnexBufPool.pBufs[pAnnexIds[i]], pRefBuffers->pAnnexBufs[i]);
-    else
-    {
-      for(size_t j = 0; j < pCtx->zNumAnnexBuf; j++)
-        pRefBuffers->pAnnexBufs[i][j] = pAnnex[j];
+      if(AL_IS_VALID_INDEX(pAnnexIds[i]))
+        sPictMngr_GetAnnexBuffers(pCtx, &pCtx->AnnexBufPool.pBufs[pAnnexIds[i]], pRefBuffers->pAnnexBufs[i]);
+      else
+      {
+        for(size_t j = 0; j < pCtx->zNumAnnexBuf; j++)
+          pRefBuffers->pAnnexBufs[i][j] = pAnnex[j];
+      }
     }
   }
 
@@ -1212,7 +1272,7 @@ bool AL_PictMngr_AllocInternalFrameBufs(AL_TPictMngrCtx* pCtx, AL_TDimension tDi
 }
 
 /*************************************************************************/
-void AL_PictMngr_GetAnnexBuffersFromReferenceID(AL_TPictMngrCtx* pCtx, AL_TIndex tRefId, TBuffer* pAnnexBuffers)
+void AL_PictMngr_GetAnnexBuffersFromReferenceID(AL_TPictMngrCtx const* pCtx, AL_TIndex tRefId, TBuffer* pAnnexBuffers)
 {
   AL_TIndex tAnnexID = AL_IReferenceManager_GetAnnexIdFromReferenceId(pCtx->pRefMngr, tRefId);
   Rtos_Assert(AL_IS_VALID_INDEX(tAnnexID));

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "lib_common/AomDefinesInternal.h"
 #include "lib_common/SliceConsts.h"
 #include "lib_common/PicFormat.h"
 #include "lib_common/HDR.h"
@@ -12,10 +13,16 @@
 typedef struct
 {
   // Context
-  AL_THevcPps pPPS[AL_HEVC_MAX_PPS]; // Holds received PPSs.
-  AL_THevcSps pSPS[AL_HEVC_MAX_SPS]; // Holds received SPSs.
-  AL_THevcVps pVPS[AL_HEVC_MAX_VPS]; // Holds received VPSs.
+  AL_THevcPps PPSs[AL_HEVC_MAX_PPS]; // Holds received PPSs.
+  AL_THevcSps SPSs[AL_HEVC_MAX_SPS]; // Holds received SPSs.
+  AL_THevcVps VPSs[AL_HEVC_MAX_VPS]; // Holds received VPSs.
+
+  AL_THevcPps* pPPS;
+  AL_THevcSps* pSPS;
+  AL_THevcVps* pVPS;
+
   AL_THevcSps* pActiveSPS;           // Holds only the currently active SPS.
+  AL_THevcPps const* pActivePPS;     // Holds only the currently active PPS.
 
   AL_EPicStruct ePicStruct;
 }AL_THevcAup;
@@ -24,8 +31,10 @@ typedef struct
 typedef struct
 {
   // Context
-  AL_TAvcSps pSPS[AL_AVC_MAX_SPS]; // Holds all already received SPSs.
-  AL_TAvcPps pPPS[AL_AVC_MAX_PPS]; // Holds all already received PPSs.
+  AL_TAvcPps PPSs[AL_AVC_MAX_PPS]; // Holds all already received PPSs.
+  AL_TAvcSps SPSs[AL_AVC_MAX_SPS]; // Holds all already received SPSs.
+  AL_TAvcPps* pPPS;
+  AL_TAvcSps* pSPS;
   AL_TAvcSps* pActiveSPS;    // Holds only the currently active ParserSPS.
 
   AL_ESliceType ePictureType;

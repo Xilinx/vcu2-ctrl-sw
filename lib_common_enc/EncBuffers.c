@@ -4,6 +4,7 @@
 #include "EncBuffersInternal.h"
 
 #include "lib_common/Utils.h"
+#include "lib_common/Arithmetics.h"
 #include "lib_common/Round.h"
 #include "lib_common/FbcMapSize.h"
 
@@ -87,8 +88,6 @@ AL_EFbStorageMode AL_GetSrcStorageMode(AL_ESrcMode eSrcMode)
   case AL_SRC_TILE_32x4:
   case AL_SRC_COMP_32x4:
     return AL_FB_TILE_32x4;
-  case AL_SRC_RASTER_MSB:
-    return AL_FB_RASTER;
   default:
     return AL_FB_RASTER;
   }
@@ -116,14 +115,13 @@ bool AL_IsSrcMSB(AL_ESrcMode eSrcMode)
   (void)eSrcMode;
   bool bMSB = false;
 
-  bMSB = (AL_SRC_RASTER_MSB == eSrcMode);
   return bMSB;
 }
 
 /****************************************************************************/
 uint32_t AL_GetAllocSizeSrc_PixPlane(AL_TPicFormat const* pPicFormat, int32_t iPitch, int32_t iStrideHeight, AL_EPlaneId ePlaneId)
 {
-  return AL_RoundUp(AL_GetAllocSize_Frame_PixPlane(pPicFormat, (AL_TPitch) {iPitch, iStrideHeight / AL_GetNumLinesInPitch(pPicFormat->eStorageMode) }, ePlaneId), HW_IP_BURST_ALIGNMENT);
+  return AL_RoundUp(AL_GetAllocSize_Frame_PixPlane(pPicFormat, (AL_TPitch) {iPitch, iStrideHeight / AL_GetNumLinesInPitch(pPicFormat->eStorageMode, pPicFormat->eChromaMode, pPicFormat->uBitDepth) }, ePlaneId), HW_IP_BURST_ALIGNMENT);
 }
 
 /****************************************************************************/

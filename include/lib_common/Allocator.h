@@ -140,6 +140,13 @@ void AL_Allocator_SyncForCpu(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr, s
     pAllocator->vtable->pfnSyncForCpu(pAllocator, pVirtualAddr, zSize);
 }
 
+// Rtos_MemoryFnCB type compliance
+static inline
+void SyncForCpuCacheCallBack(void* pAllocator, void* pVirtualAddr, size_t zSize)
+{
+  AL_Allocator_SyncForCpu((AL_TAllocator*)pAllocator, (AL_VADDR)pVirtualAddr, zSize);
+}
+
 /******************************************************************************
    \brief Synchronize a memory area for the Device
    \param[in] pAllocator the Allocator interface object used to allocate the
@@ -154,6 +161,13 @@ void AL_Allocator_SyncForDevice(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr
     pAllocator->vtable->pfnSyncForDevice(pAllocator, pVirtualAddr, zSize);
 }
 
+// Rtos_MemoryFnCB type compliance
+static inline
+void SyncForDeviceCacheCallBack(void* pAllocator, void* pVirtualAddr, size_t zSize)
+{
+  AL_Allocator_SyncForDevice((AL_TAllocator*)pAllocator, (AL_VADDR)pVirtualAddr, zSize);
+}
+
 /******************************************************************************
    \brief Setup cache callbacks to use the allocator ones
    \param[in] pAllocator the Allocator interface object to use for cache
@@ -162,7 +176,7 @@ void AL_Allocator_SyncForDevice(AL_TAllocator* pAllocator, AL_VADDR pVirtualAddr
 static inline
 void AL_Allocator_InitCacheCallbacks(AL_TAllocator* pAllocator)
 {
-  Rtos_InitCacheCB(pAllocator, (Rtos_MemoryFnCB)AL_Allocator_SyncForCpu, (Rtos_MemoryFnCB)AL_Allocator_SyncForDevice);
+  Rtos_InitCacheCB(pAllocator, SyncForCpuCacheCallBack, SyncForDeviceCacheCallBack);
 }
 
 /******************************************************************************

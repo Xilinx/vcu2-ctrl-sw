@@ -6,14 +6,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
-#include <unistd.h>
+#include <unistd.h> // lseek
 #include <errno.h>
 
-#include <sys/ioctl.h>
-#include <sys/mman.h>
+#include "lib_rtos/lib_rtos.h"
+#include <sys/mman.h> // mmap / munmap
 
 #include "lib_fpga/DmaAllocLinux.h"
-#include "codec_uapi.h"
+#include "driver/al_riscv/codec_uapi_ioctl.h"
+#include "driver/al_riscv/codec_uapi_struct.h"
 
 #define container_of(ptr, type, member) \
   ((type*)((char*)ptr - offsetof(type, member)))
@@ -23,30 +24,26 @@ typedef struct
   AL_PADDR pAddr;
   AL_VADDR vAddr;
   size_t zSize;
-  off_t offset;
-  int32_t fd;
+  ptrdiff_t offset;
+  int fd;
 }RiscvDmaBuf;
 
 typedef struct
 {
   AL_TLinuxDmaAllocator dmaAllocator;
-  int32_t fd;
+  AL_DRIVER driver;
 }AL_TRiscvAllocator;
 
-static int32_t RiscvAllocToFd(AL_TAllocator* pAllocator)
+static AL_DRIVER RiscvAllocToDriver(AL_TAllocator* pAllocator)
 {
-  AL_TRiscvAllocator* pRiscvAllocator;
+  AL_TRiscvAllocator* pRiscvAllocator = container_of(pAllocator, AL_TRiscvAllocator, dmaAllocator);
 
-  pRiscvAllocator = container_of(pAllocator, AL_TRiscvAllocator, dmaAllocator);
-
-  return pRiscvAllocator->fd;
+  return pRiscvAllocator->driver;
 }
 
 static void RiscvDmaDestroy(AL_TAllocator* pAllocator)
 {
-  AL_TRiscvAllocator* pRiscvAllocator;
-
-  pRiscvAllocator = container_of(pAllocator, AL_TRiscvAllocator, dmaAllocator);
+  AL_TRiscvAllocator* pRiscvAllocator = container_of(pAllocator, AL_TRiscvAllocator, dmaAllocator);
   Rtos_Free(pRiscvAllocator);
 }
 
@@ -58,14 +55,12 @@ static AL_PADDR RiscvDmaGetPhysicalAddr(AL_TAllocator* pAllocator, AL_HANDLE hBu
   return dmaBuf->pAddr;
 }
 
-void* AL_RiscvCmaMap(int32_t fd, uint64_t uSize, uint64_t uOffset)
+void* AL_RiscvCmaMap(int fd, uint64_t uSize, ptrdiff_t zOffset)
 {
-  void* vAddr = NULL;
-
-  if(!uSize)
+  if(uSize == 0)
     return NULL;
 
-  vAddr = mmap(NULL, uSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, uOffset);
+  void* vAddr = mmap(NULL, uSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, zOffset);
 
   if(vAddr == MAP_FAILED)
     return NULL;
@@ -75,7 +70,7 @@ void* AL_RiscvCmaMap(int32_t fd, uint64_t uSize, uint64_t uOffset)
 
 void AL_RiscvCmaUnmap(void* pAddr, uint64_t uSize)
 {
-  if(pAddr)
+  if(pAddr != NULL)
     munmap(pAddr, uSize);
 }
 
@@ -84,37 +79,20 @@ void AL_RiscvCmaFree(int32_t fd, uint64_t phyAddr)
   struct codec_dma_info info;
 
   info.phy_addr = phyAddr;
-  ioctl(fd, CODEC_DMA_FREE_MCU, &info);
-}
-
-static AL_TAllocator* create(int32_t fd, void const* vtable)
-{
-  AL_TRiscvAllocator* pAllocator;
-
-  pAllocator = Rtos_Malloc(sizeof(*pAllocator));
-
-  if(!pAllocator)
-    return NULL;
-
-  pAllocator->dmaAllocator.vtable = (AL_TDmaAllocLinuxVTable const*)vtable;
-  pAllocator->fd = fd;
-
-  return (AL_TAllocator*)(&pAllocator->dmaAllocator);
+  Rtos_DriverIoctl((AL_DRIVER)(intptr_t)fd, CODEC_DMA_FREE_MCU, &info);
 }
 
 static AL_VADDR RiscvDmaGetVirtualAddr_Dmabuf(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
 {
   (void)pAllocator;
   RiscvDmaBuf* dmaBuf = hBuf;
-  void* vAddr = NULL;
 
-  if(dmaBuf->vAddr)
+  if(dmaBuf->vAddr != NULL)
     return dmaBuf->vAddr;
 
-  vAddr = AL_RiscvCmaMap(dmaBuf->fd, dmaBuf->zSize, 0);
-  dmaBuf->vAddr = vAddr;
+  dmaBuf->vAddr = AL_RiscvCmaMap(dmaBuf->fd, dmaBuf->zSize, 0);
 
-  return vAddr;
+  return dmaBuf->vAddr;
 }
 
 static bool RiscvDmaFree_Dmabuf(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
@@ -122,12 +100,12 @@ static bool RiscvDmaFree_Dmabuf(AL_TAllocator* pAllocator, AL_HANDLE hBuf)
   (void)pAllocator;
   RiscvDmaBuf* dmaBuf = hBuf;
 
-  if(!hBuf)
+  if(hBuf == NULL)
     return false;
 
   AL_RiscvCmaUnmap(dmaBuf->vAddr, dmaBuf->zSize);
 
-  close(dmaBuf->fd);
+  Rtos_DriverClose((AL_DRIVER)(intptr_t)dmaBuf->fd);
 
   Rtos_Free(hBuf);
 
@@ -145,18 +123,16 @@ static size_t AlignToPageSize(size_t zSize)
 
 static AL_HANDLE RiscvDmaAlloc_Dmabuf(AL_TAllocator* pAllocator, size_t zSize)
 {
-  struct codec_dma_info info;
-  RiscvDmaBuf* dmaBuf;
+  RiscvDmaBuf* dmaBuf = Rtos_Malloc(sizeof(*dmaBuf));
 
-  dmaBuf = Rtos_Malloc(sizeof(*dmaBuf));
-
-  if(!dmaBuf)
+  if(dmaBuf == NULL)
     return NULL;
 
   size_t zMapSize = AlignToPageSize(zSize);
+  struct codec_dma_info info;
   info.size = zMapSize;
 
-  if(ioctl(RiscvAllocToFd(pAllocator), CODEC_DMA_ALLOC_WITH_FD, &info))
+  if(Rtos_DriverIoctl(RiscvAllocToDriver(pAllocator), CODEC_DMA_ALLOC_WITH_FD, &info))
     goto fail;
 
   dmaBuf->pAddr = info.phy_addr;
@@ -206,14 +182,14 @@ static size_t RiscvDmaGetDmabufSize(int32_t fd)
 static AL_HANDLE RiscvDmaImportFromFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, int32_t fd)
 {
   struct codec_dma_info info;
-  RiscvDmaBuf* dmaBuf = (RiscvDmaBuf*)calloc(1, sizeof(*dmaBuf));
+  RiscvDmaBuf* dmaBuf = Rtos_Calloc(1, sizeof(*dmaBuf));
 
-  if(!dmaBuf)
+  if(dmaBuf == NULL)
     return NULL;
 
   info.fd = dup(fd);
 
-  if(ioctl(RiscvAllocToFd((AL_TAllocator*)pAllocator), CODEC_DMA_GET_PHY, &info))
+  if(Rtos_DriverIoctl(RiscvAllocToDriver((AL_TAllocator*)pAllocator), CODEC_DMA_GET_PHY, &info))
     goto fail;
 
   dmaBuf->pAddr = info.phy_addr;
@@ -228,7 +204,7 @@ static AL_HANDLE RiscvDmaImportFromFd_Dmabuf(AL_TLinuxDmaAllocator* pAllocator, 
   return dmaBuf;
 
   fail:
-  free(dmaBuf);
+  Rtos_Free(dmaBuf);
   return NULL;
 }
 
@@ -246,7 +222,18 @@ static AL_TDmaAllocLinuxVTable const s_RiscvDmaAllocatorVtable =
   .pfnImportFromFd = RiscvDmaImportFromFd_Dmabuf,
 };
 
-AL_TAllocator* AL_RiscvGetDmaAllocator(int32_t fd)
+AL_TAllocator* AL_RiscvGetDmaAllocator(AL_DRIVER driver)
 {
-  return create(fd, &s_RiscvDmaAllocatorVtable);
+  if(driver == NULL)
+    return NULL;
+
+  AL_TRiscvAllocator* pAllocator = Rtos_Malloc(sizeof(*pAllocator));
+
+  if(pAllocator == NULL)
+    return NULL;
+
+  pAllocator->dmaAllocator.vtable = (AL_TDmaAllocLinuxVTable const*)&s_RiscvDmaAllocatorVtable;
+  pAllocator->driver = driver;
+
+  return (AL_TAllocator*)(&pAllocator->dmaAllocator);
 }

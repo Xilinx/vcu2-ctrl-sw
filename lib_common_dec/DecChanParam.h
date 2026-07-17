@@ -27,7 +27,7 @@ typedef struct AL_TDecChannelParam
   uint32_t uMaxLatency;
   uint8_t uNumCore;
   uint8_t uNumTileColumns;
-  uint8_t uPostProcId;
+  bool bForceMultipleDec1PerFrame; /*!< Force using several dec1 per frame (when slice or tile pattern  permits) */
   bool bNonRealtime;
   uint8_t uDDRWidth;
   bool bLowLat;
@@ -37,6 +37,7 @@ typedef struct AL_TDecChannelParam
   bool bCallDecodeCallbackAtStart; /*< LLP2: this only makes sense with special support for hw synchro */
   AL_EFbStorageMode eFBStorageMode;
   AL_ECodec eCodec;
+
   AL_EChromaMode eMaxChromaMode;
   int32_t iMaxSlices;
   int32_t iMaxTiles;

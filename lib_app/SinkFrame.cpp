@@ -101,7 +101,7 @@ IFrameSink* createCompFrameSink(const std::shared_ptr<std::ostream>& recFile, co
   return new SinkCompFrame(recFile, mapFile, eStorageMode, uCompMode);
 }
 
-IFrameSink* createCompFrameSink(std::string const& sRecFileName, std::string const sMapFileName, AL_EFbStorageMode eStorageMode, uint8_t uCompMode)
+IFrameSink* createCompFrameSink(const std::string& sRecFileName, std::string const& sMapFileName, AL_EFbStorageMode eStorageMode, uint8_t uCompMode)
 {
   return new SinkCompFrame(sRecFileName, sMapFileName, eStorageMode, uCompMode);
 }

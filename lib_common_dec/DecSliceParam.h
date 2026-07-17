@@ -6,7 +6,6 @@
 #include "lib_common/SliceConsts.h"
 #include "lib_common/Index.h"
 #include "lib_common_dec/DecBuffersInternal.h"
-#include "lib_common/JpegHeaders.h"
 
 /*****************************************************************************
    \brief Slice Parameters : Mimics structure for IP registers
@@ -39,7 +38,7 @@ typedef struct AL_TDecSliceParam
 
   int8_t iCbQpOffset;
   int8_t iCrQpOffset;
-  int8_t iSliceQq;
+  int16_t iSliceQq;
   int8_t iTcOffsetDiv2;
   int8_t iBetaOffsetDiv2;
 
@@ -70,7 +69,9 @@ typedef struct AL_TDecSliceParam
   bool bAcrossSliceLoopFilter;
   bool bCuChromaQpOffset;
   bool bNextIsDependent;
+  bool bNextIsAnotherTile;
   bool bTile;
+  bool bIsRef;
 
   AL_ESliceType eSliceType;
   uint32_t uStrAvailSize;
@@ -84,33 +85,3 @@ typedef struct AL_TDecSliceParam
   uint32_t pEntryPointOffsets[AL_MAX_ENTRY_POINT + 1];
 
 }AL_TDecSliceParam;
-
-typedef enum AL_EJpegCodecType
-{
-  AL_TYPE_UNKNOWN,
-  AL_TYPE_JPEG,
-  AL_TYPE_JPEG_XS,
-  AL_TYPE_JPEG_MAX_ENUM
-}AL_EJpegCodecType;
-
-/*****************************************************************************
-   \brief   This structure is common to any Jpeg codec.
-*****************************************************************************/
-typedef struct AL_TDecJpegParam
-{
-  AL_EJpegCodecType eType;
-
-  int32_t picture_width;
-  int32_t picture_height;
-
-  AL_TDecJpegParseStruct tJpeg;
-
-  AL_EChromaMode chroma_mode;
-  AL_TPicFormat tOutPicFormat;
-
-  AL_64U uUserParam;
-  uint32_t FrmNum;
-  AL_TIndex tFrmID;
-  AL_TIndex tMvID;
-  uint8_t bitdepth;
-}AL_TDecJpegParam;

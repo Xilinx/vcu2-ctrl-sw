@@ -3,6 +3,8 @@
 
 #include "JpegParser.h"
 
+#include "lib_common_dec/DecBuffersInternal.h"
+
 #define HUFFMAN_DC_OFFSET 0
 #define HUFFMAN_DC_SIZE 16
 #define HUFFMAN_AC_OFFSET 16
@@ -142,7 +144,7 @@ static AL_EParseResult ParseQuantTable(AL_TRbspParser* pRP, TBuffer* pQuant, int
 }
 
 /*****************************************************************************/
-static void ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pHuff, int32_t segment_length)
+static AL_EParseResult ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffer* pHuff, int32_t segment_length)
 {
   int32_t iCurOffset = offset(pRP) >> 3;
   int32_t iEndOffset = iCurOffset + segment_length;
@@ -169,6 +171,8 @@ static void ParseHuffmanTable(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP, TBuffe
 
     iCurOffset = offset(pRP) >> 3;
   }
+
+  return AL_PARSE_OK;
 }
 
 /*****************************************************************************/
@@ -255,51 +259,36 @@ AL_EParseResult AL_JPEG_ParseHeaders(AL_TDecJpegParam* pJP, AL_TRbspParser* pRP,
   (void)pQuant;
   (void)pHuff;
   (void)pMinMaxVal;
-
   ResetQuantTable(pQuant->tMD.pVirtualAddr);
 
   while(!IsSliceData(eMarker) && get_avail_size(pRP) >= 32)
   {
     eMarker = u(pRP, 16);
+
+    while(eMarker == 0xFFFF)
+      eMarker = ((eMarker & 0xFF) << 8) | u(pRP, 8);
+
     int32_t segment_length = u(pRP, 16) - 2;
-    switch(eMarker)
+
+    if(IsFrameHeader(eMarker))
     {
-    case SOS_MARKER:
+      if(eMarker == SOF3_MARKER)
+        pJP->tJpeg.lossless = true;
 
-      COMPLY(ParseScanHeader(pJP, pRP) == AL_PARSE_OK);
-      break;
-
-    case DQT_MARKER:
-
-      COMPLY(ParseQuantTable(pRP, pQuant, segment_length) == AL_PARSE_OK);
-      break;
-
-    case DHT_MARKER:
-      ParseHuffmanTable(pJP, pRP, pHuff, segment_length);
-      break;
-
-    case DRI_MARKER:
-      pJP->tJpeg.restart_interval = u(pRP, 16);
-      break;
-
-    case DNL_MARKER:
-      pJP->picture_height = u(pRP, 16);
-      break;
-
-    case SOF3_MARKER:
-      pJP->tJpeg.lossless = true;
-    // fallthrough
-
-    default:
-
-      if(IsFrameHeader(eMarker))
-      {
-        COMPLY(ParseFrameHeader(pJP, pRP) == AL_PARSE_OK);
-      }
-      else
-        skip(pRP, segment_length * 8);
-      break;
+      COMPLY(ParseFrameHeader(pJP, pRP) == AL_PARSE_OK);
     }
+    else if(eMarker == DNL_MARKER)
+      pJP->picture_height = u(pRP, 16);
+    else if(eMarker == SOS_MARKER)
+      COMPLY(ParseScanHeader(pJP, pRP) == AL_PARSE_OK);
+    else if(eMarker == DQT_MARKER)
+      COMPLY(ParseQuantTable(pRP, pQuant, segment_length) == AL_PARSE_OK);
+    else if(eMarker == DHT_MARKER)
+      COMPLY(ParseHuffmanTable(pJP, pRP, pHuff, segment_length) == AL_PARSE_OK);
+    else if(eMarker == DRI_MARKER)
+      pJP->tJpeg.restart_interval = u(pRP, 16);
+    else
+      skip(pRP, segment_length * 8);
   }
 
   BuildMinMaxTable(pJP, pMinMaxVal);

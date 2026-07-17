@@ -3,4 +3,7 @@
 
 #pragma once
 
-#include "driver/al_riscv/codec_uapi.h"
+#include <string>
+#include "lib_app/Sink.hpp"
+
+IFrameSink* createStreamDecPerfDump(std::string const& path);

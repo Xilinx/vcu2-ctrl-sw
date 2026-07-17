@@ -54,7 +54,7 @@ extern "C" {
 #include "lib_common/Round.h"
 #include "lib_common/StreamBuffer.h"
 #include "lib_common_enc/RateCtrlMeta.h"
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 #include "lib_rtos/lib_rtos.h"
 #include "lib_common_enc/EncBuffers.h"
 #include "lib_common_enc/IpEncFourCC.h"
@@ -168,6 +168,7 @@ void SetDefaults(ConfigFile& cfg)
   cfg.RunInfo.uInputSleepInMilliseconds = 0;
   cfg.strict_mode = false;
   cfg.iForceStreamBufSize = 0;
+  cfg.Settings.tChParam[0].eWPMode = AL_WP_AUTO;
 }
 
 #include "lib_app/CommandLineParser.hpp"
@@ -293,6 +294,10 @@ static void SetCodingResolution(ConfigFile& cfg)
 
 }
 
+static bool g_helpCfg = false;
+static bool g_helpCfgJson = false;
+static bool g_showCfg = false;
+
 /*****************************************************************************/
 void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfgParser)
 {
@@ -311,6 +316,10 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
     else
       DoNotAcceptCfg = true;
   });
+
+  opt.addFlag("--help-cfg", &g_helpCfg, "Show cfg help. Show the default value for each parameter. If this option is used with a cfg, show the end value of each parameter.");
+  opt.addFlag("--help-cfg-json", &g_helpCfgJson, "Same as --help-cfg but in json format");
+  opt.addFlag("--show-cfg", &g_showCfg, "Show the cfg variables value before launching the program");
 
   opt.addFlag("--help,-h", &help, "Show this help");
   opt.addFlag("--help-json", &helpJson, "Show this help (json)");
@@ -343,7 +352,7 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
   opt.addString("--md5-stream", &cfg.RunInfo.sStreamMd5Path, "Filename to the output MD5 of the bitstream");
   opt.addInt("--input-width", &cfg.MainInput.FileInfo.PictWidth, "Specifies YUV input width");
   opt.addInt("--input-height", &cfg.MainInput.FileInfo.PictHeight, "Specifies YUV input height");
-  opt.addCustom("--input-format", &cfg.MainInput.FileInfo.FourCC, createParseInputFourCC(&cfgParser), "Specifies YUV input format (I420, IYUV, YV12, NV12, Y800, Y010, P010, I0AL ...)", "enum");
+  opt.addCustom("--input-format", &cfg.MainInput.FileInfo.FourCC, createParseInputFourCC(&cfgParser), "Specifies YUV input format (I420, IYUV, YV12, NV12, Y800, Y010, P0AL, I0AL ...)", "enum");
   opt.addCustom("--rec-format", &cfg.RecFourCC, createParseRecFourCC(&cfgParser), "Specifies output format", "enum");
 
   opt.addInt("--level", &cfg.Settings.tChParam[0].uLevel, "Specifies the level we want to encode with (10 to 62)");
@@ -572,7 +581,7 @@ void SetMoreDefaults(ConfigFile& cfg)
         tOutPicFormat.eChromaMode = AL_GET_CHROMA_MODE(Settings.tChParam[0].ePicFormat);
       tOutPicFormat.ePlaneMode = tOutPicFormat.eChromaMode == AL_CHROMA_MONO ? AL_PLANE_MODE_MONOPLANE : tOutPicFormat.ePlaneMode;
       tOutPicFormat.uBitDepth = AL_GET_BITDEPTH(Settings.tChParam[0].ePicFormat);
-      RecFourCC = AL_GetFourCC(tOutPicFormat);
+      RecFourCC = AL_GetFourCC(&tOutPicFormat);
     }
     else
     {
@@ -652,7 +661,7 @@ struct SrcConverterParams
 bool IsConversionNeeded(SrcConverterParams& tSrcConverterParams)
 {
 
-  const TFourCC tSrcFourCC = AL_GetFourCC(tSrcConverterParams.tSrcPicFmt);
+  const TFourCC tSrcFourCC = AL_GetFourCC(&tSrcConverterParams.tSrcPicFmt);
 
   if(tSrcConverterParams.tFileFourCC != tSrcFourCC)
   {
@@ -683,8 +692,6 @@ unique_ptr<IConvSrc> AllocateSrcConverter(SrcConverterParams const& tSrcConverte
   switch(tSrcConverterParams.eSrcFormat)
   {
   case AL_SRC_FORMAT_RASTER:
-    return make_unique<CYuvSrcConv>(tSrcFrameInfo);
-  case AL_SRC_FORMAT_RASTER_MSB:
     return make_unique<CYuvSrcConv>(tSrcFrameInfo);
   case AL_SRC_FORMAT_TILE_64x4:
   case AL_SRC_FORMAT_TILE_32x4:
@@ -741,8 +748,6 @@ AL_ESrcMode SrcFormatToSrcMode(AL_ESrcFormat eSrcFormat)
   {
   case AL_SRC_FORMAT_RASTER:
     return AL_SRC_RASTER;
-  case AL_SRC_FORMAT_RASTER_MSB:
-    return AL_SRC_RASTER_MSB;
   case AL_SRC_FORMAT_TILE_64x4:
     return AL_SRC_TILE_64x4;
   case AL_SRC_FORMAT_TILE_32x4:
@@ -787,7 +792,7 @@ static SrcBufDesc GetSrcBufDescription(AL_TDimension tDimension, uint8_t uBitDep
 
   SrcBufDesc srcBufDesc =
   {
-    AL_GetFourCC(tPicFormat), {}
+    AL_GetFourCC(&tPicFormat), {}
   };
 
   int32_t iPitchY = ComputeYPitch(tDimension.iWidth, tPicFormat);
@@ -803,7 +808,7 @@ static SrcBufDesc GetSrcBufDescription(AL_TDimension tDimension, uint8_t uBitDep
 
   for(int32_t iPlane = 0; iPlane < iNbPlanes; iPlane++)
   {
-    int32_t iPitch = usedPlanes[iPlane] == AL_PLANE_Y ? iPitchY : AL_GetChromaPitch(srcBufDesc.tFourCC, iPitchY);
+    int32_t iPitch = usedPlanes[iPlane] == AL_PLANE_Y || usedPlanes[iPlane] == AL_PLANE_YUV ? iPitchY : AL_GetChromaPitch(srcBufDesc.tFourCC, iPitchY);
     srcChunk.vPlaneDesc.push_back(AL_TPlaneDescription { usedPlanes[iPlane], srcChunk.iChunkSize, iPitch });
     srcChunk.iChunkSize += AL_GetAllocSizeSrc_PixPlane(&tPicFormat, iPitchY, iStrideHeight, usedPlanes[iPlane]);
 
@@ -1013,12 +1018,10 @@ void LayerResources::Init(ConfigFile& cfg, AL_TEncoderInfo tEncInfo, int32_t iLa
 
     AL_MetaData_Destroy(pMeta);
   }
-
   // --------------------------------------------------------------------------------
   // Tuning Input Buffers
   // --------------------------------------------------------------------------------
   int32_t frameBuffersCount = g_defaultMinBuffers + GetNumBufForGop(Settings);
-
   {
     frameBuffersCount = g_defaultMinBuffers + GetNumBufForGop(Settings);
 
@@ -1300,7 +1303,7 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
 
   if(RunInfo.rateCtrlStat != AL_RATECTRL_STAT_MODE_NONE && !RunInfo.rateCtrlMetaPath.empty())
   {
-    std::unique_ptr<IFrameSink> rateCtrlMetaSink(createRateCtrlMetaSink(RunInfo.rateCtrlMetaPath));
+    std::unique_ptr<IFrameSink> rateCtrlMetaSink(createRateCtrlMetaSink(RunInfo.rateCtrlMetaPath, AL_GET_CODEC(cfg.Settings.tChParam[0].eProfile)));
     multisink->addSink(rateCtrlMetaSink);
   }
 
@@ -1452,6 +1455,7 @@ void SafeMain(int32_t argc, char* argv[])
 
     if(!RecFileName.empty() || !RunInfo.sRecMd5Path.empty())
     {
+
       Settings.tChParam[0].eEncOptions = (AL_EChEncOption)(Settings.tChParam[0].eEncOptions | AL_OPT_FORCE_REC);
     }
 
@@ -1462,9 +1466,24 @@ void SafeMain(int32_t argc, char* argv[])
     for(uint8_t uLayer = 0; uLayer < cfg.Settings.NumLayer; uLayer++)
       Settings.tChParam[uLayer].eSrcMode = eSrcMode;
 
+    if(g_helpCfg)
+    {
+      cfgParser.PrintConfigFileUsage(cfg);
+      return;
+    }
+
+    if(g_helpCfgJson)
+    {
+      cfgParser.PrintConfigFileUsageJson(cfg);
+      return;
+    }
+
     DisplayVersionInfo();
 
     ValidateConfig(cfg);
+
+    if(g_showCfg)
+      cfgParser.PrintConfig(cfg);
 
   }
 

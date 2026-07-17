@@ -10,7 +10,7 @@
 
 extern "C"
 {
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 #include "lib_log/I_Logger.h"
 #include "lib_log/I_Timer.h"
 }

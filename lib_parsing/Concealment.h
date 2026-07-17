@@ -5,6 +5,8 @@
 
 #include "lib_rtos/types.h"
 
+#define AL_MAX_FIRST_LCU_POS_CACHE 32
+
 typedef struct AL_TConceal
 {
   bool bHasPPS;
@@ -14,6 +16,7 @@ typedef struct AL_TConceal
   int32_t iFirstLCU;
   bool bSkipRemainingNals;
   uint8_t iSliceDecodeIssued;
+  int32_t iFirstLCUStore[AL_MAX_FIRST_LCU_POS_CACHE];
 }AL_TConceal;
 
 void AL_Conceal_Init(AL_TConceal* pConceal);

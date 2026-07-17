@@ -10,6 +10,7 @@
 #include "Hevc_PictMngr.h"
 #include "lib_common/HevcUtils.h"
 #include "lib_common/Index.h"
+#include "lib_common/Arithmetics.h"
 #include "lib_parsing/HevcParser.h"
 
 /*****************************************************************************/
@@ -319,7 +320,7 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
   {
     0, 0
   };
-  uint8_t NumPocTotalCurr = pSlice->NumPocTotalCurr;
+  uint8_t NumPicTotalCurr = pSlice->NumPicTotalCurr;
 
   // reset reference picture list
   for(uRef = 0; uRef < AL_MAX_REF; ++uRef)
@@ -330,12 +331,13 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
 
   if(pSlice->slice_type != AL_SLICE_I)
   {
-    AL_TIndex tNodeList[16];
-    uint8_t NumRpsCurrTempList = (NumPocTotalCurr > pSlice->num_ref_idx_l0_active_minus1 + 1) ? NumPocTotalCurr : pSlice->num_ref_idx_l0_active_minus1 + 1;
+    AL_TIndex tNodeList[16] = { 0 };
+    uint8_t NumRpsCurrTempList = (NumPicTotalCurr > pSlice->num_ref_idx_l0_active_minus1 + 1) ? NumPicTotalCurr : pSlice->num_ref_idx_l0_active_minus1 + 1;
     // slice P
     uRef = 0;
 
-    if(pSlice->NumPocStCurrBefore || pSlice->NumPocStCurrAfter || pSlice->NumPocLtCurr)
+    if(pSlice->NumPocStCurrBefore || pSlice->NumPocStCurrAfter || pSlice->NumPocLtCurr
+       )
     {
       while(uRef < NumRpsCurrTempList)
       {
@@ -347,6 +349,7 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
 
         for(uint8_t i = 0; i < pSlice->NumPocLtCurr && uRef < NumRpsCurrTempList; ++uRef, ++i)
           tNodeList[uRef] = pDpb->HevcRef.RefPicSetLtCurr[i];
+
       }
 
       for(uRef = 0; uRef <= pSlice->num_ref_idx_l0_active_minus1; ++uRef)
@@ -367,10 +370,11 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
     // slice B
     if(pSlice->slice_type == AL_SLICE_B)
     {
-      NumRpsCurrTempList = (NumPocTotalCurr > pSlice->num_ref_idx_l1_active_minus1 + 1) ? NumPocTotalCurr : pSlice->num_ref_idx_l1_active_minus1 + 1;
+      NumRpsCurrTempList = (NumPicTotalCurr > pSlice->num_ref_idx_l1_active_minus1 + 1) ? NumPicTotalCurr : pSlice->num_ref_idx_l1_active_minus1 + 1;
       uRef = 0;
 
-      if(pSlice->NumPocStCurrAfter || pSlice->NumPocStCurrBefore || pSlice->NumPocLtCurr)
+      if(pSlice->NumPocStCurrAfter || pSlice->NumPocStCurrBefore || pSlice->NumPocLtCurr
+         )
       {
         while(uRef < NumRpsCurrTempList)
         {
@@ -382,6 +386,7 @@ bool AL_HEVC_Dpb_BuildPictureList(AL_TDpb* pDpb, AL_THevcSliceHdr const* pSlice,
 
           for(uint8_t i = 0; i < pSlice->NumPocLtCurr && uRef < NumRpsCurrTempList; ++uRef, ++i)
             tNodeList[uRef] = pDpb->HevcRef.RefPicSetLtCurr[i];
+
         }
 
         for(uRef = 0; uRef <= pSlice->num_ref_idx_l1_active_minus1; ++uRef)

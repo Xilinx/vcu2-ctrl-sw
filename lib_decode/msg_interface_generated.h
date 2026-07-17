@@ -206,6 +206,9 @@ __attribute__ ((unused)) void lib_decode_msg_interface_evt_resolution_found_unma
 __attribute__ ((unused)) int lib_decode_msg_interface_evt_resolution_found_full_get_size(void);
 __attribute__ ((unused)) void lib_decode_msg_interface_evt_resolution_found_full_marshall(struct msg_interface_evt_resolution_found_full *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused)) void lib_decode_msg_interface_evt_resolution_found_full_unmarshall(struct msg_interface_evt_resolution_found_full *out, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused)) int lib_decode_AL_TDecRiscvMetaHandle_get_size(void);
+__attribute__ ((unused)) void lib_decode_AL_TDecRiscvMetaHandle_marshall(struct AL_TDecRiscvMetaHandle *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused)) void lib_decode_AL_TDecRiscvMetaHandle_unmarshall(struct AL_TDecRiscvMetaHandle *out, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused)) int lib_decode_msg_interface_evt_end_parsing_get_size(void);
 __attribute__ ((unused)) void lib_decode_msg_interface_evt_end_parsing_marshall(struct msg_interface_evt_end_parsing *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused)) void lib_decode_msg_interface_evt_end_parsing_unmarshall(struct msg_interface_evt_end_parsing *out, void (*read_cb)(int, void *, void *), void *arg);

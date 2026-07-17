@@ -8,7 +8,8 @@
 #include "IP_Stream.h"
 
 #include "lib_common/SliceConsts.h"
-#include "lib_common/Utils.h"
+
+#include "lib_common/Arithmetics.h"
 #include "lib_rtos/lib_rtos.h"
 
 /****************************************************************************/
@@ -65,6 +66,7 @@ void FlushNAL(IRbspWriter* pWriter, AL_TBitStreamLite* pStream, uint8_t uNUT, AL
 void WriteFillerData(IRbspWriter* pWriter, AL_TBitStreamLite* pStream, uint8_t uNUT, AL_TNalHeader const* pHeader, int32_t iBytesCount, bool bDontFill, AL_EStartCodeBytesAlignedMode eStartCodeBytesAligned)
 {
   int32_t bookmark = AL_BitStreamLite_GetBitsCount(pStream);
+
   pWriter->WriteStartCode(pStream, uNUT, eStartCodeBytesAligned);
 
   for(int32_t i = 0; i < pHeader->size; i++)

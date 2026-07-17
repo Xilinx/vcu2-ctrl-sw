@@ -4,7 +4,6 @@
 #include "CfgParser.hpp"
 #include "lib_app/Parser.hpp"
 #include "lib_app/JsonFile.hpp"
-
 #include <algorithm>
 #include <cassert>
 #include <climits>
@@ -110,19 +109,14 @@ static map<string, EnumDescription<int>> const getOutputFourCCs(void)
   fourCCs["Y010"] = { FOURCC(Y010), "YUV file contains 10-bit monochrome samples.", allCodecs() };
   fourCCs["T5mA"] = { FOURCC(T5mA), "YUV file contains 4:0:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T6mA"] = { FOURCC(T6mA), "YUV file contains 4:0:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
-  fourCCs["P010"] = { FOURCC(P010), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P0AL"] = { FOURCC(P0AL), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["I0AL"] = { FOURCC(I0AL), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-
-  fourCCs["P016"] = { FOURCC(P016), "YUV file contains 4:2:0 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P216"] = { FOURCC(P216), "YUV file contains 4:2:2 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["I4AM"] = { FOURCC(I4AM), "YUV file contains 4:4:4 10 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["I4CM"] = { FOURCC(I4CM), "YUV file contains 4:4:4 12 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
 
   fourCCs["T50A"] = { FOURCC(T50A), "YUV file contains 4:2:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60A"] = { FOURCC(T60A), "YUV file contains 4:2:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
 
   fourCCs["I2AL"] = { FOURCC(I2AL), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P210"] = { FOURCC(P210), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P2AL"] = { FOURCC(P2AL), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["YUVP"] = { FOURCC(YUVP), "YCbCr 4:2:2 extended precision 10-bits per component in Y0U0Y1V0 order", allCodecs() };
   fourCCs["T52A"] = { FOURCC(T52A), "YUV file contains 4:2:2 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T62A"] = { FOURCC(T62A), "YUV file contains 4:2:2 10-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -135,15 +129,15 @@ static map<string, EnumDescription<int>> const getOutputFourCCs(void)
   fourCCs["T5mC"] = { FOURCC(T5mC), "YUV file contains 4:0:0 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T6mC"] = { FOURCC(T6mC), "YUV file contains 4:0:0 12-bit video samples stored in 64x4 tiles", allCodecs() };
   fourCCs["I0CL"] = { FOURCC(I0CL), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P012"] = { FOURCC(P012), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P0CL"] = { FOURCC(P0CL), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["T50C"] = { FOURCC(T50C), "YUV file contains 4:2:0 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60C"] = { FOURCC(T60C), "YUV file contains 4:2:0 12-bit video samples stored in 64x4 tiles", allCodecs() };
   fourCCs["I2CL"] = { FOURCC(I2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", aomituCodecs() };
-  fourCCs["P212"] = { FOURCC(P212), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", aomituCodecs() };
+  fourCCs["P2CL"] = { FOURCC(P2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", aomituCodecs() };
   fourCCs["T52C"] = { FOURCC(T52C), "YUV file contains 4:2:2 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T62C"] = { FOURCC(T62C), "YUV file contains 4:2:2 12-bit video samples stored in 64x4 tiles", allCodecs() };
   SetEnumDescr<int>(fourCCs, "I2CL", FOURCC(I2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", isOnlyCodec(Codec::Jpeg));
-  SetEnumDescr<int>(fourCCs, "P212", FOURCC(P212), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", isOnlyCodec(Codec::Jpeg));
+  SetEnumDescr<int>(fourCCs, "P2CL", FOURCC(P2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", isOnlyCodec(Codec::Jpeg));
   fourCCs["I4CL"] = { FOURCC(I4CL), "YUV file contains 4:4:4 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", aomituCodecs() };
   fourCCs["T54C"] = { FOURCC(T54C), "YUV file contains 4:4:4 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T64C"] = { FOURCC(T64C), "YUV file contains 4:4:4 12-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -187,19 +181,14 @@ static map<string, EnumDescription<int>> const getInputFourCCs(void)
   fourCCs["Y010"] = { FOURCC(Y010), "YUV file contains 10-bit monochrome samples.", allCodecs() };
   fourCCs["T5mA"] = { FOURCC(T5mA), "YUV file contains 4:0:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T6mA"] = { FOURCC(T6mA), "YUV file contains 4:0:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
-  fourCCs["P010"] = { FOURCC(P010), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P0AL"] = { FOURCC(P0AL), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["I0AL"] = { FOURCC(I0AL), "YUV file contains 4:2:0 10-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-
-  fourCCs["P016"] = { FOURCC(P016), "YUV file contains 4:2:0 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P216"] = { FOURCC(P216), "YUV file contains 4:2:2 10/12/16-bit video samples each stored in a 16-bit MSB word in semi-planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["I4AM"] = { FOURCC(I4AM), "YUV file contains 4:4:4 10 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["I4CM"] = { FOURCC(I4CM), "YUV file contains 4:4:4 12 bit video samples each stored in a 16-bit MSB word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
 
   fourCCs["T50A"] = { FOURCC(T50A), "YUV file contains 4:2:0 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60A"] = { FOURCC(T60A), "YUV file contains 4:2:0 10-bit video samples stored in 64x4 tiles", allCodecs() };
 
   fourCCs["I2AL"] = { FOURCC(I2AL), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P210"] = { FOURCC(P210), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P2AL"] = { FOURCC(P2AL), "YUV file contains 4:2:2 10-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["YUVP"] = { FOURCC(YUVP), "YCbCr 4:2:2 extended precision 10-bits per component in Y0U0Y1V0 order", allCodecs() };
   fourCCs["T52A"] = { FOURCC(T52A), "YUV file contains 4:2:2 10-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T62A"] = { FOURCC(T62A), "YUV file contains 4:2:2 10-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -212,15 +201,15 @@ static map<string, EnumDescription<int>> const getInputFourCCs(void)
   fourCCs["T5mC"] = { FOURCC(T5mC), "YUV file contains 4:0:0 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T6mC"] = { FOURCC(T6mC), "YUV file contains 4:0:0 12-bit video samples stored in 64x4 tiles", allCodecs() };
   fourCCs["I0CL"] = { FOURCC(I0CL), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", allCodecs() };
-  fourCCs["P012"] = { FOURCC(P012), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
+  fourCCs["P0CL"] = { FOURCC(P0CL), "YUV file contains 4:2:0 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", allCodecs() };
   fourCCs["T50C"] = { FOURCC(T50C), "YUV file contains 4:2:0 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T60C"] = { FOURCC(T60C), "YUV file contains 4:2:0 12-bit video samples stored in 64x4 tiles", allCodecs() };
   fourCCs["I2CL"] = { FOURCC(I2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", aomituCodecs() };
-  fourCCs["P212"] = { FOURCC(P212), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", aomituCodecs() };
+  fourCCs["P2CL"] = { FOURCC(P2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", aomituCodecs() };
   fourCCs["T52C"] = { FOURCC(T52C), "YUV file contains 4:2:2 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T62C"] = { FOURCC(T62C), "YUV file contains 4:2:2 12-bit video samples stored in 64x4 tiles", allCodecs() };
   SetEnumDescr<int>(fourCCs, "I2CL", FOURCC(I2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", isOnlyCodec(Codec::Jpeg));
-  SetEnumDescr<int>(fourCCs, "P212", FOURCC(P212), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", isOnlyCodec(Codec::Jpeg));
+  SetEnumDescr<int>(fourCCs, "P2CL", FOURCC(P2CL), "YUV file contains 4:2:2 12-bit video samples each stored in a 16-bit word in semi-planar format with all picture luma (Y) samples followed by interleaved U and V chroma samples.", isOnlyCodec(Codec::Jpeg));
   fourCCs["I4CL"] = { FOURCC(I4CL), "YUV file contains 4:4:4 12-bit video samples each stored in a 16-bit word in planar format with all picture luma (Y) samples followed by chroma samples (all U samples then all V samples).", aomituCodecs() };
   fourCCs["T54C"] = { FOURCC(T54C), "YUV file contains 4:4:4 12-bit video samples stored in 32x4 tiles", allCodecs() };
   fourCCs["T64C"] = { FOURCC(T64C), "YUV file contains 4:4:4 12-bit video samples stored in 64x4 tiles", allCodecs() };
@@ -254,7 +243,7 @@ vector<ArithInfo<int>> widthInfo {
     filterCodecs({ Codec::Hevc, Codec::Vvc }), 256, AL_ENC_NUM_CORES * AL_ENC_CORE_MAX_WIDTH
   },
   {
-    aomCodecs(), 128, AL_ENC_NUM_CORES * AL_ENC_CORE_MAX_WIDTH
+    aomCodecs(), 136, AL_ENC_NUM_CORES * AL_ENC_CORE_MAX_WIDTH
   },
   {
     isOnlyCodec(Codec::Jpeg), 16, AL_ENC_CORE_MAX_WIDTH_JPEG
@@ -310,7 +299,7 @@ static void populateInputSection(ConfigParser& parser, ConfigFile& cfg)
     },
     { filterCodecs({ Codec::Hevc, Codec::Vvc }), "[256; 3840]", {}
     },
-    { aomCodecs(), "[128; 3968]", {}
+    { aomCodecs(), "[136; 3968]", {}
     },
   });
   parser.addCustom(curSection, "CropHeight", [&](std::deque<Token>& tokens)
@@ -374,7 +363,7 @@ static void populateOutputSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addArith(curSection, "CropWidth", cfg.Settings.tChParam[0].uOutputCropWidth, "Width of the output crop region. This crop information will be added to the stream header and will be applied by the decoder", {
     { isOnlyCodec(Codec::Avc), 80, 4016 },
     { filterCodecs({ Codec::Hevc, Codec::Vvc }), 256, 3840 },
-    { aomCodecs(), 128, 3968 },
+    { aomCodecs(), 136, 3968 },
     { isOnlyCodec(Codec::Jpeg), 16, 16368 },
   });
   parser.addArith(curSection, "CropHeight", cfg.Settings.tChParam[0].uOutputCropHeight, "Height of the output crop region. This crop information will be added to the stream header and will be applied by the decoder", {
@@ -389,8 +378,13 @@ static void SetFpsAndClkRatio(int32_t value, uint16_t& iFps, uint16_t& iClkRatio
   iFps = value / 1000;
   iClkRatio = 1000;
 
-  if(value %= 1000)
-    iClkRatio += (1000 - value) / ++iFps;
+  int32_t iRem = value % 1000;
+
+  if(iRem != 0)
+  {
+    iFps++;
+    iClkRatio += (1000 - iRem) / iFps;
+  }
 }
 
 static void populateRCParam(Section curSection, ConfigParser& parser, AL_TRCParam& RCParam)
@@ -626,7 +620,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   gopCtrlModes["LOW_DELAY_B"] = { AL_GOP_MODE_LOW_DELAY_B, "Group Of Pictures pattern with a single I-picture at the beginning followed with B-pictures only. Each B-picture use the previous picture as first reference; the second reference depends on the [GOP]Gop.Length parameter.", aomituCodecs() };
   gopCtrlModes["PYRAMIDAL_GOP"] = { AL_GOP_MODE_PYRAMIDAL, "Advanced Group Of Pictures pattern with hierarchical B-pictures. The size of the hierarchy depends on the [GOP]Gop.NumB parameter.", aomituCodecs() };
   gopCtrlModes["DEFAULT_GOP_B"] = { AL_GOP_MODE_DEFAULT_B, "Basic Group Of Pictures settings, includes only B-pictures.", aomituCodecs() };
-  gopCtrlModes["PYRAMIDAL_GOP_B"] = { AL_GOP_MODE_PYRAMIDAL_B, "Advanced Group Of Pictures pattern width hierarchical B-pictures, includes only B-pictures.", aomituCodecs() };
+  gopCtrlModes["PYRAMIDAL_GOP_B"] = { AL_GOP_MODE_PYRAMIDAL_B, "Advanced Group Of Pictures pattern with hierarchical B-pictures, includes only B-pictures.", aomituCodecs() };
   gopCtrlModes["ADAPTIVE_GOP"] = { AL_GOP_MODE_ADAPTIVE, "Advanced Group Of Pictures pattern with an adaptive number of consecutive B-pictures to dynamically fit stream's characteristics.", aomituCodecs() };
   parser.addEnum(curSection, "GopCtrlMode", GopParam.eMode, gopCtrlModes, "Specifies the Group Of Pictures configuration mode.");
 
@@ -644,7 +638,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addArithOrEnum(curSection, "Gop.FreqIDR", GopParam.uFreqIDR, freqIdrEnums, "Specifies the minimum number of frames between two IDR pictures. IDR insertion depends on the position of the GOP boundary", {
     { ituCodecs(), 0, UINT32_MAX }
   });
-  parser.addBool(curSection, "Gop.EnableLT", GopParam.bEnableLT, "Enables the Long Term Reference Picture (LTRP) feature", allCodecs());
+  parser.addBool(curSection, "Gop.EnableLT", GopParam.bEnableLT, "Enables the Long Term Reference Picture (LTRP) feature", aomituCodecs());
   parser.addNote(curSection, "Gop.EnableLT", "Must be set to TRUE when using LTRP feature in CmdFile.");
   parser.addSeeAlso(curSection, "Gop.EnableLT", { Section::Input, "CmdFile" });
   parser.addSeeAlso(curSection, "Gop.EnableLT", { Section::Input, "Format" });
@@ -652,7 +646,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addArith(curSection, "Gop.FreqLT", GopParam.uFreqLT, "Specifies the Long Term reference picture refresh frequency in number of frames", {
     { ituCodecs(), 0, UINT32_MAX },
   });
-  parser.addArith(curSection, "Gop.NumB", GopParam.uNumB, "Maximum number of consecutive B frames in a Group Of Pictures. Used only when GopCtrlMode is set to DEFAULT_GOP, ADAPTIVE_GOP or PYRAMIDAL_GOP.", {
+  parser.addArith(curSection, "Gop.NumB", GopParam.uNumB, "The maximal count of B-frames between two consecutive anchor frames (I or P). Used only when GopCtrlMode is set to DEFAULT_GOP, ADAPTIVE_GOP or PYRAMIDAL_GOP.", {
     { ituCodecs(), 0, 4 },
     { aomCodecs(), 0, 2 },
   });
@@ -694,7 +688,7 @@ static void populateGopSection(ConfigParser& parser, ConfigFile& cfg)
   parser.addSeeAlso(curSection, "Gop.GdrMode", { Section::Settings, "EnableSEI" });
   parser.addSeeAlso(curSection, "Gop.GdrMode", { Section::Settings, "LoopFilter" });
   parser.addArith(curSection, "Gop.FreqRP", GopParam.iFreqRP, "Specifies the minimum number of frames between two recovery points. Must be used with GDR, where it defines how many frames we have between two intra-line sweep starts.", {
-    { ituCodecs(), 0, UINT32_MAX }
+    { ituCodecs(), 0, INT32_MAX }
   });
   parser.addSeeAlso(curSection, "Gop.FreqRP", { curSection, "Gop.GdrMode" });
 }
@@ -994,7 +988,7 @@ static void populateSettingsSection(ConfigParser& parser, ConfigFile& cfg, Tempo
   });
   parser.addNote(curSection, "NumSlices", "The maximum value is determined according to the maximum picture height and the minimum LCU size. The maximum value may no be reachable as the number of slices are also dependent to the level conformance and multicore encoding for instance.");
 
-  parser.addBool(curSection, "DependentSlice", cfg.Settings.bDependentSlice, "When there are several slices per frame (e.g. NumSlices is greater than 1 or SliceSize is greater than 0), this parameter specifies whether the additional slices are dependent slice segments or regular slices", isOnlyCodec(Codec::Hevc));
+  parser.addBool(curSection, "DependentSlice", cfg.Settings.bDependentSlice, "When there are several slices per frame (e.g. NumSlices is greater than 1), this parameter specifies whether the additional slices are dependent slice segments or regular slices", isOnlyCodec(Codec::Hevc));
   parser.addSeeAlso(curSection, "DependentSlice", { curSection, "NumSlices" });
   parser.addBool(curSection, "SubframeLatency", cfg.Settings.tChParam[0].bSubframeLatency, "Enable the subframe latency mode. This option requires multiple slices per frame.", allCodecs());
   parser.addSeeAlso(curSection, "SubframeLatency", { curSection, "NumSlices" });
@@ -1092,20 +1086,22 @@ static void populateSettingsSection(ConfigParser& parser, ConfigFile& cfg, Tempo
   parser.addFlag(curSection, "ConstrainedIntraPred", cfg.Settings.tChParam[0].eEncTools, AL_OPT_CONST_INTRA_PRED, "Specifies the value of constrained_intra_pred_flag syntax element", filterCodecs({ Codec::Hevc, Codec::Avc }));
   parser.addNote(curSection, "ConstrainedIntraPred", "Set automatically to true when GDR is used in mode GDR_VERTICAL");
   parser.addSeeAlso(curSection, "ConstrainedIntraPred", { Section::Gop, "Gop.GdrMode" });
+  parser.addBool(curSection, "StrongIntraSmoothing", cfg.Settings.tChParam[0].StrongIntraSmooth, "Specifies if the Strong intra smoothing should be used or not", filterCodecs({ Codec::Hevc }));
+  parser.addBool(curSection, "TemporalMVP", cfg.Settings.tChParam[0].TemporalMVP, "Specifies if the Temporal MVP should be used or not", aomituCodecs());
+
   parser.addFlag(curSection, "UseL2C", cfg.Settings.tChParam[0].eEncOptions, AL_OPT_L2_CACHE, "Specifies if the encoder should use the L2 cache or not", aomituCodecs());
   parser.addFlag(curSection, "PCM", cfg.Settings.tChParam[0].eEncTools, AL_OPT_PCM, "Specifies if the encoder should consider the PCM tool or not", filterCodecs({ Codec::Avc, Codec::Hevc, Codec::Vvc }));
   parser.addFlag(curSection, "Compression", cfg.Settings.tChParam[0].eEncOptions, AL_OPT_COMPRESS, "Specifies if the Frame Buffer Compression of references and/or reconstructed frames should be used", aomituCodecs());
   map<string, EnumDescription<int>> srcformats;
   srcformats["NVX"] = { AL_SRC_FORMAT_RASTER, "DEPRECATED, use RASTER instead", allCodecs() };
   srcformats["RASTER"] = { AL_SRC_FORMAT_RASTER, "Source mode raster", allCodecs() };
-  srcformats["RASTER_MSB"] = { AL_SRC_FORMAT_RASTER_MSB, "Source mode raster MSB", allCodecs() };
   srcformats["TILE_64x4"] = { AL_SRC_FORMAT_TILE_64x4, "Source mode tile: 64x4", allCodecs() };
   srcformats["TILE_32x4"] = { AL_SRC_FORMAT_TILE_32x4, "Source mode tile: 32x4", allCodecs() };
   parser.addEnum(curSection, "SrcFormat", cfg.eSrcFormat, srcformats, "Specifies the Hardware Source buffer format");
   parser.addFlag(curSection, "AvcLowLat", cfg.Settings.tChParam[0].eEncOptions, AL_OPT_LOWLAT_SYNC, "Enables a special synchronization mode for AVC low latency encoding", isOnlyCodec(Codec::Avc));
   parser.addNote(curSection, "AvcLowLat", "Available only in multi-cores use cases");
   parser.addNote(curSection, "AvcLowLat", "Decrease latency, but can also decrease performance");
-  parser.addBool(curSection, "SliceLat", cfg.Settings.tChParam[0].bSubframeLatency, "Enables slice latency mode", allCodecs());
+  parser.addBool(curSection, "SliceLat", cfg.Settings.tChParam[0].bSubframeLatency, "Enables slice latency mode", ituCodecs());
   parser.addBool(curSection, "LowLatInterrupt", cfg.Settings.tChParam[0].bSubframeLatency, "DEPRECATED. Enables interrupt at slice level instead of frame level for low latency encoding. This parameter is use for validation purpose only", allCodecs());
 
   if(AL_ENC_NUM_CORES > 1 || AL_ENC_NUM_CORE_JPEG > 1)
@@ -1118,6 +1114,17 @@ static void populateSettingsSection(ConfigParser& parser, ConfigFile& cfg, Tempo
     parser.addNote(curSection, "NumCore", "The value 0 is equal to AUTO.");
     parser.addNote(curSection, "NumCore", "The allowed number of core depends on parameters like: frame resolution, framerate, and hardware capabilities. When the specified number of core rise to an invalid configuration the encoder fails with message 'Error while creating channel'.");
   }
+
+#if AL_ENABLE_AL_ENC_ZAPPER
+  map<string, EnumDescription<int>> zapperModes;
+  zapperModes["NONE"] = { AL_NO_ZAP, "Disable the zapper feature", aomituCodecs() };
+  zapperModes["DEFAULT"] = { AL_DEFAULT_ZAP, "Enable the zapper feature using the default parameters", aomituCodecs() };
+  zapperModes["CUSTOM"] = { AL_CUSTOM_ZAP, "Enable the zapper feature using custom parameters. The parameters are loaded from the file specified with FileZapper parameter", aomituCodecs() };
+  parser.addEnum(curSection, "Zapper", cfg.Settings.eZapperMode, zapperModes, "This parameter enables/disables the zapper feature.");
+  parser.addSeeAlso(curSection, "Zapper", { curSection, "FileZapper" });
+  parser.addPath(curSection, "FileZapper", temp.sZapperFile, "This parameter specifies the files used as parameter for the zapper feature. Check file format in the references section", aomituCodecs());
+  parser.addNote(curSection, "FileZapper", "For more details on file structure, see :ref:`File formats page<tests_application/encoder/user_manuals/file_formats-label>`");
+#endif
 
   parser.addFlag(curSection, "CostMode", cfg.Settings.tChParam[0].eEncOptions, AL_OPT_RDO_COST_MODE, "This parameter allows to reinforce the influence of the chrominance in the RDO choice. Useful to improve the visual quality of video sequences with low saturation.", aomituCodecs());
   parser.addFlag(curSection, "SAO", cfg.Settings.tChParam[0].eEncTools, AL_OPT_SAO, "Enable the Sample Adaptive Offset filter", filterCodecs({ Codec::Hevc, Codec::Vvc }));
@@ -1545,8 +1552,7 @@ static bool ParseScalingListFile(const string& sSLFileName, AL_TEncSettings& Set
 
   if(!SLFile.is_open())
   {
-    warnstream << " => No Scaling list file, using Default" << endl;
-    return false;
+    throw std::runtime_error("No Scaling list file is found");
   }
   ESLMode eMode;
   int32_t iLine = 0;
@@ -1619,6 +1625,9 @@ static void GetScalingList(AL_TEncSettings& Settings, string const& sScalingList
   }
 }
 
+#if AL_ENABLE_AL_ENC_ZAPPER
+#endif
+
 /* Perform some settings coherence checks after complete parsing. */
 static void PostParsingChecks(AL_TEncSettings& Settings)
 {
@@ -1685,10 +1694,93 @@ static void DefaultLambdaFactors(AL_TEncSettings& Settings, bool bParseLambdaFac
     pChan->LdaFactors[i] = identity;
 }
 
+#if AL_ENABLE_AL_ENC_ZAPPER
+static void ParseZapperV2(int64_t& iBlockWeight, int64_t& iCoeffWeight, std::string const& tFilename)
+{
+  std::ifstream ZapFile(tFilename.c_str());
+
+  if(!ZapFile.is_open())
+  {
+    throw std::runtime_error(" => No Zap file");
+  }
+
+  enum struct Mode
+  {
+    CoeffWeight,
+    BlockWeight,
+    Error,
+  };
+
+  Mode m = Mode::Error;
+
+  for(;;)
+  {
+    string sLine;
+    getline(ZapFile, sLine);
+
+    if(ZapFile.fail())
+      break;
+
+    sLine = chomp(sLine);
+
+    if(sLine.empty() || sLine[0] == '#') // Comment
+    {
+      // nothing to do
+    }
+    else if(sLine[0] == '[') // Mode select
+    {
+      if(KEYWORD("[BLOCK_WEIGHT]"))
+        m = Mode::BlockWeight;
+      else if(KEYWORD("[COEFF_WEIGHT]"))
+        m = Mode::CoeffWeight;
+      else
+        throw std::runtime_error("Invalid zapper file");
+
+      getline(ZapFile, sLine);
+
+      if(ZapFile.fail())
+        throw std::runtime_error("Invalid zapper file");
+
+      stringstream ss(sLine);
+      string sVal;
+      ss >> sVal;
+
+      if(!sVal.empty() && isdigit(sVal[0]))
+      {
+        if(m == Mode::BlockWeight)
+          iBlockWeight = stoi(sVal);
+        else if(m == Mode::CoeffWeight)
+          iCoeffWeight = stoi(sVal);
+      }
+      else
+        throw std::runtime_error("Invalid zapper file");
+    }
+  }
+}
+
+#endif
+
 void CfgParser::PostParsingConfiguration(ConfigFile& cfg, std::ostream& warnStream)
 {
   CheckAndUpdateRelativePath(cfg.sCfgPath, temporaries.sScalingListFile);
   GetScalingList(cfg.Settings, temporaries.sScalingListFile, warnStream);
+#if AL_ENABLE_AL_ENC_ZAPPER
+  switch(cfg.Settings.eZapperMode)
+  {
+  case AL_DEFAULT_ZAP:
+    cfg.Settings.tChParam[0].tZapperV2Values.iBlockWeight = 1 << AL_ZAPPER_LAMBDA_WEIGHT_SHIFT;
+    cfg.Settings.tChParam[0].tZapperV2Values.iCoeffWeight = 1 << AL_ZAPPER_LAMBDA_WEIGHT_SHIFT;
+    break;
+
+  case AL_CUSTOM_ZAP:
+    ParseZapperV2(cfg.Settings.tChParam[0].tZapperV2Values.iBlockWeight, cfg.Settings.tChParam[0].tZapperV2Values.iCoeffWeight, temporaries.sZapperFile);
+    break;
+  case AL_NO_ZAP:
+  default:
+    break;
+  }
+
+#endif
   DefaultLambdaFactors(cfg.Settings, temporaries.bParseLambdaFactors);
 
 }

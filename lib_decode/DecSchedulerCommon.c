@@ -6,6 +6,7 @@
 void AL_SetBufferAddrs(AL_TDecBufferAddrs* pBufAddrs, AL_TDecBuffers const* pPictBuffers, AL_TDecChanParam const* pChanParam)
 {
   pBufAddrs->pCompData = pPictBuffers->tCompData.tMD.uPhysicalAddr;
+  pBufAddrs->uCompDataSize = pPictBuffers->tCompData.tMD.uSize;
   pBufAddrs->pCompMap = pPictBuffers->tCompMap.tMD.uPhysicalAddr;
   pBufAddrs->pListRef = pPictBuffers->tListRef.tMD.uPhysicalAddr;
   pBufAddrs->pMV = pPictBuffers->tMV.tMD.uPhysicalAddr;
@@ -23,22 +24,25 @@ void AL_SetBufferAddrs(AL_TDecBufferAddrs* pBufAddrs, AL_TDecBuffers const* pPic
   Rtos_Assert(pPictBuffers->tStream.tMD.uSize > 0);
   pBufAddrs->uStreamSize = pPictBuffers->tStream.tMD.uSize;
   pBufAddrs->tDecBuffers.uBitdepth = pPictBuffers->uBitdepth;
-  pBufAddrs->tDecBuffers.uPitch = pPictBuffers->uPitch;
+  pBufAddrs->tDecBuffers.uPitchY = pPictBuffers->uPitchY;
+  pBufAddrs->tDecBuffers.uPitchC = pPictBuffers->uPitchC;
 
   if(pChanParam->tOutputSettings.bCustomFormat)
   {
+    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = pPictBuffers->uBitdepthSecondOutput;
+    pBufAddrs->tDecBuffers.uPitchSecondOutputY = pPictBuffers->uPitchSecondOutputY;
+    pBufAddrs->tDecBuffers.uPitchSecondOutputC = pPictBuffers->uPitchSecondOutputC;
     pBufAddrs->tDecBuffers.pRecSecondOutputY = pPictBuffers->tRecSecondOutputY.tMD.uPhysicalAddr;
     pBufAddrs->tDecBuffers.pRecSecondOutputC1 = pPictBuffers->tRecSecondOutputC1.tMD.uPhysicalAddr;
-    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = pPictBuffers->uBitdepthSecondOutput;
-    pBufAddrs->tDecBuffers.uPitchSecondOutput = pPictBuffers->uPitchSecondOutput;
     pBufAddrs->tDecBuffers.pRecSecondOutputC2 = pPictBuffers->tRecSecondOutputC2.tMD.uPhysicalAddr;
   }
   else
   {
+    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = 0;
+    pBufAddrs->tDecBuffers.uPitchSecondOutputY = 0;
+    pBufAddrs->tDecBuffers.uPitchSecondOutputC = 0;
     pBufAddrs->tDecBuffers.pRecSecondOutputY = 0;
     pBufAddrs->tDecBuffers.pRecSecondOutputC1 = 0;
-    pBufAddrs->tDecBuffers.uBitdepthSecondOutput = 0;
-    pBufAddrs->tDecBuffers.uPitchSecondOutput = 0;
     pBufAddrs->tDecBuffers.pRecSecondOutputC2 = 0;
   }
 

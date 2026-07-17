@@ -78,3 +78,11 @@ int32_t IntFifo_Peek(IntFifo const* self)
 
   return self->elements[self->head];
 }
+
+int32_t IntFifo_PeekTail(IntFifo const* self)
+{
+  if(IntFifo_Empty(self))
+    return INTFIFO_INVALID;
+
+  return self->elements[self->tail];
+}

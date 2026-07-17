@@ -22,6 +22,7 @@ typedef struct
 }AL_TDecoder;
 
 AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler, AL_TAllocator* pAllocator, AL_TDecSettings* pSettings, AL_TDecCallBacks* pCB);
+AL_ERR AL_CreateSubLayerDecoder(AL_TDecCtx* pBaseLayerCtx, AL_IDecScheduler* pScheduler, AL_TAllocator* pAllocator, AL_TDecSettings* pSettings, AL_TDecCallBacks* pCB);
 
 /*****************************************************************************
    \brief This function performs the decoding of one unit
@@ -82,16 +83,15 @@ AL_EFbStorageMode AL_Default_Decoder_GetDisplayStorageMode(AL_TDecCtx const* pCt
 bool AL_Default_Decoder_HasOngoingFrame(AL_TDecCtx* pCtx);
 
 bool AL_Default_Decoder_CreateChannel(AL_TDecCtx* pCtx, void (* pfnEndParsing)(void*, AL_TIndex, AL_TIndex), void (* pfnEndDecoding)(void*, AL_TDecPicStatus const*));
-
 void AL_Default_Decoder_Destroy(AL_TDecoder* pAbsDec);
-void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter);
+void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter, bool bOutputTraceOnly);
 void AL_Default_Decoder_SetInternalFrameBuffersAllocator(AL_TDecoder* pAbsDec, AL_TAllocator* pAllocator);
 bool AL_Default_Decoder_PushStreamBuffer(AL_TDecoder* pAbsDec, AL_TBuffer* pBuf, size_t uSize, uint8_t uFlags);
 bool AL_Default_Decoder_PushBuffer(AL_TDecoder* pAbsDec, AL_TBuffer* pBuf, size_t uSize);
 void AL_Default_Decoder_Flush(AL_TDecoder* pAbsDec);
 void AL_Default_Decoder_ForceStop(AL_TDecoder* pAbsDec);
 bool AL_Default_Decoder_ConfigureOutputSettings(AL_TDecoder* pAbsDec, AL_TDecOutputSettings const* pDecOutputSettings);
-bool AL_Default_Decoder_PutDecPict(AL_TDecoder* pAbsDec, AL_TBuffer* pDecPict);
+bool AL_Default_Decoder_PutDecPict(AL_TDecoder* pAbsDec, uint8_t uLayerID, AL_TBuffer* pDecPict);
 int32_t AL_Default_Decoder_GetMaxBD(AL_TDecoder* pAbsDec);
 AL_ERR AL_Default_Decoder_GetLastError(AL_TDecoder* pAbsDec);
 AL_ERR AL_Default_Decoder_GetFrameError(AL_TDecoder* pAbsDec, AL_TBuffer const* pBuf);

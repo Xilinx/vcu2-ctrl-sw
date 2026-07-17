@@ -19,7 +19,7 @@ extern "C"
 /*****************************************************************************/
 typedef struct AL_TAllocator AL_TAllocator;
 typedef struct AL_TIpCtrl AL_TIpCtrl;
-typedef struct AL_IDriver AL_IDriver;
+typedef struct AL_ICommunication AL_ICommunication;
 
 /*****************************************************************************/
 struct CIpDeviceParam

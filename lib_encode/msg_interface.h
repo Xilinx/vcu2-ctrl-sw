@@ -4,7 +4,7 @@
 #pragma once
 
 #include "lib_common/msg_common_interface.h"
-#include "lib_encode/lib_encoder.h"
+#include "lib_encode/lib_encode.h"
 #include "lib_common/Error.h"
 #include "lib_common/BufferPixMapMeta.h"
 #include "lib_common/BufferStreamMeta.h"

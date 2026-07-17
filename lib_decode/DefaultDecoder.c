@@ -7,16 +7,18 @@
    \file
  *****************************************************************************/
 
+#include "lib_common_dec/DecInfo.h"
+#include "lib_common_dec/Scheduler_Defs.h"
 #include <limits.h>
 
 #include "DefaultDecoder.h"
 #include "NalUnitParser.h"
-#include "lib_common/Utils.h"
+
+#include "lib_common/Arithmetics.h"
 #include "lib_common/BufferAPI.h"
 #include "lib_common/Round.h"
 #include "lib_common_dec/DecBuffersInternal.h"
 #include "lib_common_dec/InternalError.h"
-#include "lib_common_postproc/PostProcTypes.h"
 #include "NalUnitParserPrivate.h"
 #include "UnsplitBufferFeeder.h"
 #include "SplitBufferFeeder.h"
@@ -49,34 +51,36 @@
 
 #include "lib_parsing/DPB.h"
 
+#define AL_BITSTREAM_MAX_SIZE_ALIGNMENT 4096
+
 #define TraceRecordEnd(pTraceHooks, unit, frameId, coreId, modId, chanId) \
   do { \
-    if(pTraceHooks && pTraceHooks->RecordEnd) \
-      pTraceHooks->RecordEnd(pTraceHooks->pUserParam, unit, frameId, coreId, modId, chanId, false); \
+    if((pTraceHooks) && (pTraceHooks)->RecordEnd) \
+      (pTraceHooks)->RecordEnd((pTraceHooks)->pUserParam, unit, frameId, coreId, modId, chanId, false); \
   } while(0) \
 
 #define TraceRecordStart(pTraceHooks, unit, frameId, coreId, modId, chanId) \
   do { \
-    if(pTraceHooks && pTraceHooks->RecordStart) \
-      pTraceHooks->RecordStart(pTraceHooks->pUserParam, unit, frameId, coreId, modId, chanId, false); \
+    if((pTraceHooks) && (pTraceHooks)->RecordStart) \
+      (pTraceHooks)->RecordStart((pTraceHooks)->pUserParam, unit, frameId, coreId, modId, chanId, false); \
   } while(0) \
 
 #define SetActiveWorker(pTraceHooks, unit, coreId, modId) \
   do { \
-    if(pTraceHooks && pTraceHooks->SetActiveWorker) \
-      pTraceHooks->SetActiveWorker(pTraceHooks->pUserParam, unit, coreId, modId); \
+    if((pTraceHooks) && (pTraceHooks)->SetActiveWorker) \
+      (pTraceHooks)->SetActiveWorker((pTraceHooks)->pUserParam, unit, coreId, modId); \
   } while(0) \
 
 #define BeginTraces(pTraceHooks) \
   do { \
-    if(pTraceHooks && pTraceHooks->BeginTraces) \
-      pTraceHooks->BeginTraces(pTraceHooks->pUserParam); \
+    if((pTraceHooks) && (pTraceHooks)->BeginTraces) \
+      (pTraceHooks)->BeginTraces((pTraceHooks)->pUserParam); \
   } while(0) \
 
 #define EndTraces(pTraceHooks) \
   do { \
-    if(pTraceHooks && pTraceHooks->EndTraces) \
-      pTraceHooks->EndTraces(pTraceHooks->pUserParam); \
+    if((pTraceHooks) && (pTraceHooks)->EndTraces) \
+      (pTraceHooks)->EndTraces((pTraceHooks)->pUserParam); \
   } while(0) \
 
 static int32_t const LAST_VCL_NAL_IN_AU_NOT_PRESENT = -1;
@@ -359,6 +363,7 @@ void AL_Default_Decoder_EndDecoding(void* pUserParam, AL_TDecPicStatus const* pS
   AL_TIndex tFrameID = pStatus->tBufIDs.tFrmID;
 
   AL_PictMngr_UpdateDisplayBufferCRC(&pCtx->PictMngr, tFrameID, pStatus->uCRC);
+  AL_PictMngr_UpdateDisplayBufferPixCount(&pCtx->PictMngr, tFrameID, pStatus->uPixCount);
 
   if(AL_DEC_IS_PIC_STATE_ENABLED(pStatus->tDecPicState, AL_DEC_PIC_STATE_NOT_FINISHED))
   {
@@ -407,7 +412,7 @@ bool AL_Default_Decoder_CreateChannel(AL_TDecCtx* pCtx, void (* pfnEndParsing)(v
   {
     AL_TDecScheduler_CB_EndParsing endParsingCallback = { pfnEndParsing, pCtx };
     AL_TDecScheduler_CB_EndDecoding endDecodingCallback = { pfnEndDecoding, pCtx };
-    AL_IDecSchedulerChanParams tSchedulerChanParams =
+    AL_TDecScheduler_ChannelParams tSchedulerChanParams =
     {
       &pCtx->tMDChanParam,
       endParsingCallback,
@@ -472,13 +477,15 @@ void AL_Default_Decoder_Destroy(AL_TDecoder* pAbsDec)
 
   AL_PictMngr_DecommitPool(&pCtx->PictMngr);
 
-  if(pCtx->Feeder)
-    AL_Feeder_Destroy(pCtx->Feeder);
+  {
+    if(pCtx->Feeder)
+      AL_Feeder_Destroy(pCtx->Feeder);
+  }
 
   if(pCtx->eosBuffer)
     AL_Buffer_Unref(pCtx->eosBuffer);
 
-  if(pCtx->pScheduler)
+  if(pCtx->pScheduler != NULL)
   {
     if(pCtx->hStartCodeChannel)
       AL_IDecScheduler_DestroyStartCodeChannel(pCtx->pScheduler, pCtx->hStartCodeChannel);
@@ -493,13 +500,16 @@ void AL_Default_Decoder_Destroy(AL_TDecoder* pAbsDec)
   Rtos_DeleteSemaphore(pCtx->Sem);
   Rtos_DeleteEvent(pCtx->ScDetectionComplete);
   Rtos_DeleteEvent(pCtx->hDecOutSettingsConfiguredEvt);
-  Rtos_DeleteMutex(pCtx->DecMutex);
+
+  {
+    Rtos_DeleteMutex(pCtx->DecMutex);
+  }
 
   Rtos_Free(pDec);
 }
 
 /*****************************************************************************/
-void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter)
+void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int32_t iFrmID, int32_t iNumFrm, bool bShouldPrintFrameDelimiter, bool bOutputTraceOnly)
 {
   AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
   AL_TDecCtx* pCtx = &pDec->ctx;
@@ -512,21 +522,16 @@ void AL_Default_Decoder_SetParam(AL_TDecoder* pAbsDec, const char* sPrefix, int3
   pCtx->iTraceFirstFrame = iFrmID;
   pCtx->iTraceLastFrame = iFrmID + iNumFrm;
   pCtx->bShouldPrintFrameDelimiter = bShouldPrintFrameDelimiter;
+  pCtx->bOutputTraceOnly = bOutputTraceOnly;
 }
 
 /******************************************************************************/
-static void addToStartCodes(AL_TStartCode** pStartCode, uint16_t* pCnt, uint32_t uPos, uint8_t uCode, uint8_t uTemporalId, uint8_t uSpatialId, uint16_t uHeaderSize, uint8_t uDecrementIvfFrameHeaderSize)
+static void addToStartCodesJpeg(AL_TStartCode** pStartCode, uint16_t* pCnt, uint32_t uPos, uint8_t uCode)
 {
-  (void)uTemporalId;
-  (void)uSpatialId;
-  (void)uHeaderSize;
-  (void)uDecrementIvfFrameHeaderSize;
-
   (*pStartCode)->uPosition = uPos;
   (*pStartCode)->uNUT = uCode;
   (*pStartCode)->uTemporalID = 0;
-  (*pStartCode)->uReserved = 0;
-
+  (*pStartCode)->uReserved.u16 = 0;
   (*pStartCode)++;
   (*pCnt)++;
 }
@@ -588,7 +593,7 @@ static int32_t SearchMarkers(AL_TBuffer* pStream, AL_TCircMetaData* pMeta, AL_TS
           break;
 
         if(!isRestartMarker(markerCode)) // skip restart Interval markers to avoid having too many SC
-          addToStartCodes(&pStartCode, &numMarkerFound, i, markerCode, 0, 0, 0, 0);
+          addToStartCodesJpeg(&pStartCode, &numMarkerFound, i, markerCode);
 
         p += length;
       }
@@ -601,11 +606,57 @@ static int32_t SearchMarkers(AL_TBuffer* pStream, AL_TCircMetaData* pMeta, AL_TS
 }
 
 /*****************************************************************************/
+static bool addEOSMeta(AL_TBuffer* pEOSBuffer, int32_t iAvailSize)
+{
+  AL_TStreamMetaData* pStreamMeta = NULL;
+
+  if(NULL == AL_Buffer_GetMetaData(pEOSBuffer, AL_META_TYPE_STREAM))
+  {
+    pStreamMeta = AL_StreamMetaData_Create(1);
+
+    if(!AL_Buffer_AddMetaData(pEOSBuffer, (AL_TMetaData*)pStreamMeta))
+    {
+      AL_MetaData_Destroy((AL_TMetaData*)pStreamMeta);
+      return false;
+    }
+    AL_StreamMetaData_ClearAllSections(pStreamMeta);
+    AL_StreamMetaData_AddSection(pStreamMeta, 0, 0, AL_SECTION_END_FRAME_FLAG);
+  }
+
+  if(NULL == AL_Buffer_GetMetaData(pEOSBuffer, AL_META_TYPE_CIRCULAR))
+  {
+    AL_TCircMetaData* pCircMeta = AL_CircMetaData_Create(0, iAvailSize, true);
+
+    if(!pCircMeta)
+    {
+      AL_Buffer_RemoveMetaData(pEOSBuffer, (AL_TMetaData*)pStreamMeta);
+      AL_MetaData_Destroy((AL_TMetaData*)pStreamMeta);
+      return false;
+    }
+
+    if(!AL_Buffer_AddMetaData(pEOSBuffer, (AL_TMetaData*)pCircMeta))
+    {
+      AL_Buffer_RemoveMetaData(pEOSBuffer, (AL_TMetaData*)pStreamMeta);
+      AL_MetaData_Destroy((AL_TMetaData*)pStreamMeta);
+      AL_MetaData_Destroy((AL_TMetaData*)pCircMeta);
+      return false;
+    }
+  }
+  return true;
+}
 
 /*****************************************************************************/
-static AL_TBuffer* AllocEosBufferJPEG(void)
+static AL_TBuffer* AllocEosBufferJPEG(bool bSplitInput)
 {
-  return AL_Buffer_WrapData(NULL, 0, &AL_Buffer_Destroy);
+  AL_TBuffer* pEOS = AL_Buffer_WrapData(NULL, 0, &AL_Buffer_Destroy);
+
+  if(!bSplitInput)
+    return pEOS;
+
+  if(!addEOSMeta(pEOS, 0))
+    AL_Buffer_Destroy(pEOS);
+
+  return pEOS;
 }
 
 /*****************************************************************************/
@@ -627,7 +678,7 @@ static void CheckNALParserResult(AL_TDecCtx* pCtx, AL_EParseResult eParseResult)
 /*****************************************************************************/
 static bool CheckAvailSpace(AL_TDecCtx* pCtx, AL_TSeiMetaData* pMeta)
 {
-  uint32_t uLengthNAL = GetNonVclSize(&pCtx->Stream);
+  uint32_t uLengthNAL = GetNonVclSize(pCtx->pStream);
   int32_t Offset = (uintptr_t)AL_SeiMetaData_GetBuffer(pMeta) - (uintptr_t)pMeta->pBuf;
   return Offset + uLengthNAL <= pMeta->maxBufSize;
 }
@@ -779,6 +830,10 @@ static bool AL_DecodeOneNal(AL_TAup* pAUP, AL_TDecCtx* pCtx, AL_ENut nut, uint32
   {
     pCtx->bIsFirstPicture = true;
   }
+  else if(nut == nuts.fd)
+  {
+    (void)nut;
+  }
   else if(parser.parseOtherNal)
   {
     AL_TRbspParser rp = getParserOnNonVclNalInternalBuf(pCtx);
@@ -806,7 +861,7 @@ static bool DecodeOneNAL(AL_TDecCtx* pCtx, AL_TNal const* pNal, int32_t* pNumSli
 }
 
 /*****************************************************************************/
-static void updateStartCodeNumber(AL_TDecCtx* pCtx, AL_TDecScdBuffers* pScdBuffers, AL_TCircMetaData* pMeta, uint16_t numSC)
+static void UpdateStartCodeNumber(AL_TDecCtx* pCtx, AL_TDecScdBuffers* pScdBuffers, AL_TCircMetaData* pMeta, uint16_t uNumSC)
 {
   uint32_t uMaxSize = pScdBuffers->StreamBuf.tMD.uSize;
 
@@ -815,20 +870,20 @@ static void updateStartCodeNumber(AL_TDecCtx* pCtx, AL_TDecScdBuffers* pScdBuffe
 
   AL_TStartCode* pSC = (AL_TStartCode*)pScdBuffers->ScdBufOut.tMD.pVirtualAddr;
 
-  AL_SearchDecUnit_AddNals(&pCtx->SearchCtx, pSC, numSC, pMeta->iOffset, false);
+  AL_SearchDecUnit_AddNals(&pCtx->SearchCtx, pSC, uNumSC, pMeta->iOffset, false);
 }
 
 /*****************************************************************************/
 static void initScdBuffer(AL_TDecScdBuffers* pScdBufs, AL_TBuffer* pStream, AL_TCircMetaData* pMeta, TBuffer* pScdOut)
 {
-  AL_MemDesc_Init(&pScdBufs->StreamBuf.tMD);
+  Rtos_Memset(&pScdBufs->StreamBuf.tMD, 0, sizeof(pScdBufs->StreamBuf.tMD));
   pScdBufs->StreamBuf.tMD.pVirtualAddr = AL_Buffer_GetVirtualAddress(pStream);
   pScdBufs->StreamBuf.tMD.uPhysicalAddr = AL_Buffer_GetPhysicalAddress(pStream);
   pScdBufs->StreamBuf.tMD.uSize = AL_Buffer_GetSize(pStream);
 
   pScdBufs->StreamMeta = *pMeta;
 
-  AL_MemDesc_Init(&pScdBufs->ScdBufOut.tMD);
+  Rtos_Memset(&pScdBufs->ScdBufOut.tMD, 0, sizeof(pScdBufs->ScdBufOut.tMD));
   pScdBufs->ScdBufOut.tMD.pVirtualAddr = pScdOut->tMD.pVirtualAddr;
   pScdBufs->ScdBufOut.tMD.uPhysicalAddr = pScdOut->tMD.uPhysicalAddr;
   pScdBufs->ScdBufOut.tMD.uSize = pScdOut->tMD.uSize;
@@ -871,8 +926,18 @@ static AL_TBuffer* AllocEosBufferHEVC(bool bSplitInput, AL_TAllocator* pAllocato
 
   if(!bSplitInput)
     return AL_Buffer_WrapData((uint8_t*)EOSNal, iSize, &AL_Buffer_Destroy);
-  AL_TBuffer* pEOS = AL_Buffer_Create_And_AllocateNamed(pAllocator, iSize, &AL_Buffer_Destroy, "eos-buffer");
+
+  int32_t iMaxSize = AL_RoundUp(iSize, AL_BITSTREAM_MAX_SIZE_ALIGNMENT);
+  AL_TBuffer* pEOS = AL_Buffer_Create_And_AllocateNamed(pAllocator, iMaxSize, &AL_Buffer_Destroy, "eos-buffer");
+
+  if(pEOS == NULL)
+    return NULL;
+
   Rtos_Memcpy(AL_Buffer_GetData(pEOS), EOSNal, iSize);
+
+  if(!addEOSMeta(pEOS, iSize))
+    AL_Buffer_Destroy(pEOS);
+
   return pEOS;
 }
 
@@ -887,8 +952,18 @@ static AL_TBuffer* AllocEosBufferAVC(bool bSplitInput, AL_TAllocator* pAllocator
 
   if(!bSplitInput)
     return AL_Buffer_WrapData((uint8_t*)EOSNal, iSize, &AL_Buffer_Destroy);
-  AL_TBuffer* pEOS = AL_Buffer_Create_And_AllocateNamed(pAllocator, iSize, &AL_Buffer_Destroy, "eos-buffer");
+
+  int32_t iMaxSize = AL_RoundUp(iSize, AL_BITSTREAM_MAX_SIZE_ALIGNMENT);
+  AL_TBuffer* pEOS = AL_Buffer_Create_And_AllocateNamed(pAllocator, iMaxSize, &AL_Buffer_Destroy, "eos-buffer");
+
+  if(pEOS == NULL)
+    return NULL;
+
   Rtos_Memcpy(AL_Buffer_GetData(pEOS), EOSNal, iSize);
+
+  if(!addEOSMeta(pEOS, iSize))
+    AL_Buffer_Destroy(pEOS);
+
   return pEOS;
 }
 
@@ -904,7 +979,7 @@ static bool RefillStartCodes(AL_TDecCtx* pCtx, AL_TBuffer* pStream)
     AL_TStartCode* pStartCode = (AL_TStartCode*)ScdBuffers.ScdBufOut.tMD.pVirtualAddr;
     uint16_t maxNumMarkers = ScdBuffers.ScdBufOut.tMD.uSize / sizeof(AL_TStartCode);
     pCtx->ScdStatus.uNumBytes = SearchMarkers(pStream, pMeta, pStartCode, maxNumMarkers, &pCtx->ScdStatus);
-    updateStartCodeNumber(pCtx, &ScdBuffers, pMeta, pCtx->ScdStatus.uNumSC);
+    UpdateStartCodeNumber(pCtx, &ScdBuffers, pMeta, pCtx->ScdStatus.uNumSC);
     return pCtx->ScdStatus.uNumSC > 0;
   }
 
@@ -946,7 +1021,7 @@ static bool RefillStartCodes(AL_TDecCtx* pCtx, AL_TBuffer* pStream)
   while(pCtx->ScdStatus.uNumBytes == 0);
 
   Rtos_InvalidateCacheMemory(ScdBuffers.ScdBufOut.tMD.pVirtualAddr, ScdBuffers.ScdBufOut.tMD.uSize);
-  updateStartCodeNumber(pCtx, &ScdBuffers, pMeta, pCtx->ScdStatus.uNumSC);
+  UpdateStartCodeNumber(pCtx, &ScdBuffers, pMeta, pCtx->ScdStatus.uNumSC);
 
   return pCtx->ScdStatus.uNumSC > 0;
   return false;
@@ -1104,10 +1179,21 @@ static bool GetNextNal(AL_TDecCtx* pCtx, AL_TNal* nals, int32_t iNalCount, int32
 }
 
 /*****************************************************************************/
+static uint32_t GetLayerID(AL_TDecCtx* pCtx, AL_TNal const* pNal)
+{
+  (void)pCtx;
+  (void)pNal;
+
+  if(isHEVC(pCtx->pChanParam->eCodec))
+    return pNal->tStartCode.uReserved.multilayer.uLayerID;
+  return 0;
+}
+
+/*****************************************************************************/
 static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TNal* pNals, int32_t iNalCount, int32_t iLastVclNalInAU)
 {
   /* copy start code buffer stream information into decoder stream buffer */
-  Rtos_Memcpy(&pCtx->Stream, pStream, sizeof(*pStream));
+  Rtos_Memcpy(pCtx->pStream, pStream, sizeof(*pStream));
 
   int32_t iNumSlice = 0;
   bool bIsEndOfFrame = false;
@@ -1125,14 +1211,15 @@ static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TN
   // We do not reorder the filler data suffix or aps suffix because in split input,
   // it is used like an eos / eob and it would affect the parsing / decoding process
   // and we do not use the stream in that case.
-  uint32_t const StartCodeDataEnd = pStream->iOffset;
-  uint32_t const StreamSize = pStream->tMD.uSize;
+  uint32_t const uStartCodeDataEnd = pStream->iOffset;
+  uint32_t const uStreamSize = pStream->tMD.uSize;
 
   int32_t iNal = -1;
   AL_DecodeNalStep iStep = SEND_NAL_UNTIL_LAST_VCL;
+  AL_TDecUnitSearchCtx* pSearchCtx = &pCtx->SearchCtx;
 
   bool bIsNalProcessed = false;
-  bool bIsTemporalIdFilteredOut = false;
+  bool bIsUnitFilteredOut = false;
 
   for(int32_t iNalIdx = 0; iNalIdx < iNalCount; ++iNalIdx)
   {
@@ -1142,54 +1229,68 @@ static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TN
       return bIsNalProcessed ? SUCCESS_ACCESS_UNIT : ERR_INVALID_ACCESS_UNIT;
     }
     AL_TNal CurrentNal = pNals[iNal];
-
-    AL_TStartCode CurrentStartCode = CurrentNal.tStartCode;
-    AL_TStartCode NextStartCode;
-
-    bool bNextStartCodeIsAvailable = (iNal + 1) < AL_SearchDecUnit_GetCurrentNalCount(&pCtx->SearchCtx);
-
-    if(bNextStartCodeIsAvailable)
-    {
-      NextStartCode = pNals[iNal + 1].tStartCode;
-    }
-    else
-    {
-      /* If there isn't a next start code, we take the end of the data processed
-       * by the start code detector */
-      NextStartCode.uPosition = StartCodeDataEnd;
-
-    }
-
-    pCtx->Stream.iOffset = CurrentStartCode.uPosition;
-    pCtx->Stream.iAvailSize = DeltaPosition(CurrentStartCode.uPosition, NextStartCode.uPosition, StreamSize);
-
     bool bIsLastVclNal = (iNal == iLastVclNalInAU);
+    bool bIsANeededLcevcUnit = false;
+    uint8_t uLayerID = GetLayerID(pCtx, &CurrentNal);
 
-    if(bIsLastVclNal)
-      bIsEndOfFrame = true;
-    bIsNalProcessed |= DecodeOneNAL(pCtx, &CurrentNal, &iNumSlice, bIsLastVclNal);
+    bIsUnitFilteredOut = false;
+    bIsUnitFilteredOut |= (uLayerID > pCtx->uMaxLayerId);
+    bIsUnitFilteredOut &= !bIsANeededLcevcUnit;
 
-    if(pCtx->eChanState == CHAN_INVALID)
-      return ERR_UNIT_INVALID_CHANNEL;
+    if(bIsUnitFilteredOut)
+      continue;
 
-    if(pCtx->error == AL_ERR_NO_MEMORY)
-      return ERR_UNIT_DYNAMIC_ALLOC;
-
-    if(bIsLastVclNal)
-      ResetCurrentFrameFlags(pCtx);
-
-    if(pCtx->eChanState == CHAN_DESTROYING)
+    AL_TDecCtx* pLayerCtx = pCtx;
     {
-      AL_SearchDecUnit_ConsumeNals(&pCtx->SearchCtx, iNalCount);
-      ResetCurrentFrameFlags(pCtx);
-      return ERR_CHAN_DESTROYING;
+
+      AL_TStartCode tCurrentStartCode = CurrentNal.tStartCode;
+      AL_TStartCode tNextStartCode;
+
+      bool bNextStartCodeIsAvailable = (iNal + 1) < AL_SearchDecUnit_GetCurrentNalCount(pSearchCtx);
+
+      if(bNextStartCodeIsAvailable)
+      {
+        tNextStartCode = pNals[iNal + 1].tStartCode;
+      }
+      else
+      {
+        /* If there isn't a next start code, we take the end of the data processed
+         * by the start code detector */
+        tNextStartCode.uPosition = uStartCodeDataEnd;
+
+      }
+
+      Rtos_Assert(pLayerCtx);
+
+      pLayerCtx->pStream->iOffset = tCurrentStartCode.uPosition;
+      pLayerCtx->pStream->iAvailSize = DeltaPosition(tCurrentStartCode.uPosition, tNextStartCode.uPosition, uStreamSize);
+
+      if(bIsLastVclNal)
+        bIsEndOfFrame = true;
+      bIsNalProcessed |= DecodeOneNAL(pLayerCtx, &CurrentNal, &iNumSlice, bIsLastVclNal);
+
+      if(pLayerCtx->eChanState == CHAN_INVALID)
+        return ERR_UNIT_INVALID_CHANNEL;
+
+      if(pLayerCtx->error == AL_ERR_NO_MEMORY)
+        return ERR_UNIT_DYNAMIC_ALLOC;
+
+      if(bIsLastVclNal)
+        ResetCurrentFrameFlags(pLayerCtx);
+
+      if(pLayerCtx->eChanState == CHAN_DESTROYING)
+      {
+        AL_SearchDecUnit_ConsumeNals(pSearchCtx, iNalCount);
+        ResetCurrentFrameFlags(pLayerCtx);
+        return ERR_CHAN_DESTROYING;
+      }
     }
   }
 
   if(pCtx->pScheduler)
-    AL_SearchDecUnit_ConsumeNals(&pCtx->SearchCtx, iNalCount);
+    AL_SearchDecUnit_ConsumeNals(pSearchCtx, iNalCount);
 
-  if(!bIsNalProcessed && (bIsTemporalIdFilteredOut || (pCtx->eInputMode == AL_DEC_SPLIT_INPUT))) // re-add condition plus boolean about temporal filtering XXX
+  if(!bIsNalProcessed && (bIsUnitFilteredOut || (pCtx->eInputMode == AL_DEC_SPLIT_INPUT))) // re-add condition plus boolean about temporal filtering XXX
     return bIsEndOfFrame ? ERR_INVALID_ACCESS_UNIT : ERR_INVALID_NAL_UNIT;
 
   return bIsEndOfFrame ? SUCCESS_ACCESS_UNIT : SUCCESS_NAL_UNIT;
@@ -1201,7 +1302,7 @@ UNIT_ERROR handleFrameJpeg(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream)
   if(pCtx->eChanState == CHAN_INVALID)
     return ERR_UNIT_INVALID_CHANNEL;
 
-  Rtos_Memcpy(&pCtx->Stream.tMD, &pStream->tMD, sizeof(*pStream));
+  *pCtx->pStream = *pStream;
 
   return SUCCESS_ACCESS_UNIT;
 }
@@ -1400,8 +1501,7 @@ void AL_Default_Decoder_FlushInput(AL_TDecoder* pAbsDec)
 /*****************************************************************************/
 void AL_Default_Decoder_InternalFlush(AL_TDecoder* pAbsDec)
 {
-  AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
-  AL_TDecCtx* pCtx = AL_sGetContext(pDec);
+  AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
 
   AL_Default_Decoder_WaitFrameSent(pAbsDec, 0xFFFFFFFF);
 
@@ -1412,9 +1512,11 @@ void AL_Default_Decoder_InternalFlush(AL_TDecoder* pAbsDec)
   // Send eos & get last frames in dpb if any
   AL_sDecoder_CallDisplay(pCtx);
 
-  pCtx->tDecCB.displayCB.func(NULL, NULL, pCtx->tDecCB.displayCB.userParam);
-
   AL_PictMngr_Terminate(&pCtx->PictMngr);
+
+  {
+    pCtx->tDecCB.displayCB.func(NULL, NULL, pCtx->tDecCB.displayCB.userParam);
+  }
 }
 
 /*****************************************************************************/
@@ -1476,7 +1578,8 @@ static bool CheckDisplayBufferCanBeUsed(AL_TDecCtx* pCtx, AL_TBuffer* pBuf)
   return true;
 }
 
-static int32_t GetNumBuffers(AL_TDecCtx* pCtx, AL_TStreamSettings const* pStreamSettings, int32_t iStackSize)
+/*****************************************************************************/
+static int32_t GetNumInternalFrameBuffers(AL_TDecCtx* pCtx, AL_TStreamSettings const* pStreamSettings, int32_t iStackSize)
 {
   (void)iStackSize;
   (void)pCtx;
@@ -1492,14 +1595,16 @@ static int32_t GetNumBuffers(AL_TDecCtx* pCtx, AL_TStreamSettings const* pStream
   case AL_CODEC_HEVC:
     return AL_HEVC_GetMinOutputBuffersNeeded(pStreamSettings, iStackSize);
   case AL_CODEC_JPEG:
-    return 1;
+    return AL_JPEG_GetMinOutputBuffersNeeded(pCtx->pChanParam->uNumCore);
   default:
+    Rtos_Assert(0);
     break;
   }
 
   return 0;
 }
 
+/*****************************************************************************/
 /* This function should be a basis for checking if output settings set by the user are supported */
 static AL_ERR CheckOutputSettingsValidity(AL_TStreamSettings const* pStreamSettings, AL_TDecOutputSettings const* pDecOutputSettings, AL_ECodec eCodec)
 {
@@ -1511,6 +1616,7 @@ static AL_ERR CheckOutputSettingsValidity(AL_TStreamSettings const* pStreamSetti
   return err;
 }
 
+/*****************************************************************************/
 static bool CheckErrorCode(AL_TDecCtx* pCtx, AL_ERR err)
 {
   if(!AL_IS_SUCCESS_CODE(err))
@@ -1522,6 +1628,7 @@ static bool CheckErrorCode(AL_TDecCtx* pCtx, AL_ERR err)
   return true;
 }
 
+/*****************************************************************************/
 static bool ApplyOutputSettings(AL_TDecCtx* pCtx, AL_TDecOutputSettings const* pDecOutputSettings)
 {
   AL_TAllocator* pAllocator = NULL;
@@ -1531,9 +1638,12 @@ static bool ApplyOutputSettings(AL_TDecCtx* pCtx, AL_TDecOutputSettings const* p
   if(!AL_PictMngr_CompleteInit(&pCtx->PictMngr, pAllocator, pDecOutputSettings))
     return false;
 
+  if(pCtx->pChanParam->eCodec == AL_CODEC_JPEG)
+    return true; // early exit: jpeg + postproc doesn't need primary output buffers
+
   if(pDecOutputSettings->bCustomFormat)
   {
-    int32_t iMaxBuf = GetNumBuffers(pCtx, &pCtx->tCurrentStreamSettings, pCtx->iStackSize);
+    int32_t iMaxBuf = GetNumInternalFrameBuffers(pCtx, &pCtx->tCurrentStreamSettings, pCtx->iStackSize);
 
     if(0 == iMaxBuf)
       return false;
@@ -1560,7 +1670,9 @@ bool AL_Default_Decoder_ConfigureOutputSettings(AL_TDecoder* pAbsDec, AL_TDecOut
   /* For the moment, output parameters can only be set once, but the function returns true
      when its called a second time to avoid causing an error during pre-allocation. */
   if(AL_PictMngr_IsInitComplete(&pCtx->PictMngr))
+  {
     return true;
+  }
 
   AL_TDecOutputSettings tDecOutputSettings = *pDecOutputSettings;
 
@@ -1582,10 +1694,12 @@ bool AL_Default_Decoder_ConfigureOutputSettings(AL_TDecoder* pAbsDec, AL_TDecOut
 }
 
 /*****************************************************************************/
-bool AL_Default_Decoder_PutDecPict(AL_TDecoder* pAbsDec, AL_TBuffer* pDecPict)
+bool AL_Default_Decoder_PutDecPict(AL_TDecoder* pAbsDec, uint8_t uLayerID, AL_TBuffer* pDecPict)
 {
-  AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
-  AL_TDecCtx* pCtx = AL_sGetContext(pDec);
+  (void)uLayerID;
+
+  AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
+
   bool bSucceed = CheckDisplayBufferCanBeUsed(pCtx, pDecPict);
 
   bSucceed = AL_PictMngr_PutDisplayBuffer(&pCtx->PictMngr, pDecPict);
@@ -1599,8 +1713,7 @@ bool AL_Default_Decoder_PutDecPict(AL_TDecoder* pAbsDec, AL_TBuffer* pDecPict)
 /*****************************************************************************/
 int32_t AL_Default_Decoder_GetMaxBD(AL_TDecoder* pAbsDec)
 {
-  AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
-  AL_TDecCtx* pCtx = AL_sGetContext(pDec);
+  AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
 
   return pCtx->tInitialStreamSettings.iBitDepth;
 }
@@ -1618,16 +1731,14 @@ static int32_t Secure_GetStrOffset(AL_TDecCtx* pCtx)
 /*****************************************************************************/
 int32_t AL_Default_Decoder_GetStrOffset(AL_TDecoder* pAbsDec)
 {
-  AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
-  AL_TDecCtx* pCtx = AL_sGetContext(pDec);
+  AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
   return Secure_GetStrOffset(pCtx);
 }
 
 /*****************************************************************************/
 int32_t AL_Default_Decoder_SkipParsedNals(AL_TDecoder* pAbsDec)
 {
-  AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
-  AL_TDecCtx* pCtx = AL_sGetContext(pDec);
+  AL_TDecCtx* pCtx = AL_sGetContext(pAbsDec);
   Rtos_GetMutex(pCtx->DecMutex);
   pCtx->iCurOffset = AL_SearchDecUnit_GetCurrentStreamOffset(&pCtx->SearchCtx);
   Rtos_ReleaseMutex(pCtx->DecMutex);
@@ -1651,8 +1762,8 @@ AL_ERR AL_Default_Decoder_GetFrameError(AL_TDecoder* pAbsDec, AL_TBuffer const* 
   AL_TDecoder* pDec = (AL_TDecoder*)pAbsDec;
   AL_TDecCtx* pCtx = &pDec->ctx;
 
-  AL_ERR error;
-  bool bUseLastError = (pBuf == NULL) || (!AL_PictMngr_GetFrameEncodingError(&pCtx->PictMngr, pBuf, &error));
+  AL_ERR error = AL_ERROR;
+  bool bUseLastError = (pBuf == NULL) || (!AL_PictMngr_GetFrameDecodingError(&pCtx->PictMngr, pBuf, &error));
 
   if(bUseLastError)
     error = AL_Default_Decoder_GetLastError(pAbsDec);
@@ -1676,8 +1787,7 @@ bool AL_Default_Decoder_PreallocateBuffers(AL_TDecoder* pAbsDec)
 
   int32_t iSPSMaxSlices = AL_RoundUp(pCtx->tCurrentStreamSettings.tDim.iHeight, 16) / 16;
 
-  AL_TDecoderPoolSizes tSizes;
-  Rtos_Memset(&tSizes, 0, sizeof(AL_TDecoderPoolSizes));
+  AL_TDecoderPoolSizes tSizes = { 0 };
 
   tSizes.iCompMapSize = AL_GetAllocSize_DecCompMap(pStreamSettings->tDim);
 
@@ -1716,6 +1826,7 @@ bool AL_Default_Decoder_PreallocateBuffers(AL_TDecoder* pAbsDec)
     goto fail_alloc;
 
   AL_TPictMngrParam tPictMngrParam;
+  tPictMngrParam.eCodec = pCtx->pChanParam->eCodec;
   tPictMngrParam.uNumRef = iDpbMaxBuf;
   tPictMngrParam.eFbStorageMode = pCtx->pChanParam->eFBStorageMode;
   tPictMngrParam.uNumAnnexBuf = iMaxBuf;
@@ -1730,7 +1841,9 @@ bool AL_Default_Decoder_PreallocateBuffers(AL_TDecoder* pAbsDec)
 
   if(AL_IS_ITU_CODEC(pCtx->pChanParam->eCodec) || AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec))
   {
-    AL_TDpbInitParam tDpbParams = { iDpbMaxBuf, pCtx->eDpbMode };
+    AL_TDpbInitParam tDpbParams;
+    tDpbParams.uNumRef = iDpbMaxBuf;
+    tDpbParams.eMode = pCtx->eDpbMode;
     pRefMngr = AL_Dpb_Create(&tDpbParams);
   }
 
@@ -1805,6 +1918,7 @@ static bool CheckSettings(AL_TDecSettings const* pSettings)
 /*****************************************************************************/
 static void AssignSettings(AL_TDecCtx* pCtx, AL_TDecSettings const* pSettings)
 {
+  pCtx->uMaxLayerId = 0;
   pCtx->eInputMode = pSettings->eInputMode;
   pCtx->iStackSize = pSettings->iStackSize;
   pCtx->bForceFrameRate = pSettings->bForceFrameRate;
@@ -1817,6 +1931,7 @@ static void AssignSettings(AL_TDecCtx* pCtx, AL_TDecSettings const* pSettings)
   AL_TDecChanParam* pChan = pCtx->pChanParam;
   pChan->uMaxLatency = pSettings->iStackSize;
   pChan->uNumCore = pSettings->uNumCore;
+  pChan->bForceMultipleDec1PerFrame = pSettings->bForceMultipleDec1PerFrame;
   pChan->bNonRealtime = pSettings->bNonRealtime;
   pChan->uClkRatio = pSettings->uClkRatio;
   pChan->uFrameRate = pSettings->uFrameRate == 0 ? pSettings->uClkRatio : pSettings->uFrameRate;
@@ -1903,7 +2018,7 @@ static AL_TBuffer* AllocEosBuffer(AL_ECodec eCodec, bool bSplitInput, AL_TAlloca
   case AL_CODEC_JPEG_XS:
     (void)bSplitInput;
     (void)pAllocator;
-    return AllocEosBufferJPEG();
+    return AllocEosBufferJPEG(bSplitInput);
   default:
     return NULL;
   }
@@ -1943,31 +2058,49 @@ static AL_TFeeder* CreateFeeder(AL_TDecoder const* pDec, AL_TDecSettings* pSetti
 }
 
 /*****************************************************************************/
+static void UpdateAup(AL_TDecCtx* pBaseCtx, AL_TAup* pAup)
+{
+  switch(pBaseCtx->pChanParam->eCodec)
+  {
+  case AL_CODEC_AVC:
+    pAup->avcAup.pSPS = pBaseCtx->aup.avcAup.SPSs;
+    pAup->avcAup.pPPS = pBaseCtx->aup.avcAup.PPSs;
+    break;
+  case AL_CODEC_HEVC:
+    pAup->hevcAup.pVPS = pBaseCtx->aup.hevcAup.VPSs;
+    pAup->hevcAup.pSPS = pBaseCtx->aup.hevcAup.SPSs;
+    pAup->hevcAup.pPPS = pBaseCtx->aup.hevcAup.PPSs;
+    break;
+  default:
+    break;
+  }
+}
+
+/*****************************************************************************/
+
+/*****************************************************************************/
 AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler, AL_TAllocator* pAllocator, AL_TDecSettings* pSettings, AL_TDecCallBacks* pCB)
 {
   if(!CheckSettings(pSettings))
     return AL_ERR_REQUEST_MALFORMED;
 
-  if(pCB && !CheckCallBacks(pCB))
+  if((pCB != NULL) && !CheckCallBacks(pCB))
     return AL_ERR_REQUEST_MALFORMED;
 
-  AL_TDecoder* const pDec = (AL_TDecoder*)Rtos_Malloc(sizeof(AL_TDecoder));
+  AL_TDecoder* pDec = Rtos_Calloc(1, sizeof(*pDec));
   AL_ERR errorCode = AL_ERROR;
 
-  if(!pDec)
+  if(pDec == NULL)
     return AL_ERR_NO_MEMORY;
 
-  Rtos_Memset(pDec, 0, sizeof(*pDec));
+  AL_TDecCtx* pCtx = &pDec->ctx;
 
-  AL_TDecCtx* const pCtx = &pDec->ctx;
-
+  pCtx->pStream = &pCtx->StreamPrivate;
   pCtx->pScheduler = pScheduler;
   pCtx->hChannel = NULL;
   pCtx->hStartCodeChannel = NULL;
   pCtx->pAllocator = pAllocator;
   pCtx->pInternalFrameBufAllocator = pAllocator;
-
-  AL_Decoder_InitInternalBuffers(pCtx);
 
   if(!AL_PictMngr_PreInit(&pCtx->PictMngr))
     return AL_ERR_NO_MEMORY;
@@ -1992,12 +2125,15 @@ AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler,
   if(pCB)
     AssignCallBacks(pCtx, pCB);
 
+  if(AL_IS_ITU_CODEC(pSettings->eCodec))
+    UpdateAup(pCtx, &pCtx->aup);
+
   pCtx->Sem = Rtos_CreateSemaphore(pCtx->iStackSize);
   pCtx->ScDetectionComplete = Rtos_CreateEvent(0);
   pCtx->hDecOutSettingsConfiguredEvt = Rtos_CreateEvent(0);
   pCtx->DecMutex = Rtos_CreateMutex();
 
-  AL_Default_Decoder_SetParam((AL_TDecoder*)pDec, "Ref", 0, 0, false);
+  AL_Default_Decoder_SetParam((AL_TDecoder*)pDec, "Ref", 0, 0, false, false);
 
   // initialize decoder context
   pCtx->bIntraOnlyProfile = false;
@@ -2030,8 +2166,10 @@ AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler,
 
   if(bUseScdBuffer)
   {
+    uint32_t uScdBufSize = SCD_SIZE;
+
     // Alloc Start Code Detector buffer
-    SAFE_ALLOC(pCtx, &pCtx->BufSCD.tMD, SCD_SIZE, "scd");
+    SAFE_ALLOC(pCtx, &pCtx->BufSCD.tMD, uScdBufSize, "scd");
     AL_CleanupMemory(pCtx->BufSCD.tMD.pVirtualAddr, pCtx->BufSCD.tMD.uSize);
 
     SAFE_ALLOC(pCtx, &pCtx->SCTable.tMD, pCtx->iStackSize * MAX_NAL_UNIT * sizeof(AL_TNal), "sctable");

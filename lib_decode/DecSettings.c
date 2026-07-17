@@ -7,7 +7,7 @@
 #include "lib_common_dec/StreamSettingsInternal.h"
 #include "lib_common_dec/DecHardwareConfig.h"
 #include "lib_common/Round.h"
-#include "lib_common/Utils.h"
+#include "lib_common/Utils.h" // NUMCORE_AUTO
 #include "lib_common/Profiles.h"
 #include "lib_common/BufConst.h"
 
@@ -36,7 +36,10 @@ void AL_DecSettings_SetDefaults(AL_TDecSettings* pSettings)
   pSettings->bUseIFramesAsSyncPoint = false;
   pSettings->uNumBuffersHeldByNextComponent = 1;
   pSettings->eInputMode = AL_DEC_UNSPLIT_INPUT;
-
+#if AL_ENABLE_SW_DEC_MVHEVC
+  pSettings->bIsMvHevcActive = false;
+  pSettings->uNumLayer = 0;
+#endif
   pSettings->tStream.tDim.iWidth = STREAM_SETTING_UNKNOWN;
   pSettings->tStream.tDim.iHeight = STREAM_SETTING_UNKNOWN;
   pSettings->tStream.iBitDepth = STREAM_SETTING_UNKNOWN;

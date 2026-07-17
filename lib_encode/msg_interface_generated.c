@@ -134,6 +134,12 @@ static void marshall_struct_AL_TAutoQPCtrl(struct AL_TAutoQPCtrl *in, void (*wri
 __attribute__ ((unused))
 static void unmarshall_struct_AL_TAutoQPCtrl(struct AL_TAutoQPCtrl *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_struct_AL_TZapperV2Values(void);
+__attribute__ ((unused))
+static void marshall_struct_AL_TZapperV2Values(struct AL_TZapperV2Values *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_struct_AL_TZapperV2Values(struct AL_TZapperV2Values *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_struct_AL_TEncChanParam(void);
 __attribute__ ((unused))
 static void marshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -746,6 +752,12 @@ static void marshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*write
 __attribute__ ((unused))
 static void unmarshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_EZapperMode(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_EZapperMode(enum AL_EZapperMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_EZapperMode(enum AL_EZapperMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_ETrackDmaMode(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_ETrackDmaMode(enum AL_ETrackDmaMode *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -902,6 +914,12 @@ static void marshall_AL_TAutoQPCtrl(AL_TAutoQPCtrl *in, void (*write_cb)(int, vo
 __attribute__ ((unused))
 static void unmarshall_AL_TAutoQPCtrl(AL_TAutoQPCtrl *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_AL_TZapperV2Values(void);
+__attribute__ ((unused))
+static void marshall_AL_TZapperV2Values(AL_TZapperV2Values *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_TZapperV2Values(AL_TZapperV2Values *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_AL_TEncChanParam(void);
 __attribute__ ((unused))
 static void marshall_AL_TEncChanParam(AL_TEncChanParam *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -967,6 +985,12 @@ __attribute__ ((unused))
 static void marshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_EZapperMode(void);
+__attribute__ ((unused))
+static void marshall_AL_EZapperMode(AL_EZapperMode *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_EZapperMode(AL_EZapperMode *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_ETrackDmaMode(void);
 __attribute__ ((unused))
@@ -1677,7 +1701,6 @@ static int32_t get_size_struct_AL_TGopParam(void)
 	res += get_size_uint32_t();
 	res += get_size_AL_EGdrMode();
 	res += get_size_int32_t();
-	res += get_size_int32_t();
 	res += 4 * get_size_int8_t();
 
 	return res;
@@ -1696,7 +1719,6 @@ static void marshall_struct_AL_TGopParam(struct AL_TGopParam *in, void (*write_c
 	marshall_uint32_t(&in->uFreqLT, write_cb, arg);
 	marshall_AL_EGdrMode(&in->eGdrMode, write_cb, arg);
 	marshall_int32_t(&in->iFreqRP, write_cb, arg);
-	marshall_int32_t(&in->iGdrDuration, write_cb, arg);
 	{
 		int8_t *tempDQP__ptr__ = (int8_t *)((uintptr_t)in->tempDQP);
 		for (int32_t i = 0; i < 4; i++)
@@ -1717,7 +1739,6 @@ static void unmarshall_struct_AL_TGopParam(struct AL_TGopParam *in, void (*read_
 	unmarshall_uint32_t(&in->uFreqLT, read_cb, arg);
 	unmarshall_AL_EGdrMode(&in->eGdrMode, read_cb, arg);
 	unmarshall_int32_t(&in->iFreqRP, read_cb, arg);
-	unmarshall_int32_t(&in->iGdrDuration, read_cb, arg);
 	{
 		int8_t *tempDQP__ptr__ = (int8_t *)((uintptr_t)in->tempDQP);
 		for (int32_t i = 0; i < 4; i++)
@@ -1761,6 +1782,28 @@ static void unmarshall_struct_AL_TAutoQPCtrl(struct AL_TAutoQPCtrl *in, void (*r
 		for (int32_t i = 0; i < 7; i++)
 			unmarshall_int8_t(&deltaQP__ptr__[i], read_cb, arg);
 	}
+}
+__attribute__ ((unused))
+static int32_t get_size_struct_AL_TZapperV2Values(void)
+{
+	int res = 0;
+
+	res += get_size_int64_t();
+	res += get_size_int64_t();
+
+	return res;
+}
+__attribute__ ((unused))
+static void marshall_struct_AL_TZapperV2Values(struct AL_TZapperV2Values *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	marshall_int64_t(&in->iBlockWeight, write_cb, arg);
+	marshall_int64_t(&in->iCoeffWeight, write_cb, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_struct_AL_TZapperV2Values(struct AL_TZapperV2Values *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	unmarshall_int64_t(&in->iBlockWeight, read_cb, arg);
+	unmarshall_int64_t(&in->iCoeffWeight, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_AL_TEncChanParam(void)
@@ -1818,6 +1861,7 @@ static int32_t get_size_struct_AL_TEncChanParam(void)
 	res += get_size_uint8_t();
 	res += get_size_uint8_t();
 	res += get_size__Bool();
+	res += get_size__Bool();
 	res += get_size_AL_EEntropyMode();
 	res += get_size_AL_EWPMode();
 	res += get_size__Bool();
@@ -1842,6 +1886,7 @@ static int32_t get_size_struct_AL_TEncChanParam(void)
 	res += get_size_AL_EStartCodeBytesAlignedMode();
 	res += get_size_AL_TAutoQPCtrl();
 	res += get_size__Bool();
+	res += get_size_AL_TZapperV2Values();
 
 	return res;
 }
@@ -1903,6 +1948,7 @@ static void marshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void (
 	marshall_uint8_t(&in->uMaxTransfoDepthIntra, write_cb, arg);
 	marshall_uint8_t(&in->uMaxTransfoDepthInter, write_cb, arg);
 	marshall__Bool(&in->StrongIntraSmooth, write_cb, arg);
+	marshall__Bool(&in->TemporalMVP, write_cb, arg);
 	marshall_AL_EEntropyMode(&in->eEntropyMode, write_cb, arg);
 	marshall_AL_EWPMode(&in->eWPMode, write_cb, arg);
 	marshall__Bool(&in->bUseGMV, write_cb, arg);
@@ -1931,6 +1977,7 @@ static void marshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void (
 	marshall_AL_EStartCodeBytesAlignedMode(&in->eStartCodeBytesAligned, write_cb, arg);
 	marshall_AL_TAutoQPCtrl(&in->sUserAutoQPValues, write_cb, arg);
 	marshall__Bool(&in->bUserAutoQP, write_cb, arg);
+	marshall_AL_TZapperV2Values(&in->tZapperV2Values, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -1990,6 +2037,7 @@ static void unmarshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void
 	unmarshall_uint8_t(&in->uMaxTransfoDepthIntra, read_cb, arg);
 	unmarshall_uint8_t(&in->uMaxTransfoDepthInter, read_cb, arg);
 	unmarshall__Bool(&in->StrongIntraSmooth, read_cb, arg);
+	unmarshall__Bool(&in->TemporalMVP, read_cb, arg);
 	unmarshall_AL_EEntropyMode(&in->eEntropyMode, read_cb, arg);
 	unmarshall_AL_EWPMode(&in->eWPMode, read_cb, arg);
 	unmarshall__Bool(&in->bUseGMV, read_cb, arg);
@@ -2018,6 +2066,7 @@ static void unmarshall_struct_AL_TEncChanParam(struct AL_TEncChanParam *in, void
 	unmarshall_AL_EStartCodeBytesAlignedMode(&in->eStartCodeBytesAligned, read_cb, arg);
 	unmarshall_AL_TAutoQPCtrl(&in->sUserAutoQPValues, read_cb, arg);
 	unmarshall__Bool(&in->bUserAutoQP, read_cb, arg);
+	unmarshall_AL_TZapperV2Values(&in->tZapperV2Values, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_AL_TColorConfig(void)
@@ -2069,6 +2118,7 @@ static int32_t get_size_struct_AL_TEncSettings(void)
 	res += 24 * get_size_uint8_t();
 	res += 8 * get_size_uint8_t();
 	res += get_size_uint8_t();
+	res += get_size_AL_EZapperMode();
 	res += get_size__Bool();
 	res += get_size_int32_t();
 	res += get_size_int32_t();
@@ -2118,6 +2168,7 @@ static void marshall_struct_AL_TEncSettings(struct AL_TEncSettings *in, void (*w
 			marshall_uint8_t(&DcCoeff__ptr__[i], write_cb, arg);
 	}
 	marshall_uint8_t(&in->DcCoeffFlag, write_cb, arg);
+	marshall_AL_EZapperMode(&in->eZapperMode, write_cb, arg);
 	marshall__Bool(&in->bEnableWatchdog, write_cb, arg);
 	marshall_int32_t(&in->LookAhead, write_cb, arg);
 	marshall_int32_t(&in->TwoPass, write_cb, arg);
@@ -2165,6 +2216,7 @@ static void unmarshall_struct_AL_TEncSettings(struct AL_TEncSettings *in, void (
 			unmarshall_uint8_t(&DcCoeff__ptr__[i], read_cb, arg);
 	}
 	unmarshall_uint8_t(&in->DcCoeffFlag, read_cb, arg);
+	unmarshall_AL_EZapperMode(&in->eZapperMode, read_cb, arg);
 	unmarshall__Bool(&in->bEnableWatchdog, read_cb, arg);
 	unmarshall_int32_t(&in->LookAhead, read_cb, arg);
 	unmarshall_int32_t(&in->TwoPass, read_cb, arg);
@@ -4579,6 +4631,21 @@ static void unmarshall_enum_AL_EQpTableMode(enum AL_EQpTableMode *in, void (*rea
 	read_cb(sizeof(*in), in, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_EZapperMode(void)
+{
+	return sizeof(enum AL_EZapperMode);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_EZapperMode(enum AL_EZapperMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_EZapperMode(enum AL_EZapperMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_ETrackDmaMode(void)
 {
 	return sizeof(enum AL_ETrackDmaMode);
@@ -4969,6 +5036,21 @@ static void unmarshall_AL_TAutoQPCtrl(AL_TAutoQPCtrl *in, void (*read_cb)(int, v
 	unmarshall_struct_AL_TAutoQPCtrl((struct AL_TAutoQPCtrl *) in, read_cb, arg);
 }
 __attribute__ ((unused))
+static int32_t get_size_AL_TZapperV2Values(void)
+{
+	return get_size_struct_AL_TZapperV2Values();
+}
+__attribute__ ((unused))
+static void marshall_AL_TZapperV2Values(AL_TZapperV2Values *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	marshall_struct_AL_TZapperV2Values((struct AL_TZapperV2Values *) in, write_cb, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_TZapperV2Values(AL_TZapperV2Values *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	unmarshall_struct_AL_TZapperV2Values((struct AL_TZapperV2Values *) in, read_cb, arg);
+}
+__attribute__ ((unused))
 static int32_t get_size_AL_TEncChanParam(void)
 {
 	return get_size_struct_AL_TEncChanParam();
@@ -5130,6 +5212,21 @@ static void marshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*write_cb)(int, 
 }
 __attribute__ ((unused))
 static void unmarshall_AL_EQpTableMode(AL_EQpTableMode *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_EZapperMode(void)
+{
+	return sizeof(AL_EZapperMode);
+}
+__attribute__ ((unused))
+static void marshall_AL_EZapperMode(AL_EZapperMode *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_EZapperMode(AL_EZapperMode *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }

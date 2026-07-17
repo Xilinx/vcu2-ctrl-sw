@@ -10,13 +10,16 @@
 #include "lib_common_enc/EncChanParam.h"
 #include "lib_common/BufferAPI.h"
 #include "lib_common_enc/RateCtrlStats.h"
+#include "lib_rtos/types.h"
 
 #include "lib_common/MultiInstanceSplit.h"
+
+#include "lib_common/AxiProperties.h"
 
 /*****************************************************************************
    \brief Encoding tool enum
 *****************************************************************************/
-typedef enum
+typedef enum AL_EPicEncOption
 {
   AL_OPT_USE_QP_TABLE = 0x0001,
   AL_OPT_FORCE_LOAD = 0x0002,
@@ -25,7 +28,7 @@ typedef enum
   AL_OPT_DEPENDENT_SLICES = 0x0010,
 }AL_EPicEncOption;
 
-typedef struct
+typedef struct AL_TEncInfo
 {
   AL_EPicEncOption eEncOptions;
   uint8_t uPpsId;
@@ -33,6 +36,8 @@ typedef struct
 
   bool UseGMV;
   int16_t GMV[2][2];
+#if AL_ENABLE_AL_ENC_ZAPPER
+#endif
   AL_TLookAheadParam tLAParam;
 
   AL_64U UserParam;
@@ -71,7 +76,7 @@ typedef struct
   int16_t iGMV_y;
 }AL_TGmvParam;
 
-typedef struct
+typedef struct AL_TDynResParams
 {
   AL_TDimension tInputResolution;
 }AL_TDynResParams;
@@ -140,7 +145,7 @@ typedef struct
   uint32_t uMinCplx;
   uint32_t uMaxCplx;
 
-  int32_t iTileWidth[AL_ENC_NUM_CORES * 2];
+  int32_t iTileWidth[AL_MAX_COLUMNS_TILE];
   int32_t iTileHeight[AL_MAX_ROWS_TILE];
   AL_TMultiInstanceSplit tMultiInstanceSplit;
 
@@ -184,7 +189,6 @@ typedef struct
   uint8_t uBitDepth;
   bool bIsTiled;
   uint8_t uTileWidth;
-  bool bRasterMSB;
 }AL_TSrcInfo;
 
 typedef struct
@@ -202,6 +206,7 @@ typedef struct
   AL_PADDR pPAddr;
   AL_PTR64 pVAddr;
 }AL_TQpTableAddrs;
+
 typedef struct
 {
   AL_TSrcAddrs tSrcAddrs;

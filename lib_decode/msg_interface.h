@@ -8,6 +8,8 @@
 #include "lib_common/BufferPixMapMeta.h"
 #include "lib_common/BufferAPI.h"
 #include "lib_common/Error.h"
+#include "lib_decode/lib_decode.h"
+#include "lib_rtos/types.h"
 #include "lib_common/HDR.h"
 
 enum {
@@ -86,7 +88,7 @@ struct msg_interface_push_bitstream_buffer_req {
 DECLARE_FULL_REQUEST(msg_interface_push_bitstream_buffer_req);
 
 struct msg_interface_push_bitstream_buffer_reply {
-  uint8_t res;
+  bool bSuccess;
 };
 DECLARE_FULL_REPLY(msg_interface_push_bitstream_buffer_reply);
 
@@ -136,13 +138,13 @@ struct msg_interface_preallocate_buffers_req {
 DECLARE_FULL_REQUEST(msg_interface_preallocate_buffers_req);
 
 struct msg_interface_preallocate_buffers_reply {
-  uint8_t res;
+  bool bSuccess;
 };
 DECLARE_FULL_REPLY(msg_interface_preallocate_buffers_reply);
 
 struct msg_interface_setparam_req {
   uint64_t hDec;
-  uint8_t bForceCleanBuffers;
+  bool bForceCleanBuffers;
 };
 DECLARE_FULL_REQUEST(msg_interface_setparam_req);
 
@@ -158,12 +160,12 @@ struct msg_interface_put_display_picture_req {
   AL_TDimension tDim;
   AL_TPlane tPlanes[AL_PLANE_MAX_ENUM];
   TFourCC tFourCC;
-  uint8_t hasHdrMeta;
+  bool bHasHdrMeta;
 };
 DECLARE_FULL_REQUEST(msg_interface_put_display_picture_req);
 
 struct msg_interface_put_display_picture_reply {
-  uint8_t res;
+  bool bSuccess;
 };
 DECLARE_FULL_REPLY(msg_interface_put_display_picture_reply);
 
@@ -176,7 +178,7 @@ struct msg_interface_configure_output_settings_req {
 DECLARE_FULL_REQUEST(msg_interface_configure_output_settings_req);
 
 struct msg_interface_configure_output_settings_reply {
-  uint8_t res;
+  bool bSuccess;
 };
 DECLARE_FULL_REPLY(msg_interface_configure_output_settings_reply);
 
@@ -198,10 +200,18 @@ struct msg_interface_evt_resolution_found {
 };
 DECLARE_FULL_EVENT(msg_interface_evt_resolution_found);
 
+typedef struct AL_TDecRiscvMetaHandle
+{
+  AL_EDecHandleState eState;
+  AL_PTR64 pHandle;
+}AL_TDecRiscvHandle;
+
 struct msg_interface_evt_end_parsing {
   uint64_t hWrapper;
   uint64_t pParsedFrame;
   int32_t iParsingID;
+  int32_t iNumHandles;
+  AL_TDecRiscvHandle decHandles[AL_MAX_SLICES_SUBFRAME];
 };
 DECLARE_FULL_EVENT(msg_interface_evt_end_parsing);
 
@@ -252,7 +262,7 @@ DECLARE_FULL_EVENT(msg_interface_evt_sei_msg);
 
 struct msg_interface_evt_error {
   uint64_t hWrapper;
-  uint32_t uError;
+  AL_ERR eError;
 };
 DECLARE_FULL_EVENT(msg_interface_evt_error);
 

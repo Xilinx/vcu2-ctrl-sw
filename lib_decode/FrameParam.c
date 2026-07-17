@@ -14,36 +14,6 @@
 #include "lib_common/Index.h"
 
 /******************************************************************************/
-static void FillRefPicID(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
-{
-  AL_TDpb* pDpb = (AL_TDpb*)pCtx->PictMngr.pRefMngr;
-  TBufferListRef* pListRef = &pCtx->ListRef;
-
-  // Reg 9 ~ C
-  for(uint8_t uRef = 0; uRef < AL_MAX_REF; ++uRef)
-  {
-    uint8_t uNodeIDL0 = (*pListRef)[0][uRef].tNodeID;
-    uint8_t uNodeIDL1 = (*pListRef)[1][uRef].tNodeID;
-    pSliceParam->pPicIdL0s[uRef] = (uNodeIDL0 == 0xFF) ? 0x00 : AL_Dpb_GetPicID_FromNode(pDpb, uNodeIDL0);
-    pSliceParam->pPicIdL1s[uRef] = (uNodeIDL1 == 0xFF) ? 0x00 : AL_Dpb_GetPicID_FromNode(pDpb, uNodeIDL1);
-  }
-}
-
-/******************************************************************************/
-static void FillConcealValue(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
-{
-  AL_TDpb* pDpb = (AL_TDpb*)pCtx->PictMngr.pRefMngr;
-
-  if(!AL_IS_VALID_INDEX(pDpb->tLastPOCNodeID))
-    pSliceParam->bValidConceal = false;
-  else
-  {
-    pSliceParam->bValidConceal = true;
-    pSliceParam->tColocPicID = pDpb->Nodes[pDpb->tLastPOCNodeID].tPicID;
-  }
-}
-
-/******************************************************************************/
 int32_t AL_AVC_GetFrameHeight(AL_TAvcSps const* pSPS, bool bHasFields)
 {
   return (bHasFields || pSPS->frame_mbs_only_flag) ? (pSPS->pic_height_in_map_units_minus1 + 1) : ((pSPS->pic_height_in_map_units_minus1 + 1) * 2);
@@ -108,6 +78,8 @@ void AL_AVC_FillSliceParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx*
   const AL_TAvcPps* pPps = pSlice->pPPS;
 
   Rtos_Memset(pSliceParam, 0, offsetof(AL_TDecSliceParam, pEntryPointOffsets));
+
+  pSliceParam->bIsRef = pSlice->nal_ref_idc != 0;
 
   pSliceParam->uCabacInitIdc = pSlice->cabac_init_idc;
   pSliceParam->bDirectSpatial = (bool)pSlice->direct_spatial_mv_pred_flag;
@@ -174,23 +146,6 @@ void AL_AVC_FillSliceParameters(const AL_TAvcSliceHdr* pSlice, const AL_TDecCtx*
 
   pSliceParam->bDependentSlice = false;
 
-}
-
-/******************************************************************************/
-void AL_AVC_FillSlicePicIdRegister(AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
-{
-  AL_TDpb* pDpb = (AL_TDpb*)pCtx->PictMngr.pRefMngr;
-  TBufferListRef* pListRef = &pCtx->ListRef;
-
-  FillRefPicID(pCtx, pSliceParam);
-
-  // Reg 0x12
-  pSliceParam->tColocPicID = 0;
-
-  if(pSliceParam->eSliceType == AL_SLICE_B)
-    pSliceParam->tColocPicID = AL_Dpb_GetPicID_FromNode(pDpb, (*pListRef)[1][0].tNodeID);
-
-  FillConcealValue(pCtx, pSliceParam);
 }
 
 /******************************************************************************/
@@ -284,6 +239,19 @@ void AL_HEVC_FillPictParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx
 }
 
 /******************************************************************************/
+static bool IsSLNR(uint8_t uNut)
+{
+  return uNut == AL_HEVC_NUT_TRAIL_N ||
+         uNut == AL_HEVC_NUT_TSA_N ||
+         uNut == AL_HEVC_NUT_STSA_N ||
+         uNut == AL_HEVC_NUT_RADL_N ||
+         uNut == AL_HEVC_NUT_RASL_N ||
+         uNut == AL_HEVC_NUT_RSV_VCL_N10 ||
+         uNut == AL_HEVC_NUT_RSV_VCL_N12 ||
+         uNut == AL_HEVC_NUT_RSV_VCL_N14;
+}
+
+/******************************************************************************/
 void AL_HEVC_FillSliceParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCtx* pCtx, AL_TDecSliceParam* pSliceParam)
 {
   /* to speed up memset we don't reset pEntryPointOffsets array */
@@ -291,6 +259,8 @@ void AL_HEVC_FillSliceParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCt
 
   // fast access
   const AL_THevcPps* pPps = pSlice->pPPS;
+
+  pSliceParam->bIsRef = !IsSLNR(pSlice->nal_unit_type);
 
   pSliceParam->uMaxMergeCand = 5 - pSlice->five_minus_max_num_merge_cand;
   pSliceParam->bColocFromL0 = pSlice->collocated_from_l0_flag;
@@ -352,26 +322,6 @@ void AL_HEVC_FillSliceParameters(const AL_THevcSliceHdr* pSlice, const AL_TDecCt
 
   for(int32_t i = 1; i <= pSlice->num_entry_point_offsets; ++i)
     pSliceParam->pEntryPointOffsets[i] = pSlice->entry_point_offset_minus1[i] + 1;
-}
-
-/******************************************************************************/
-void AL_HEVC_FillSlicePicIdRegister(const AL_THevcSliceHdr* pSlice, AL_TDecCtx* pCtx, AL_TDecPicParam* pPicParam, AL_TDecSliceParam* pSliceParam)
-{
-  TBufferListRef* pListRef = &pCtx->ListRef;
-  AL_TDpb* pDpb = (AL_TDpb*)pCtx->PictMngr.pRefMngr;
-
-  FillRefPicID(pCtx, pSliceParam);
-
-  if(!pSliceParam->uFirstLcuSlice)
-    pPicParam->tColocPicID = AL_BAD_INDEX;
-
-  // Reg 0x12
-  if((pSliceParam->eSliceType == AL_SLICE_B && pSlice->collocated_from_l0_flag) || pSliceParam->eSliceType == AL_SLICE_P)
-    pPicParam->tColocPicID = AL_Dpb_GetPicID_FromNode(pDpb, (*pListRef)[0][pSlice->collocated_ref_idx].tNodeID);
-  else if(pSliceParam->eSliceType == AL_SLICE_B)
-    pPicParam->tColocPicID = AL_Dpb_GetPicID_FromNode(pDpb, (*pListRef)[1][pSlice->collocated_ref_idx].tNodeID);
-
-  FillConcealValue(pCtx, pSliceParam);
 }
 
 /*!@}*/

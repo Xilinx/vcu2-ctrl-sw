@@ -11,7 +11,6 @@ else:
     line = f.readline()
     while line:
         alignedPattern = re.compile(r"__AL_ALIGNED__[ ]*\(\d\)")
-        line = re.sub(introspectPattern, "struct", line)
         line = re.sub(alignedPattern, "", line)
         print(line, end="")
         line = f.readline()

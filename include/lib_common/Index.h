@@ -12,3 +12,4 @@ static inline bool AL_IS_VALID_INDEX(AL_TIndex tIndex)
 {
   return tIndex > AL_BAD_INDEX;
 }
+

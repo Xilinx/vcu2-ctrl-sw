@@ -60,6 +60,9 @@
 #ifndef AL_DEC_NUM_CORES
 #define AL_DEC_NUM_CORES 1
 #endif
+#ifndef AL_DEC_NUM_PARSER_PER_CORE
+#define AL_DEC_NUM_PARSER_PER_CORE 2
+#endif
 #ifndef AL_DEC_NUM_JPEG_PER_CORE
 #define AL_DEC_NUM_JPEG_PER_CORE 1
 #endif
@@ -90,8 +93,17 @@
 #ifndef AL_LOG_LEVEL
 #define AL_LOG_LEVEL 0
 #endif
+#ifndef MAX_ENC_NUM_LAYER
+#define MAX_ENC_NUM_LAYER 2
+#endif
+#ifndef MAX_DEC_NUM_LAYER
+#define MAX_DEC_NUM_LAYER 1
+#endif
 #ifndef MAX_NUM_LAYER
 #define MAX_NUM_LAYER 2
+#endif
+#ifndef AL_ENABLE_AL_ENC_ZAPPER
+#define AL_ENABLE_AL_ENC_ZAPPER 1
 #endif
 #ifndef AL_TITLE
 #define AL_TITLE XilinxV2
@@ -100,5 +112,5 @@
 
 #define AL_CONFIGURE_COMMANDLINE "./configure --config-blob customers/XilinxV2/config.ini"
 #define AL_VERSION_MAJOR 0
-#define AL_VERSION_MINOR 48
+#define AL_VERSION_MINOR 52
 #define AL_VERSION_PATCH 0

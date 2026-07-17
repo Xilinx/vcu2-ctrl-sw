@@ -8,6 +8,10 @@
 #include "lib_common/SliceConsts.h"
 #include "lib_common/Index.h"
 
+#include "lib_common/JpegHeaders.h"
+
+#include "lib_common/AxiProperties.h"
+
 /*****************************************************************************/
 #define AL_DEC_OPT_EnableSclLst 0x00000001
 #define AL_DEC_OPT_LoadSclLst 0x00000002
@@ -153,13 +157,15 @@ typedef struct AL_TDecBuffers
   TBuffer tWP;
 
   uint32_t uBitdepth;
-  uint32_t uPitch;
+  uint32_t uPitchY;
+  uint32_t uPitchC;
 
   TBuffer tRecSecondOutputY;
   TBuffer tRecSecondOutputC1;
   TBuffer tRecSecondOutputC2;
   uint8_t uBitdepthSecondOutput;
-  uint32_t uPitchSecondOutput;
+  uint32_t uPitchSecondOutputY;
+  uint32_t uPitchSecondOutputC;
 
 }AL_TDecBuffers;
 
@@ -205,18 +211,21 @@ typedef struct AL_TDecPictBufferAddrs
   AL_PADDR pRecFbcMapC1;
   AL_PADDR pRecFbcMapC2;
   uint32_t uBitdepth;
-  uint32_t uPitch;
+  uint32_t uPitchY;
+  uint32_t uPitchC;
   AL_PADDR pRecSecondOutputY;
   AL_PADDR pRecSecondOutputC1;
   AL_PADDR pRecSecondOutputC2;
   uint32_t uBitdepthSecondOutput;
-  uint32_t uPitchSecondOutput;
+  uint32_t uPitchSecondOutputY;
+  uint32_t uPitchSecondOutputC;
 }AL_TDecPictBufferAddrs;
 
 /****************************************************************************/
 typedef struct AL_TDecBufferAddrs
 {
   AL_PADDR pCompData;
+  uint32_t uCompDataSize;
   AL_PADDR pCompMap;
   AL_PADDR pListRef;
   AL_PADDR pStream;
@@ -226,7 +235,37 @@ typedef struct AL_TDecBufferAddrs
   AL_PADDR pMV;
   AL_PADDR pWP;
   AL_TDecPictBufferAddrs tDecBuffers;
+
 }AL_TDecBufferAddrs;
+
+typedef enum AL_EJpegCodecType
+{
+  AL_TYPE_UNKNOWN,
+  AL_TYPE_JPEG,
+  AL_TYPE_JPEG_XS,
+  AL_TYPE_JPEG_MAX_ENUM
+}AL_EJpegCodecType;
+
+/*****************************************************************************
+   \brief   This structure is common to any Jpeg codec.
+*****************************************************************************/
+typedef struct AL_TDecJpegParam
+{
+  AL_EJpegCodecType eType;
+
+  int32_t picture_width;
+  int32_t picture_height;
+
+  AL_TDecJpegParseStruct tJpeg;
+
+  AL_EChromaMode chroma_mode;
+  AL_TPicFormat tOutPicFormat;
+  AL_64U uUserParam;
+  uint32_t FrmNum;
+  AL_TIndex tFrmID;
+  AL_TIndex tMvID;
+  uint8_t bitdepth;
+}AL_TDecJpegParam;
 
 /****************************************************************************/
 typedef struct AL_TJpegBufferAddrs
@@ -263,6 +302,9 @@ typedef struct AL_TDecPicStatus
   uint32_t uNumBins;
   uint32_t uNumConcealedLCU;
   bool bConcealed;
-  uint32_t uCRC;
+  AL_64U uCRC;
+  uint32_t uPixCount;
   AL_TDecPicState tDecPicState;
+  uint8_t uHangStageBitField; // encoded with module ID
+  AL_AxiStatus tAxiErrorStatus;
 }AL_TDecPicStatus;

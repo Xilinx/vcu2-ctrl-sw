@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 /******************************************************************************
-   \addtogroup lib_common
+   \addtogroup lib_decode
    !@{
    \file
  *****************************************************************************/
@@ -10,6 +10,7 @@
 
 #include "lib_common/ScalingList.h"
 #include "lib_common/PicFormat.h"
+#include "lib_common_dec/DecPicParam.h"
 
 /*****************************************************************************
    \brief Dumps Hardware formatted decoder scaling list into buffer of bytes
@@ -18,7 +19,7 @@
    \param[out] pBuf    Pointer to buffer that receives the scaling list
                      matrices data
 *****************************************************************************/
-extern void AL_AVC_WriteDecHwScalingList(AL_TScalingList const* pSclLst, AL_EChromaMode eCMode, uint8_t* pBuf);
+void AL_AVC_WriteDecHwScalingList(AL_TScalingList const* pSclLst, AL_EChromaMode eCMode, uint8_t* pBuf);
 
 /*****************************************************************************
    \brief Dumps Hardware formatted decoder scaling list into buffer of bytes
@@ -26,6 +27,6 @@ extern void AL_AVC_WriteDecHwScalingList(AL_TScalingList const* pSclLst, AL_EChr
    \param[out] pBuf    Pointer to buffer that receives the scaling list
                      matrices data
 *****************************************************************************/
-extern void AL_HEVC_WriteDecHwScalingList(AL_TScalingList const* pSclLst, uint8_t* pBuf);
+void AL_HEVC_WriteDecHwScalingList(AL_TScalingList const* pSclLst, uint8_t* pBuf);
 
 /*!@}*/

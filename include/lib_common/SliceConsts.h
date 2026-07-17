@@ -69,6 +69,7 @@ typedef enum AL_EWPMode
   AL_WP_DEFAULT,
   AL_WP_EXPLICIT,
   AL_WP_IMPLICIT,
+  AL_WP_AUTO,
   AL_WP_MAX_ENUM, /* sentinel */
 }AL_EWPMode;
 

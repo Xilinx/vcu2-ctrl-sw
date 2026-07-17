@@ -38,10 +38,10 @@ void CIpDevice::ConfigureRiscv(void)
   uint32_t fw_version;
 
   m_pScheduler = nullptr;
-  m_ctx = AL_Riscv_Decode_CreateCtx(this->m_tSelectedDevices[0].c_str());
+  m_ctx = AL_Riscv_Decode_CreateCtx(this->m_tSelectedDevices.at(0).c_str());
 
   if(!m_ctx)
-    throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevices[0] + ")");
+    throw std::runtime_error("Failed to create context (trying to use " + this->m_tSelectedDevices.at(0) + ")");
 
   fw_version = AL_Riscv_Decode_Get_FwVersion(m_ctx);
 

@@ -40,6 +40,7 @@ extern "C" {
 #include "lib_common/BufferPictureDecMeta.h"
 }
 #include "lib_app/BufPool.hpp"
+#include "lib_app/FileUtils.hpp"
 #include "lib_app/MD5.hpp"
 #include "lib_app/PixMapBufPool.hpp"
 #include "lib_app/SinkFilter.hpp"
@@ -47,6 +48,8 @@ extern "C" {
 #include "lib_app/SinkCrcDump.hpp"
 #include "lib_app/SinkFrame.hpp"
 #include "lib_app/SinkYuvMd5.hpp"
+#include "lib_app/SinkCrcDump.hpp"
+#include "lib_app/SinkDecPerf.hpp"
 #include "lib_app/UnCompFrameReader.hpp"
 #include "lib_app/YuvIO.hpp"
 #include "lib_app/console.hpp"
@@ -59,6 +62,7 @@ extern "C" {
 #include "CmdParser.hpp"
 #include "CodecUtils.hpp"
 #include "InputLoader.hpp"
+#include "HeifLoader.hpp"
 #include "IpDevice.hpp"
 #include "SinkYuvCrc.hpp"
 #include "HDRWriter.hpp"
@@ -168,7 +172,7 @@ private:
   AL_TDimension m_tDisplayDimension = { 0, 0 };
   bool bMainOutputCompression = false;
   bool bHasOutput = false;
-  bool bEnableYuvOutput = false;
+  bool bEnableYUVOutput = false;
   std::shared_ptr<HDRWriter> pHDRWriter;
   std::shared_ptr<ofstream> hFileOut;
   std::shared_ptr<ofstream> hMapOut;
@@ -194,24 +198,28 @@ void DisplayManager::Configure(Config const& config)
   bool bMd5Output = !config.md5File.empty();
 
   bHasOutput = (config.bEnableYUVOutput || config.bCertCRC || bMd5Output);
-  bEnableYuvOutput = config.bEnableYUVOutput;
+  bEnableYUVOutput = config.bEnableYUVOutput;
 
   if(bHasOutput)
   {
     if(config.bEnableYUVOutput)
     {
-      hFileOut.reset(new ofstream(config.sMainOut, ios::binary));
+      {
+        hFileOut.reset(new ofstream(config.sMainOut, ios::binary));
 
-      if(!hFileOut->is_open())
-        throw runtime_error("Invalid output file");
+        if(!hFileOut->is_open())
+          throw runtime_error("Invalid output file");
+      }
 
       if(bMainOutputCompression
          )
       {
-        hMapOut.reset(new ofstream(config.sMainOut + ".map", ios::binary));
+        {
+          hMapOut.reset(new ofstream(config.sMainOut + ".map", ios::binary));
 
-        if(!hMapOut->is_open())
-          throw runtime_error("Invalid output map file");
+          if(!hMapOut->is_open())
+            throw runtime_error("Invalid output map file");
+        }
       }
     }
 
@@ -246,7 +254,7 @@ void DisplayManager::ConfigureMainOutputWriters(AL_TDecOutputSettings const& tDe
 {
   (void)tDecOutputSettings;
 
-  if(!bHasOutput || bOutputWritersCreated || !bEnableYuvOutput)
+  if(!bHasOutput || bOutputWritersCreated || !bEnableYUVOutput)
     return;
 
   AL_EOutputType eOutputType = AL_OUTPUT_MAIN;
@@ -254,15 +262,19 @@ void DisplayManager::ConfigureMainOutputWriters(AL_TDecOutputSettings const& tDe
 
   if(bMainOutputCompression)
   {
-    std::unique_ptr<IFrameSink> frameSink(createCompFrameSink(hFileOut, hMapOut, eOutputStorageMode, 0));
-    std::unique_ptr<IFrameSink> compressedSink(new SinkFilter(eOutputType, frameSink));
-    multisinkOut->addSink(compressedSink);
+    {
+      std::unique_ptr<IFrameSink> frameSink(createCompFrameSink(hFileOut, hMapOut, eOutputStorageMode, 0));
+      std::unique_ptr<IFrameSink> compressedSink(new SinkFilter(eOutputType, frameSink));
+      multisinkOut->addSink(compressedSink);
+    }
   }
   else
   {
-    std::unique_ptr<IFrameSink> frameSink(createUnCompFrameSink(hFileOut, eOutputStorageMode));
-    std::unique_ptr<IFrameSink> uncompressedSink(new SinkFilter(eOutputType, frameSink));
-    multisinkOut->addSink(uncompressedSink);
+    {
+      std::unique_ptr<IFrameSink> frameSink(createUnCompFrameSink(hFileOut, eOutputStorageMode));
+      std::unique_ptr<IFrameSink> uncompressedSink(new SinkFilter(eOutputType, frameSink));
+      multisinkOut->addSink(uncompressedSink);
+    }
   }
 
   bOutputWritersCreated = true;
@@ -490,7 +502,7 @@ static int32_t sConfigureDecBufPool(PixMapBufPool& SrcBufPool, AL_TPicFormat con
   */
   const int32_t MULTICHUNK_ADDITIONAL_PLANE_SIZE = 2048;
 
-  auto const tFourCC = AL_GetFourCC(tPicFormat);
+  auto const tFourCC = AL_GetFourCC(&tPicFormat);
   SrcBufPool.SetFormat(tDim, tFourCC);
 
   std::vector<AL_TPlaneDescription> vPlaneDesc;
@@ -589,7 +601,7 @@ private:
   AL_TDecCallBacks CB {};
   AL_TDecSettings* pDecSettings;
   bool bUsePreAlloc = false;
-  PixMapBufPool tBaseBufPool;
+  PixMapBufPool tBaseBufPool[MAX_DEC_NUM_LAYER];
   bool bSetRecPoolInMultiChunk = false;
   AL_TDecOutputSettings* pUserOutputSettings;
   ofstream seiOutput;
@@ -682,6 +694,7 @@ AL_TDimension DecoderContext::ComputeBaseDecoderFinalResolution(AL_TStreamSettin
 /******************************************************************************/
 int32_t DecoderContext::ComputeBaseDecoderRecBufferSizing(AL_TStreamSettings const* pStreamSettings, AL_TDecOutputSettings const* pUserOutputSettings)
 {
+  uint8_t const uLayerID = 0;
   // Up to this point pUserOutputSettings is already updated in the resolution found callback (SetupBaseDecoderPool)
   int32_t iBufferSize = 0;
 
@@ -691,10 +704,10 @@ int32_t DecoderContext::ComputeBaseDecoderRecBufferSizing(AL_TStreamSettings con
   // Buffer sizing
   auto minPitch = AL_Decoder_GetMinPitch(tOutputDim.iWidth, &pUserOutputSettings->tPicFormat);
 
-  if(tBaseBufPool.IsInit())
+  if(tBaseBufPool[uLayerID].IsInit())
     iBufferSize = AL_DecGetAllocSize_Frame(tOutputDim, minPitch, pUserOutputSettings->tPicFormat);
   else
-    iBufferSize = sConfigureDecBufPool(tBaseBufPool, pUserOutputSettings->tPicFormat, tOutputDim, minPitch, bSetRecPoolInMultiChunk);
+    iBufferSize = sConfigureDecBufPool(tBaseBufPool[uLayerID], pUserOutputSettings->tPicFormat, tOutputDim, minPitch, bSetRecPoolInMultiChunk);
 
   return iBufferSize;
 }
@@ -730,33 +743,34 @@ void DecoderContext::AttachMetaDataToBaseDecoderRecBuffer(AL_TDimension const& t
 /* Update picture format using stream settings and decoder's settings*/
 static void SetDecOutputSettings(AL_TDecOutputSettings& tUserOutputSettings, AL_TStreamSettings const& tStreamSettings, AL_TDecSettings const& tDecSettings)
 {
-  AL_TPicFormat& tPicFormat = tUserOutputSettings.tPicFormat;
-
-  /* Chroma mode */
-  if(AL_CHROMA_MAX_ENUM == tPicFormat.eChromaMode)
-    tPicFormat.eChromaMode = tStreamSettings.eChroma;
-
-  /* Bitdepth */
-
-  bool bUserProvidedExplicitBitdepth =
-    (tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_FIRST) &&
-    (tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_ALLOC) &&
-    (tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_STREAM);
-
-  if(!bUserProvidedExplicitBitdepth)
-    tPicFormat.uBitDepth = tStreamSettings.iBitDepth;
-
-  /* Plane mode */
-  if(AL_PLANE_MODE_MAX_ENUM == tPicFormat.ePlaneMode)
-    tPicFormat.ePlaneMode = GetInternalBufPlaneMode(tPicFormat.eChromaMode);
-
-  if(AL_COMPONENT_ORDER_MAX_ENUM == tPicFormat.eComponentOrder)
   {
-    tPicFormat.eComponentOrder = AL_COMPONENT_ORDER_YUV;
+    /* Chroma mode */
+    if(AL_CHROMA_MAX_ENUM == tUserOutputSettings.tPicFormat.eChromaMode)
+      tUserOutputSettings.tPicFormat.eChromaMode = tStreamSettings.eChroma;
+
+    /* Bitdepth */
+    bool bUserProvidedExplicitBitdepth =
+      (tUserOutputSettings.tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_FIRST) &&
+      (tUserOutputSettings.tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_ALLOC) &&
+      (tUserOutputSettings.tPicFormat.uBitDepth != (uint8_t)OUTPUT_BD_STREAM);
+
+    if(!bUserProvidedExplicitBitdepth)
+      tUserOutputSettings.tPicFormat.uBitDepth = tStreamSettings.iBitDepth;
+
+    /* Plane mode */
+    if(AL_PLANE_MODE_MAX_ENUM == tUserOutputSettings.tPicFormat.ePlaneMode)
+      tUserOutputSettings.tPicFormat.ePlaneMode = GetInternalBufPlaneMode(tUserOutputSettings.tPicFormat.eChromaMode);
+
+    /* Component order */
+
+    if(AL_COMPONENT_ORDER_MAX_ENUM == tUserOutputSettings.tPicFormat.eComponentOrder)
+    {
+      tUserOutputSettings.tPicFormat.eComponentOrder = AL_COMPONENT_ORDER_YUV;
+    }
+
   }
 
   tUserOutputSettings.tPicFormat.bCompressed = IsOutputStorageModeCompressed(tUserOutputSettings, tDecSettings.bFrameBufferCompression);
-
   tUserOutputSettings.tPicFormat.eStorageMode = GetMainOutputStorageMode(tUserOutputSettings, tDecSettings.eFBStorageMode);
 
   if(IsTile(tUserOutputSettings.tPicFormat.eStorageMode))
@@ -769,6 +783,7 @@ static void SetDecOutputSettings(AL_TDecOutputSettings& tUserOutputSettings, AL_
 /******************************************************************************/
 AL_ERR DecoderContext::SetupBaseDecoderPool(int32_t iBufferNumber, AL_TStreamSettings const* pStreamSettings, AL_TCropInfo const* pCropInfo)
 {
+  uint8_t const uLayerID = 0;
   auto lockDisplay = LockDisplay();
 
   SetDecOutputSettings(*pUserOutputSettings, *pStreamSettings, *pDecSettings);
@@ -784,22 +799,22 @@ AL_ERR DecoderContext::SetupBaseDecoderPool(int32_t iBufferNumber, AL_TStreamSet
   AL_TCropInfo pUserCropInfo = *pCropInfo;
 
   AL_TDimension outputDim = pStreamSettings->tDim;
-  ShowStreamInfo(iBufferNumber, iBufferSize, pStreamSettings, &pUserCropInfo, AL_GetFourCC(pUserOutputSettings->tPicFormat), outputDim);
+  ShowStreamInfo(iBufferNumber, iBufferSize, pStreamSettings, &pUserCropInfo, AL_GetFourCC(&pUserOutputSettings->tPicFormat), outputDim);
 
-  if(tBaseBufPool.IsInit())
+  if(tBaseBufPool[uLayerID].IsInit())
     return AL_SUCCESS;
 
   /* Create the buffers */
   int32_t iNumBuf = iBufferNumber + uDefaultNumBuffersHeldByNextComponent;
 
-  if(!tBaseBufPool.Init(pAllocator, iNumBuf, "decoded picture buffer"))
+  if(!tBaseBufPool[uLayerID].Init(pAllocator, iNumBuf, "decoded picture buffer"))
     return AL_ERR_NO_MEMORY;
 
   // Attach the metas + push to decoder
   // ----------------------------------
   for(int32_t i = 0; i < iNumBuf; ++i)
   {
-    auto pDecPict = tBaseBufPool.GetSharedBuffer(AL_EBufMode::AL_BUF_MODE_NONBLOCK);
+    auto pDecPict = tBaseBufPool[uLayerID].GetSharedBuffer(AL_EBufMode::AL_BUF_MODE_NONBLOCK);
 
     if(!pDecPict)
       throw runtime_error("pDecPict is null");
@@ -807,7 +822,12 @@ AL_ERR DecoderContext::SetupBaseDecoderPool(int32_t iBufferNumber, AL_TStreamSet
     AL_Buffer_Cleanup(pDecPict.get());
 
     AttachMetaDataToBaseDecoderRecBuffer(pStreamSettings->tDim, pDecPict.get());
-    bool const bAdded = AL_Decoder_PutDisplayPicture(GetBaseDecoderHandle(), pDecPict.get());
+
+    bool bAdded;
+
+    {
+      bAdded = AL_Decoder_PutDisplayPicture(GetBaseDecoderHandle(), pDecPict.get());
+    }
 
     if(!bAdded)
       throw runtime_error("bAdded must be true");
@@ -897,6 +917,7 @@ void DisplayManager::ProcessFrame(AL_TBuffer& tRecBuf, AL_TInfoDecode info, int3
   if(tOutFourCC == FOURCC(NULL))
   {
     AL_EPlaneMode ePlaneMode = AL_PLANE_MODE_PLANAR;
+    bool bMSB = tRecPicFormat.bMSB;
 
     if(tRecPicFormat.bMSB && (tRecPicFormat.eChromaMode == AL_CHROMA_4_2_0 || tRecPicFormat.eChromaMode == AL_CHROMA_4_2_2))
       ePlaneMode = AL_PLANE_MODE_SEMIPLANAR;
@@ -912,10 +933,10 @@ void DisplayManager::ProcessFrame(AL_TBuffer& tRecBuf, AL_TInfoDecode info, int3
       eConvCompOrder,
       AL_SAMPLE_PACK_MODE_BYTE,
       false,
-      tRecPicFormat.bMSB
+      bMSB
     };
 
-    tOutFourCC = AL_GetFourCC(tConvPicFormat);
+    tOutFourCC = AL_GetFourCC(&tConvPicFormat);
   }
   else if(tOutFourCC == FOURCC(hard))
   {
@@ -1113,8 +1134,15 @@ void DecoderContext::ReceiveFrameToDisplayFrom(DeviceType eDevice, AL_TBuffer* p
           if(err == AL_WARN_CONCEAL_DETECT || err == AL_WARN_HW_CONCEAL_DETECT || err == AL_WARN_INVALID_ACCESS_UNIT_STRUCTURE)
             iNumFrameConceal++;
 
-          if(bIsBaseDecoder && !AL_Decoder_PutDisplayPicture(GetDecoderHandle(eDevice), pFrame))
-            throw runtime_error("bAdded must be true");
+          if(bIsBaseDecoder)
+          {
+            bool bAdded;
+
+            bAdded = AL_Decoder_PutDisplayPicture(GetDecoderHandle(eDevice), pFrame);
+
+            if(!bAdded)
+              throw runtime_error("bAdded must be true");
+          }
         }
       }
     }
@@ -1271,7 +1299,7 @@ struct AsyncFileInput final
   AsyncFileInput(void);
   ~AsyncFileInput(void);
   void Init(AL_HDecoder hDec_, BufPool& bufPool_, EndOfInputCallBack endOfInputCB_, PushBufferCallBack pushBufferCB_);
-  void ConfigureStreamInput(string const& sPath, string const& sPathSplitSizes, bool bSplitInput, AL_ECodec eCodec, bool bVclSplit);
+  void ConfigureStreamInput(string const& sPath, string const& sPathSplitSizes, bool bSplitInput, AL_ECodec eCodec, bool bVclSplit, EInputContainer eContainer);
   void Start();
 
 private:
@@ -1314,7 +1342,7 @@ void AsyncFileInput::Init(AL_HDecoder hDec, BufPool& bufPool, EndOfInputCallBack
 }
 
 /******************************************************************************/
-void AsyncFileInput::ConfigureStreamInput(string const& sPath, string const& sPathSplitSizes, bool bSplitInput, AL_ECodec eCodec, bool bVclSplit)
+void AsyncFileInput::ConfigureStreamInput(string const& sPath, string const& sPathSplitSizes, bool bSplitInput, AL_ECodec eCodec, bool bVclSplit, EInputContainer eContainer)
 {
   (void)eCodec;
   (void)sPathSplitSizes;
@@ -1325,6 +1353,12 @@ void AsyncFileInput::ConfigureStreamInput(string const& sPath, string const& sPa
   {
     OpenInput(ifFileSizes, sPathSplitSizes, false);
     m_StreamLoader.reset(new SplitInputFromSizes(ifFileSizes));
+  }
+
+  if(eContainer == EInputContainer::Heif)
+  {
+    m_StreamLoader.reset(new HeifLoader(eCodec));
+    return;
   }
 
   if(bSplitInput)
@@ -1520,7 +1554,7 @@ void SafeRunChannelMain(WorkerConfig& w)
   if(config.UseBaseDecoder())
   {
     auto hDec = tDecCtx.GetBaseDecoderHandle();
-    AL_Decoder_SetParam(hDec, w.useBoards->at(DEVICE_BASE_DECODER) ? "Fpga" : "Ref", config.iTraceIdx, config.iTraceNumber, config.ipCtrlMode == AL_EIpCtrlMode::AL_IPCTRL_MODE_TRACE);
+    AL_Decoder_SetParam(hDec, w.useBoards->at(DEVICE_BASE_DECODER) ? "Fpga" : "Ref", config.iTraceIdx, config.iTraceNumber, config.ipCtrlMode == AL_EIpCtrlMode::AL_IPCTRL_MODE_TRACE, config.bOutputTraceOnly);
   }
 
   // Parametrization of the lcevc decoder for traces
@@ -1572,7 +1606,7 @@ void SafeRunChannelMain(WorkerConfig& w)
 
     producer.Init(tDecCtx.GetBaseDecoderHandle(), tInputPool, AL_Decoder_Flush, AL_Decoder_PushStreamBuffer);
 
-    producer.ConfigureStreamInput(config.sIn, config.sSplitSizesFile, config.tDecSettings.eInputMode == AL_DEC_SPLIT_INPUT, eCodec, config.tDecSettings.eDecUnit == AL_VCL_NAL_UNIT);
+    producer.ConfigureStreamInput(config.sIn, config.sSplitSizesFile, config.tDecSettings.eInputMode == AL_DEC_SPLIT_INPUT, eCodec, config.tDecSettings.eDecUnit == AL_VCL_NAL_UNIT, config.eContainer);
     producer.Start();
 
     auto const maxWait = config.iTimeoutInSeconds * 1000;
