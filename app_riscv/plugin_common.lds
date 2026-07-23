@@ -15,6 +15,10 @@ PHDRS
 
 SECTIONS
 {
+  /DISCARD/ : {
+    *(.note.gnu.build-id)
+  }
+
   . = ORIGIN(RAM);
 
   .text_plugin : ALIGN(4) {
