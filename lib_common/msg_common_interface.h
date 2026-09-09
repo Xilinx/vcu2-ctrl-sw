@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #define DECLARE_FULL_REQUEST(s) \
 struct s ## _full { \
   struct msg_interface_header header; \
@@ -87,7 +89,7 @@ DECLARE_FULL_REPLY(msg_interface_perf_info_reply);
 
 struct msg_interface_write_req {
   int32_t fd;
-  int32_t len;
+  uint32_t len;
   /* payload follow */
 };
 DECLARE_FULL_REQUEST(msg_interface_write_req);

@@ -78,6 +78,12 @@
 #ifndef AL_ENC_CORE_MAX_WIDTH
 #define AL_ENC_CORE_MAX_WIDTH 4096
 #endif
+#ifndef AL_DEC_MAX_WIDTH
+#define AL_DEC_MAX_WIDTH 4096
+#endif
+#ifndef AL_DEC_MAX_HEIGHT
+#define AL_DEC_MAX_HEIGHT 16384
+#endif
 #ifndef AL_ENC_CORE_MAX_WIDTH_JPEG
 #define AL_ENC_CORE_MAX_WIDTH_JPEG 16384
 #endif

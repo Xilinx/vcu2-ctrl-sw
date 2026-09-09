@@ -14,6 +14,10 @@
 #define AL_AV2_MAX_NUM_MLAYERS (8)
 #define AL_AV2_OPERATING_POINT_BITS (5)
 #define AL_AV2_MAX_NUM_OPERATING_POINTS (1 << AL_AV2_OPERATING_POINT_BITS)
+#define AL_AV2_MAX_NUM_STREAMS (4)
+#define AL_AV2_MAX_NUM_OPS_ID (16)
+#define AL_AV2_MAX_NUM_OP_IN_OPS (7)
+#define AL_AV2_GLOBAL_XLAYER_ID (31)
 
 // Obu linked params
 #define AL_AV2_MAX_SEQ_NUM (16)
@@ -23,371 +27,372 @@
 #define AL_AV2_BUFFER_POOL_MAX_SIZE (10)
 
 // Inter frame....
-#define AV2_REFS_PER_FRAME (7)
-#define AV2_REGULAR_REF_FRAMES (AV2_REFS_PER_FRAME + 1)
-#define AV2_MAX_EXTRA_REF_FRAMES (8)
-#define AV2_NUM_REF_FRAMES (AV2_REGULAR_REF_FRAMES + AV2_MAX_EXTRA_REF_FRAMES)
-#define AV2_REFRESH_FRAME_ALL ((1 << AV2_NUM_REF_FRAMES) - 1)
-#define AV2_MAX_REF_MV_STACK_SIZE (6)
-#define AV2_MAX_REF_BV_STACK_SIZE (4)
-#define AV2_MFMV_STACK_SIZE (4)
-#define AV2_TIP_MFMV_STACK_SIZE (3)
-#define AV2_MAX_FRAME_DISTANCE_FOR_PREDICTION (31)
+#define AL_AV2_REFS_PER_FRAME (7)
+#define AL_AV2_REGULAR_REF_FRAMES (AL_AV2_REFS_PER_FRAME + 1)
+#define AL_AV2_MAX_EXTRA_REF_FRAMES (8)
+#define AL_AV2_NUM_REF_FRAMES (AL_AV2_REGULAR_REF_FRAMES + AL_AV2_MAX_EXTRA_REF_FRAMES)
+#define AL_AV2_NUM_LONGTERM_REF_FRAMES (8)
+#define AL_AV2_REFRESH_FRAME_ALL ((1 << AL_AV2_NUM_REF_FRAMES) - 1)
+#define AL_AV2_MAX_REF_MV_STACK_SIZE (6)
+#define AL_AV2_MAX_REF_BV_STACK_SIZE (4)
+#define AL_AV2_MFMV_STACK_SIZE (4)
+#define AL_AV2_TIP_MFMV_STACK_SIZE (3)
+#define AL_AV2_MAX_FRAME_DISTANCE_FOR_PREDICTION (31)
 
 // global_motion
-#define AV2_NUM_GLOBAL_MOTION_PARAMS (6)
-#define AV2_WARPEDMODEL_PREC_BITS (16)
-#define AV2_GM_TRANS_PREC_BITS (3)
-#define AV2_GM_TRANS_PREC_DIFF (AV2_WARPEDMODEL_PREC_BITS - AV2_GM_TRANS_PREC_BITS)
-#define AV2_GM_ALPHA_PREC_BITS (10)
-#define AV2_GM_ALPHA_PREC_DIFF (AV2_WARPEDMODEL_PREC_BITS - AV2_GM_ALPHA_PREC_BITS)
-#define AV2_GM_ABS_TRANS_BITS (14)
-#define AV2_GM_ABS_ALPHA_BITS (9)
-#define AV2_GM_TRANS_MAX ((1 << AV2_GM_ABS_TRANS_BITS) - 1)
-#define AV2_GM_ALPHA_MAX ((1 << AV2_GM_ABS_ALPHA_BITS) - 1)
-#define AV2_GM_TRANS_MIN (-(AV2_GM_TRANS_MAX))
-#define AV2_GM_ALPHA_MIN (-(AV2_GM_ALPHA_MAX))
+#define AL_AV2_NUM_GLOBAL_MOTION_PARAMS (6)
+#define AL_AV2_WARPEDMODEL_PREC_BITS (16)
+#define AL_AV2_GM_TRANS_PREC_BITS (3)
+#define AL_AV2_GM_TRANS_PREC_DIFF (AL_AV2_WARPEDMODEL_PREC_BITS - AL_AV2_GM_TRANS_PREC_BITS)
+#define AL_AV2_GM_ALPHA_PREC_BITS (10)
+#define AL_AV2_GM_ALPHA_PREC_DIFF (AL_AV2_WARPEDMODEL_PREC_BITS - AL_AV2_GM_ALPHA_PREC_BITS)
+#define AL_AV2_GM_ABS_TRANS_BITS (14)
+#define AL_AV2_GM_ABS_ALPHA_BITS (9)
+#define AL_AV2_GM_TRANS_MAX ((1 << AL_AV2_GM_ABS_TRANS_BITS) - 1)
+#define AL_AV2_GM_ALPHA_MAX ((1 << AL_AV2_GM_ABS_ALPHA_BITS) - 1)
+#define AL_AV2_GM_TRANS_MIN (-(AL_AV2_GM_TRANS_MAX))
+#define AL_AV2_GM_ALPHA_MIN (-(AL_AV2_GM_ALPHA_MAX))
 
 // Quant....
-#define AV2_QINDEX_BITS_UNEXT (8)
-#define AV2_QINDEX_BITS (9)
-#define AV2_DELTA_DCQUANT_BITS (5)
-#define AV2_DELTA_DCQUANT_MAX (1 << (AV2_DELTA_DCQUANT_BITS - 2))
-#define AV2_DELTA_DCQUANT_MIN (AV2_DELTA_DCQUANT_MAX - (1 << AV2_DELTA_DCQUANT_BITS) + 1)
-#define AV2_QM_LEVEL_BITS (4)
-#define AV2_NUM_QM_LEVELS (1 << AV2_QM_LEVEL_BITS)
-#define AV2_NUM_CUSTOM_QMS (15)
+#define AL_AV2_QINDEX_BITS_UNEXT (8)
+#define AL_AV2_QINDEX_BITS (9)
+#define AL_AV2_DELTA_DCQUANT_BITS (5)
+#define AL_AV2_DELTA_DCQUANT_MAX (1 << (AL_AV2_DELTA_DCQUANT_BITS - 2))
+#define AL_AV2_DELTA_DCQUANT_MIN (AL_AV2_DELTA_DCQUANT_MAX - (1 << AL_AV2_DELTA_DCQUANT_BITS) + 1)
+#define AL_AV2_QM_LEVEL_BITS (4)
+#define AL_AV2_NUM_QM_LEVELS (1 << AL_AV2_QM_LEVEL_BITS)
+#define AL_AV2_NUM_CUSTOM_QMS (15)
 
-#define AV2_HEADERS_SIZE_PER_MI (48)
-#define AV2_PRIMARY_REF_CHOOSE (8)
+#define AL_AV2_HEADERS_SIZE_PER_MI (48)
+#define AL_AV2_PRIMARY_REF_CHOOSE (8)
 
 // GDF : Guided detail filter ....
-#define AV2_GDF_MIN_SIZE (128)
-#define AV2_GDF_TEST_STRIPE_OFF (8)
+#define AL_AV2_GDF_MIN_SIZE (128)
+#define AL_AV2_GDF_TEST_STRIPE_OFF (8)
 
 // Segments
-#define AV2_MAX_SEGMENTS (16)
-#define AV2_MAXQ_8_BITS (255)
-#define AV2_MAXQ_OFFSET (24)
-#define AV2_MAXQ_10_BITS (AV2_MAXQ_8_BITS + 2 * AV2_MAXQ_OFFSET)
-#define AV2_MAXQ_12_BITS (AV2_MAXQ_8_BITS + 4 * AV2_MAXQ_OFFSET)
+#define AL_AV2_MAX_SEGMENTS (16)
+#define AL_AV2_MAXQ_8_BITS (255)
+#define AL_AV2_MAXQ_OFFSET (24)
+#define AL_AV2_MAXQ_10_BITS (AL_AV2_MAXQ_8_BITS + 2 * AL_AV2_MAXQ_OFFSET)
+#define AL_AV2_MAXQ_12_BITS (AL_AV2_MAXQ_8_BITS + 4 * AL_AV2_MAXQ_OFFSET)
 
 // LR
-#define AV2_WIENER_NS_CHROMA_COEFFS 18
-#define AV2_WIENER_NS_CLASSES 16
-#define AV2_RESTORATION_TILESIZE_MAX 512
-#define AV2_WIENER_NS_LUMA_COEFFS 16
-#define AV2_WIENER_NS_SHORT_COEFFS 6
-#define AV2_LR_BANK_SIZE 4
-#define AV2_NUM_PC_WIENER_LUT_CLASSES 256
-#define AV2_MAX_FILTER_CLASSES 16
-#define AV2_PC_WIENER_PREC_BITS 7
-#define AV2_WIENER_NS_PREC_BITS 7
-#define AV2_NUM_PC_WIENER_FILTERS 64
-#define AV2_PC_WIENER_COEFFS 13
+#define AL_AV2_WIENER_NS_CHROMA_COEFFS 18
+#define AL_AV2_WIENER_NS_CLASSES 16
+#define AL_AV2_RESTORATION_TILESIZE_MAX 512
+#define AL_AV2_WIENER_NS_LUMA_COEFFS 16
+#define AL_AV2_WIENER_NS_SHORT_COEFFS 6
+#define AL_AV2_LR_BANK_SIZE 4
+#define AL_AV2_NUM_PC_WIENER_LUT_CLASSES 256
+#define AL_AV2_MAX_FILTER_CLASSES 16
+#define AL_AV2_PC_WIENER_PREC_BITS 7
+#define AL_AV2_WIENER_NS_PREC_BITS 7
+#define AL_AV2_NUM_PC_WIENER_FILTERS 64
+#define AL_AV2_PC_WIENER_COEFFS 13
 
 // Reference frames
-#define AV2_RESTRICTED_OH -1
+#define AL_AV2_RESTRICTED_OH -1
 
-#define AV2_MI_SIZE (4)
-#define AV2_MI_SIZE_LOG2 (2)
-#define AV2_MAX_ASPECT_RATIO (8)
-#define AV2_MAX_TX_SCAN_SIZE (8 * 8)
-#define AV2_CDF_MAX_AVG_BUF (8)
+#define AL_AV2_MI_SIZE (4)
+#define AL_AV2_MI_SIZE_LOG2 (2)
+#define AL_AV2_MAX_ASPECT_RATIO (8)
+#define AL_AV2_MAX_TX_SCAN_SIZE (8 * 8)
+#define AL_AV2_CDF_MAX_AVG_BUF (8)
 
 // CCSO
-#define AV2_CCSO_INPUT_INTERVAL (3)
-#define AV2_CCSO_LUMA_SIZE_LOG2 (8)
-#define AV2_CCSO_BAND_NUM (64)
+#define AL_AV2_CCSO_INPUT_INTERVAL (3)
+#define AL_AV2_CCSO_LUMA_SIZE_LOG2 (8)
+#define AL_AV2_CCSO_BAND_NUM (64)
 
 // CDEF
 
-#define AV2_CDEF_STRENGTH_INDEX0_CTX (4)
-#define AV2_CDEF_ON_SKIP_TXFM_DISABLED (8)
-#define AV2_CDEF_ON_SKIP_TXFM_ALWAYS_ON (1)
-#define AV2_CDEF_ON_SKIP_TXFM_ADAPTIVE (2)
+#define AL_AV2_CDEF_STRENGTH_INDEX0_CTX (4)
+#define AL_AV2_CDEF_ON_SKIP_TXFM_DISABLED (8)
+#define AL_AV2_CDEF_ON_SKIP_TXFM_ALWAYS_ON (1)
+#define AL_AV2_CDEF_ON_SKIP_TXFM_ADAPTIVE (2)
 
 // MV Field description
-#define AV2_MVF_MASK_EMPTY (0)
-#define AV2_MVF_MASK_FWD (1)
-#define AV2_MVF_MASK_BWD (2)
-#define AV2_MVF_MASK_FWD_THEN_BWD (4)
-#define AV2_MVF_MASK_BWD_THEN_FWD (5)
+#define AL_AV2_MVF_MASK_EMPTY (0)
+#define AL_AV2_MVF_MASK_FWD (1)
+#define AL_AV2_MVF_MASK_BWD (2)
+#define AL_AV2_MVF_MASK_FWD_THEN_BWD (4)
+#define AL_AV2_MVF_MASK_BWD_THEN_FWD (5)
 
-#define AV2_DIV_LUT_NUM (129)
-#define AV2_DIV_LUT_PREC_BITS (9)
-#define AV2_DIV_LUT_BITS (7)
+#define AL_AV2_DIV_LUT_NUM (129)
+#define AL_AV2_DIV_LUT_PREC_BITS (9)
+#define AL_AV2_DIV_LUT_BITS (7)
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_CHROMA_FORMAT_420,
-  AV2_CHROMA_FORMAT_400,
-  AV2_CHROMA_FORMAT_444,
-  AV2_CHROMA_FORMAT_422,
-  AV2_NUM_CHROMA_FORMAT,
+  AL_AV2_CHROMA_FORMAT_420,
+  AL_AV2_CHROMA_FORMAT_400,
+  AL_AV2_CHROMA_FORMAT_444,
+  AL_AV2_CHROMA_FORMAT_422,
+  AL_AV2_NUM_CHROMA_FORMAT,
 }AL_EAv2ChromaFormatIdc;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_CSP_LEFT,
-  AV2_CSP_CENTER,
-  AV2_CSP_TOPLEFT,
-  AV2_CSP_TOP,
-  AV2_CSP_BOTTOMLEFT,
-  AV2_CSP_BOTTOM,
-  AV2_CSP_UNSPECIFIED,
+  AL_AV2_CSP_LEFT,
+  AL_AV2_CSP_CENTER,
+  AL_AV2_CSP_TOPLEFT,
+  AL_AV2_CSP_TOP,
+  AL_AV2_CSP_BOTTOMLEFT,
+  AL_AV2_CSP_BOTTOM,
+  AL_AV2_CSP_UNSPECIFIED,
 }AL_EAv2ChromaSamplePosition;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_METADATA_LAYER_UNSPECIFIED,
-  AV2_METADATA_LAYER_GLOBAL,
-  AV2_METADATA_LAYER_CURRENT,
-  AV2_METADATA_LAYER_VALUES,
+  AL_AV2_METADATA_LAYER_UNSPECIFIED,
+  AL_AV2_METADATA_LAYER_GLOBAL,
+  AL_AV2_METADATA_LAYER_CURRENT,
+  AL_AV2_METADATA_LAYER_VALUES,
 }AL_EAv2MetadataLayerIdc;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_METADATA_TYPE_RESERVED,
-  AV2_METADATA_TYPE_HDR_CLL,
-  AV2_METADATA_TYPE_HDR_MDCV,
-  AV2_METADATA_TYPE_ITUT_T35,
-  AV2_METADATA_TYPE_TIMECODE,
-  AV2_METADATA_TYPE_DECODED_FRAME_HASH,
-  AV2_METADATA_TYPE_BANDING_HINTS,
-  AV2_METADATA_TYPE_ICC_PROFILE,
-  AV2_METADATA_TYPE_SCAN_TYPE,
-  AV2_METADATA_TYPE_TEMPORAL_POINT_INFO,
-  AV2_METADATA_TYPE_USER_DATA_UNREGISTERED,
+  AL_AV2_METADATA_TYPE_RESERVED,
+  AL_AV2_METADATA_TYPE_HDR_CLL,
+  AL_AV2_METADATA_TYPE_HDR_MDCV,
+  AL_AV2_METADATA_TYPE_ITUT_T35,
+  AL_AV2_METADATA_TYPE_TIMECODE,
+  AL_AV2_METADATA_TYPE_DECODED_FRAME_HASH,
+  AL_AV2_METADATA_TYPE_BANDING_HINTS,
+  AL_AV2_METADATA_TYPE_ICC_PROFILE,
+  AL_AV2_METADATA_TYPE_SCAN_TYPE,
+  AL_AV2_METADATA_TYPE_TEMPORAL_POINT_INFO,
+  AL_AV2_METADATA_TYPE_USER_DATA_UNREGISTERED,
 }AL_EAv2MetadataType;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_SIMPLE = 0,
-  AV2_INTERINTRA = 1,
-  AV2_LOCALWARP = 2,
-  AV2_DELTAWARP = 3,
-  AV2_EXTENDWARP = 4,
-  AV2_MOTION_MODES = 5
+  AL_AV2_SIMPLE = 0,
+  AL_AV2_INTERINTRA = 1,
+  AL_AV2_LOCALWARP = 2,
+  AL_AV2_DELTAWARP = 3,
+  AL_AV2_EXTENDWARP = 4,
+  AL_AV2_MOTION_MODES = 5
 }AL_EAv2CompensationMode;
 
 /*****************************************************************************
-   \brief AV1 Motion Transformation Type
+   \brief AV2 Motion Transformation Type
 *****************************************************************************/
 typedef enum
 {
-  AV2_IDENTITY,
-  AV2_ROTZOOM,
-  AV2_AFFINE,
-  AV2_TRANS_TYPES
+  AL_AV2_IDENTITY,
+  AL_AV2_ROTZOOM,
+  AL_AV2_AFFINE,
+  AL_AV2_TRANS_TYPES
 }EAv2MotionTransformationType;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_TIP_FRAME_DISABLED = 0,
-  AV2_TIP_FRAME_AS_REF = 1,
-  AV2_TIP_FRAME_AS_OUTPUT = 2,
+  AL_AV2_TIP_FRAME_DISABLED = 0,
+  AL_AV2_TIP_FRAME_AS_REF = 1,
+  AL_AV2_TIP_FRAME_AS_OUTPUT = 2,
 }AL_EAv2TipFrameMode;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_GDF_MODE_DISABLED = 0,
-  AV2_GDF_MODE_ENABLED = 1,
-  AV2_GDF_MODE_ENABLED_PER_BLOCK = 2,
+  AL_AV2_GDF_MODE_DISABLED = 0,
+  AL_AV2_GDF_MODE_ENABLED = 1,
+  AL_AV2_GDF_MODE_ENABLED_PER_BLOCK = 2,
 }AL_EAv2GdfMode;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_REFRESH_FRAME_CONTEXT_DISABLED,
-  AV2_REFRESH_FRAME_CONTEXT_BACKWARD,
+  AL_AV2_REFRESH_FRAME_CONTEXT_DISABLED,
+  AL_AV2_REFRESH_FRAME_CONTEXT_BACKWARD,
 }AL_EAv2RefreshContextMode;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_TCQ_DISABLE = 0,
-  AV2_TCQ_8ST = 1,
-  AV2_TCQ_8ST_FR = 2
+  AL_AV2_TCQ_DISABLE = 0,
+  AL_AV2_TCQ_8ST = 1,
+  AL_AV2_TCQ_8ST_FR = 2
 }AL_EAv2TcqMode;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_MV_PRECISION_EIGHT_PEL,
-  AV2_MV_PRECISION_FOUR_PEL,
-  AV2_MV_PRECISION_TWO_PEL,
-  AV2_MV_PRECISION_ONE_PEL,
-  AV2_MV_PRECISION_HALF_PEL,
-  AV2_MV_PRECISION_QUARTER_PEL,
-  AV2_MV_PRECISION_EIGHTH_PEL,
-  AV2_NUM_MV_PRECISIONS,
+  AL_AV2_MV_PRECISION_EIGHT_PEL,
+  AL_AV2_MV_PRECISION_FOUR_PEL,
+  AL_AV2_MV_PRECISION_TWO_PEL,
+  AL_AV2_MV_PRECISION_ONE_PEL,
+  AL_AV2_MV_PRECISION_HALF_PEL,
+  AL_AV2_MV_PRECISION_QUARTER_PEL,
+  AL_AV2_MV_PRECISION_EIGHTH_PEL,
+  AL_AV2_NUM_MV_PRECISIONS,
 }AL_EAv2FrameMvPrecision;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_FILTER_INTERPOLATION_EIGHTTAP,
-  AV2_FILTER_INTERPOLATION_EIGHTTAP_SMOOTH,
-  AV2_FILTER_INTERPOLATION_EIGHTTAP_SHARP,
-  AV2_FILTER_INTERPOLATION_BILINEAR,
-  AV2_FILTER_INTERPOLATION_SWITCHABLE
+  AL_AV2_FILTER_INTERPOLATION_EIGHTTAP,
+  AL_AV2_FILTER_INTERPOLATION_EIGHTTAP_SMOOTH,
+  AL_AV2_FILTER_INTERPOLATION_EIGHTTAP_SHARP,
+  AL_AV2_FILTER_INTERPOLATION_BILINEAR,
+  AL_AV2_FILTER_INTERPOLATION_SWITCHABLE
 }AL_EAv2InterpolationFilter;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_OPTICAL_FILTER_REFINE_NONE,
-  AV2_OPTICAL_FILTER_REFINE_SWITCHABLE,
-  AV2_OPTICAL_FILTER_REFINE_ALL,
-  AV2_OPTICAL_FILTER_REFINE_AUTO,
+  AL_AV2_OPTICAL_FILTER_REFINE_NONE,
+  AL_AV2_OPTICAL_FILTER_REFINE_SWITCHABLE,
+  AL_AV2_OPTICAL_FILTER_REFINE_ALL,
+  AL_AV2_OPTICAL_FILTER_REFINE_AUTO,
 }AL_EAv2OpticalFilterRefine;
 
 /*****************************************************************************/
 typedef enum
 {
-  AV2_DRL_REORDER_DISABLED,
-  AV2_DRL_REORDER_CONSTRAINT,
-  AV2_DRL_REORDER_ALWAYS,
+  AL_AV2_DRL_REORDER_DISABLED,
+  AL_AV2_DRL_REORDER_CONSTRAINT,
+  AL_AV2_DRL_REORDER_ALWAYS,
 }AL_EAv2DrlReorder;
 
 /*****************************************************************************/
 typedef enum AL_EAv2TxSize
 {
-  AV2_TX_4X4,
-  AV2_TX_8X8,
-  AV2_TX_16X16,
-  AV2_TX_32X32,
-  AV2_TX_64X64,
-  AV2_TX_4X8,
-  AV2_TX_8X4,
-  AV2_TX_8X16,
-  AV2_TX_16X8,
-  AV2_TX_16X32,
-  AV2_TX_32X16,
-  AV2_TX_32X64,
-  AV2_TX_64X32,
-  AV2_TX_4X16,
-  AV2_TX_16X4,
-  AV2_TX_8X32,
-  AV2_TX_32X8,
-  AV2_TX_16X64,
-  AV2_TX_64X16,
-  AV2_TX_4X32,
-  AV2_TX_32X4,
-  AV2_TX_8X64,
-  AV2_TX_64X8,
-  AV2_TX_4X64,
-  AV2_TX_64X4,
-  AV2_TX_MAX,
-  AV2_TX_SIZES_ALL = AV2_TX_MAX,
-  AV2_TX_INVALID = 255
+  AL_AV2_TX_4X4,
+  AL_AV2_TX_8X8,
+  AL_AV2_TX_16X16,
+  AL_AV2_TX_32X32,
+  AL_AV2_TX_64X64,
+  AL_AV2_TX_4X8,
+  AL_AV2_TX_8X4,
+  AL_AV2_TX_8X16,
+  AL_AV2_TX_16X8,
+  AL_AV2_TX_16X32,
+  AL_AV2_TX_32X16,
+  AL_AV2_TX_32X64,
+  AL_AV2_TX_64X32,
+  AL_AV2_TX_4X16,
+  AL_AV2_TX_16X4,
+  AL_AV2_TX_8X32,
+  AL_AV2_TX_32X8,
+  AL_AV2_TX_16X64,
+  AL_AV2_TX_64X16,
+  AL_AV2_TX_4X32,
+  AL_AV2_TX_32X4,
+  AL_AV2_TX_8X64,
+  AL_AV2_TX_64X8,
+  AL_AV2_TX_4X64,
+  AL_AV2_TX_64X4,
+  AL_AV2_TX_MAX,
+  AL_AV2_TX_SIZES_ALL = AL_AV2_TX_MAX,
+  AL_AV2_TX_INVALID = 255
 }AL_EAv2TxSize;
 
 /************************************************************************/
 typedef enum AL_EAv2BlockSize
 {
-  AV2_BLOCK_4X4,
-  AV2_BLOCK_4X8,
-  AV2_BLOCK_8X4,
-  AV2_BLOCK_8X8,
-  AV2_BLOCK_8X16,
-  AV2_BLOCK_16X8,
-  AV2_BLOCK_16X16,
-  AV2_BLOCK_16X32,
-  AV2_BLOCK_32X16,
-  AV2_BLOCK_32X32,
-  AV2_BLOCK_32X64,
-  AV2_BLOCK_64X32,
-  AV2_BLOCK_64X64,
-  AV2_BLOCK_64X128,
-  AV2_BLOCK_128X64,
-  AV2_BLOCK_128X128,
-  AV2_BLOCK_128X256,
-  AV2_BLOCK_256X128,
-  AV2_BLOCK_256X256,
-  AV2_BLOCK_4X16,
-  AV2_BLOCK_16X4,
-  AV2_BLOCK_8X32,
-  AV2_BLOCK_32X8,
-  AV2_BLOCK_16X64,
-  AV2_BLOCK_64X16,
-  AV2_BLOCK_4X32,
-  AV2_BLOCK_32X4,
-  AV2_BLOCK_8X64,
-  AV2_BLOCK_64X8,
-  AV2_BLOCK_4X64,
-  AV2_BLOCK_64X4,
-  AV2_BLOCK_SIZES,
-  AV2_BLOCK_INVALID = AV2_BLOCK_SIZES
+  AL_AV2_BLOCK_4X4,
+  AL_AV2_BLOCK_4X8,
+  AL_AV2_BLOCK_8X4,
+  AL_AV2_BLOCK_8X8,
+  AL_AV2_BLOCK_8X16,
+  AL_AV2_BLOCK_16X8,
+  AL_AV2_BLOCK_16X16,
+  AL_AV2_BLOCK_16X32,
+  AL_AV2_BLOCK_32X16,
+  AL_AV2_BLOCK_32X32,
+  AL_AV2_BLOCK_32X64,
+  AL_AV2_BLOCK_64X32,
+  AL_AV2_BLOCK_64X64,
+  AL_AV2_BLOCK_64X128,
+  AL_AV2_BLOCK_128X64,
+  AL_AV2_BLOCK_128X128,
+  AL_AV2_BLOCK_128X256,
+  AL_AV2_BLOCK_256X128,
+  AL_AV2_BLOCK_256X256,
+  AL_AV2_BLOCK_4X16,
+  AL_AV2_BLOCK_16X4,
+  AL_AV2_BLOCK_8X32,
+  AL_AV2_BLOCK_32X8,
+  AL_AV2_BLOCK_16X64,
+  AL_AV2_BLOCK_64X16,
+  AL_AV2_BLOCK_4X32,
+  AL_AV2_BLOCK_32X4,
+  AL_AV2_BLOCK_8X64,
+  AL_AV2_BLOCK_64X8,
+  AL_AV2_BLOCK_4X64,
+  AL_AV2_BLOCK_64X4,
+  AL_AV2_BLOCK_SIZES,
+  AL_AV2_BLOCK_INVALID = AL_AV2_BLOCK_SIZES
 }AL_EAv2BlockSize;
 
 /***************************************************************************/
 typedef enum AL_EAv2TxClass
 {
-  AV2_TX_CLASS_2D,
-  AV2_TX_CLASS_HORIZ,
-  AV2_TX_CLASS_VERT,
-  AV2_TX_CLASSES,
+  AL_AV2_TX_CLASS_2D,
+  AL_AV2_TX_CLASS_HORIZ,
+  AL_AV2_TX_CLASS_VERT,
+  AL_AV2_TX_CLASSES,
 }AL_EAv2TxClass;
 
 /***************************************************************************/
-static const AL_EAv2TxSize AV2_ADJUSTED_TX_SIZE[AV2_TX_MAX] =
+static const AL_EAv2TxSize AL_AV2_ADJUSTED_TX_SIZE[AL_AV2_TX_MAX] =
 {
-  AV2_TX_4X4,
-  AV2_TX_8X8,
-  AV2_TX_16X16,
-  AV2_TX_32X32,
-  AV2_TX_32X32,
-  AV2_TX_4X8,
-  AV2_TX_8X4,
-  AV2_TX_8X16,
-  AV2_TX_16X8,
-  AV2_TX_16X32,
-  AV2_TX_32X16,
-  AV2_TX_32X32,
-  AV2_TX_32X32,
-  AV2_TX_4X16,
-  AV2_TX_16X4,
-  AV2_TX_8X32,
-  AV2_TX_32X8,
-  AV2_TX_16X32,
-  AV2_TX_32X16,
-  AV2_TX_4X32,
-  AV2_TX_32X4,
-  AV2_TX_8X32,
-  AV2_TX_32X8,
-  AV2_TX_4X32,
-  AV2_TX_32X4
+  AL_AV2_TX_4X4,
+  AL_AV2_TX_8X8,
+  AL_AV2_TX_16X16,
+  AL_AV2_TX_32X32,
+  AL_AV2_TX_32X32,
+  AL_AV2_TX_4X8,
+  AL_AV2_TX_8X4,
+  AL_AV2_TX_8X16,
+  AL_AV2_TX_16X8,
+  AL_AV2_TX_16X32,
+  AL_AV2_TX_32X16,
+  AL_AV2_TX_32X32,
+  AL_AV2_TX_32X32,
+  AL_AV2_TX_4X16,
+  AL_AV2_TX_16X4,
+  AL_AV2_TX_8X32,
+  AL_AV2_TX_32X8,
+  AL_AV2_TX_16X32,
+  AL_AV2_TX_32X16,
+  AL_AV2_TX_4X32,
+  AL_AV2_TX_32X4,
+  AL_AV2_TX_8X32,
+  AL_AV2_TX_32X8,
+  AL_AV2_TX_4X32,
+  AL_AV2_TX_32X4
 };
 
 /***************************************************************************/
-static const int AV2_TX_WIDTH_LOG2[AV2_TX_MAX] =
+static const int AL_AV2_TX_WIDTH_LOG2[AL_AV2_TX_MAX] =
 {
   2, 3, 4, 5, 6, 2, 3, 3, 4, 4, 5, 5, 6, 2, 4, 3, 5, 4, 6, 2, 5, 3, 6, 2, 6
 };
 
 /*****************************************************************************/
-static const AL_EAv2TxSize AV2_FUNDAMENTAL_TX_SIZE[3] =
+static const AL_EAv2TxSize AL_AV2_FUNDAMENTAL_TX_SIZE[3] =
 {
-  AV2_TX_8X8, AV2_TX_8X4, AV2_TX_4X8
+  AL_AV2_TX_8X8, AL_AV2_TX_8X4, AL_AV2_TX_4X8
 };
 
 /***************************************************************************/
-static const int AV2_TX_WIDTH[AV2_TX_SIZES_ALL] =
+static const int AL_AV2_TX_WIDTH[AL_AV2_TX_SIZES_ALL] =
 {
   4, 8, 16, 32, 64, 4, 8, 8, 16, 16, 32, 32, 64, 4, 16, 8, 32, 16, 64, 4, 32, 8, 64, 4, 64
 };
 
 /***************************************************************************/
-static const int AV2_TX_HEIGHT[AV2_TX_SIZES_ALL] =
+static const int AL_AV2_TX_HEIGHT[AL_AV2_TX_SIZES_ALL] =
 {
   4, 8, 16, 32, 64, 8, 4, 16, 8, 32, 16, 64, 32, 16, 4, 32, 8, 64, 16, 32, 4, 64, 8, 64, 4
 };
@@ -395,32 +400,32 @@ static const int AV2_TX_HEIGHT[AV2_TX_SIZES_ALL] =
 /*****************************************************************************/
 typedef enum
 {
-  AV2_SEG_LVL_ALT_Q,
-  AV2_SEG_LVL_SKIP,
-  AV2_SEG_LVL_GLOBAL_MV,
-  AV2_SEG_LVL_MAX
+  AL_AV2_SEG_LVL_ALT_Q,
+  AL_AV2_SEG_LVL_SKIP,
+  AL_AV2_SEG_LVL_GLOBAL_MV,
+  AL_AV2_SEG_LVL_MAX
 }AL_EAv2SegLvlFeatures;
 
 /*****************************************************************************/
-static const int AV2_SEG_FEATURE_BITS[AV2_SEG_LVL_MAX] =
+static const int AL_AV2_SEG_FEATURE_BITS[AL_AV2_SEG_LVL_MAX] =
 {
   9, 0, 0
 };
 
 /*****************************************************************************/
-static const int AV2_SEG_FEATURE_SIGNED[AV2_SEG_LVL_MAX] =
+static const int AL_AV2_SEG_FEATURE_SIGNED[AL_AV2_SEG_LVL_MAX] =
 {
   1, 0, 0
 };
 
 /*****************************************************************************/
-static const int AV2_SEG_FEATURE_MAX[AV2_SEG_LVL_MAX] =
+static const int AL_AV2_SEG_FEATURE_MAX[AL_AV2_SEG_LVL_MAX] =
 {
-  AV2_MAXQ_12_BITS, 0, 0
+  AL_AV2_MAXQ_12_BITS, 0, 0
 };
 
 /*****************************************************************************/
-static const int AV2_CCSO_QUANT_SZ[4][4] =
+static const int AL_AV2_CCSO_QUANT_SZ[4][4] =
 {
   { 16, 8, 32, 0 },
   { 56, 40, 64, 128 },
@@ -429,48 +434,62 @@ static const int AV2_CCSO_QUANT_SZ[4][4] =
 };
 
 /*****************************************************************************/
-static const int AV2_CCSO_OFFSET[8] =
+static const int AL_AV2_CCSO_OFFSET[8] =
 {
   0, 1, -1, 3, -3, 7, -7, -10
 };
 
 /************************************************************************/
 // Mi_Width_Log2 in the spec (Section 9.2. Conversion tables).
-static const int AV2_MI_WIDTH_LOG2[AV2_BLOCK_SIZES] =
+static const int AL_AV2_MI_WIDTH_LOG2[AL_AV2_BLOCK_SIZES] =
 {
   0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 0, 2, 1, 3, 2, 4, 0, 3, 1, 4, 0, 4
 };
 
 /*****************************************************************************/
-static int const AV2_WARP_PARAM_SHIFT[AV2_NUM_GLOBAL_MOTION_PARAMS] =
+static int8_t const AL_AV2_TILE_WIDTH_SCALING_FACTOR[2][31] =
 {
-  AV2_GM_TRANS_PREC_DIFF, AV2_GM_TRANS_PREC_DIFF, AV2_GM_ALPHA_PREC_DIFF,
-  AV2_GM_ALPHA_PREC_DIFF, AV2_GM_ALPHA_PREC_DIFF, AV2_GM_ALPHA_PREC_DIFF
+  { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
+  { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, -1, -1, -1, -1, -1, -1, -1, -1, -1 }
 };
 
 /*****************************************************************************/
-static int const AV2_WARP_PARAM_MIN[AV2_NUM_GLOBAL_MOTION_PARAMS] =
+static int8_t const AL_AV2_TILE_AREA_SCALING_FACTOR[2][31] =
 {
-  AV2_GM_TRANS_MIN, AV2_GM_TRANS_MIN, AV2_GM_ALPHA_MIN,
-  AV2_GM_ALPHA_MIN, AV2_GM_ALPHA_MIN, AV2_GM_ALPHA_MIN
+  { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
+  { 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 16, 16, 16, 16, 32, 32, 32, 32, -1, -1, -1, -1, -1, -1, -1, -1, -1 }
 };
 
 /*****************************************************************************/
-static int const AV2_WARP_PARAM_MAX[AV2_NUM_GLOBAL_MOTION_PARAMS] =
+static int const AL_AV2_WARP_PARAM_SHIFT[AL_AV2_NUM_GLOBAL_MOTION_PARAMS] =
 {
-  AV2_GM_TRANS_MAX, AV2_GM_TRANS_MAX, AV2_GM_ALPHA_MAX,
-  AV2_GM_ALPHA_MAX, AV2_GM_ALPHA_MAX, AV2_GM_ALPHA_MAX
+  AL_AV2_GM_TRANS_PREC_DIFF, AL_AV2_GM_TRANS_PREC_DIFF, AL_AV2_GM_ALPHA_PREC_DIFF,
+  AL_AV2_GM_ALPHA_PREC_DIFF, AL_AV2_GM_ALPHA_PREC_DIFF, AL_AV2_GM_ALPHA_PREC_DIFF
 };
 
 /*****************************************************************************/
-static int const AV2_DEFAULT_WARP_PARAM[AV2_NUM_GLOBAL_MOTION_PARAMS] =
+static int const AL_AV2_WARP_PARAM_MIN[AL_AV2_NUM_GLOBAL_MOTION_PARAMS] =
 {
-  0, 0, 1 << AV2_WARPEDMODEL_PREC_BITS,
-    0, 0, 1 << AV2_WARPEDMODEL_PREC_BITS
+  AL_AV2_GM_TRANS_MIN, AL_AV2_GM_TRANS_MIN, AL_AV2_GM_ALPHA_MIN,
+  AL_AV2_GM_ALPHA_MIN, AL_AV2_GM_ALPHA_MIN, AL_AV2_GM_ALPHA_MIN
 };
 
 /*****************************************************************************/
-static int const AV2_DIV_LUT[AV2_DIV_LUT_NUM + 1] =
+static int const AL_AV2_WARP_PARAM_MAX[AL_AV2_NUM_GLOBAL_MOTION_PARAMS] =
+{
+  AL_AV2_GM_TRANS_MAX, AL_AV2_GM_TRANS_MAX, AL_AV2_GM_ALPHA_MAX,
+  AL_AV2_GM_ALPHA_MAX, AL_AV2_GM_ALPHA_MAX, AL_AV2_GM_ALPHA_MAX
+};
+
+/*****************************************************************************/
+static int const AL_AV2_DEFAULT_WARP_PARAM[AL_AV2_NUM_GLOBAL_MOTION_PARAMS] =
+{
+  0, 0, 1 << AL_AV2_WARPEDMODEL_PREC_BITS,
+    0, 0, 1 << AL_AV2_WARPEDMODEL_PREC_BITS
+};
+
+/*****************************************************************************/
+static int const AL_AV2_DIV_LUT[AL_AV2_DIV_LUT_NUM + 1] =
 {
   512, 508, 504, 500, 496, 493, 489, 485, 482, 478, 475, 471, 468, 465, 462,
   458, 455, 452, 449, 446, 443, 440, 437, 434, 431, 428, 426, 423, 420, 417,
@@ -486,27 +505,27 @@ static int const AV2_DIV_LUT[AV2_DIV_LUT_NUM + 1] =
 /*****************************************************************************/
 typedef enum AL_EAv2FrameRestorationType
 {
-  AV2_RESTORE_NONE,
-  AV2_RESTORE_PC_WIENER,
-  AV2_RESTORE_WIENER_NONSEP,
-  AV2_RESTORE_SWITCHABLE,
-  AV2_RESTORE_SWITCHABLE_TYPES = AV2_RESTORE_SWITCHABLE
+  AL_AV2_RESTORE_NONE,
+  AL_AV2_RESTORE_PC_WIENER,
+  AL_AV2_RESTORE_WIENER_NONSEP,
+  AL_AV2_RESTORE_SWITCHABLE,
+  AL_AV2_RESTORE_SWITCHABLE_TYPES = AL_AV2_RESTORE_SWITCHABLE
 }AL_EAv2FrameRestorationType;
 
 /*****************************************************************************/
-static const uint8_t AV2_ENCODE_NUM_FILTER_CLASSES[17] =
+static const uint8_t AL_AV2_ENCODE_NUM_FILTER_CLASSES[17] =
 {
   0, 0, 1, 2, 3, 0, 4, 0, 5, 0, 0, 0, 6, 0, 0, 0, 7
 };
 
 /*****************************************************************************/
-static const uint8_t AV2_DECODE_NUM_FILTER_CLASSES[8] =
+static const uint8_t AL_AV2_DECODE_NUM_FILTER_CLASSES[8] =
 {
   1, 2, 3, 4, 6, 8, 12, 16
 };
 
 /*****************************************************************************/
-static const bool AV2_WIENER_NS_TAPS_PRESENT[2][4][AV2_WIENER_NS_CHROMA_COEFFS] =
+static const bool AL_AV2_WIENER_NS_TAPS_PRESENT[2][4][AL_AV2_WIENER_NS_CHROMA_COEFFS] =
 {
   {
     { 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -523,34 +542,34 @@ static const bool AV2_WIENER_NS_TAPS_PRESENT[2][4][AV2_WIENER_NS_CHROMA_COEFFS] 
 };
 
 /*****************************************************************************/
-static const int8_t AV2_WIENER_NS_TAPS_MIN[2][18] =
+static const int8_t AL_AV2_WIENER_NS_TAPS_MIN[2][18] =
 {
   { -24, -24, -14, -14, -16, -16, -8, -8, -8, -8, -8, -8, -8, -8, -8, -8, -8, -8 },
   { -24, -24, -14, -14, -16, -16, -16, -16, -16, -16, -8, -8, -8, -8, -8, -8, -8, -8 }
 };
 
 /*****************************************************************************/
-static const uint8_t AV2_WIENER_NS_TAPS_K[2][18] =
+static const uint8_t AL_AV2_WIENER_NS_TAPS_K[2][18] =
 {
   { 6, 6, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 },
   { 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4 }
 };
 
 /*****************************************************************************/
-static const uint8_t AV2_LR_COEFF_MAX_BIT_SIZE[18] =
+static const uint8_t AL_AV2_LR_COEFF_MAX_BIT_SIZE[18] =
 {
   6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4
 };
 
 /*****************************************************************************/
-static const uint8_t AV2_LR_SHUFFLED_INDEX[64] =
+static const uint8_t AL_AV2_LR_SHUFFLED_INDEX[64] =
 {
   16, 7, 58, 21, 12, 61, 26, 38, 18, 30, 50, 45, 23, 49, 43, 62, 42, 54, 27, 36, 17, 44, 32, 34, 4, 24, 52, 31, 37, 11, 33,
   19, 35, 6, 22, 53, 63, 25, 41, 47, 1, 59, 0, 28, 40, 55, 48, 8, 5, 51, 9, 46, 56, 60, 15, 2, 13, 14, 57, 29, 3, 20, 39, 10
 };
 
 /*****************************************************************************/
-static const int16_t AV2_PC_WIENER_FILTERS[4][AV2_NUM_PC_WIENER_FILTERS][AV2_PC_WIENER_COEFFS] =
+static const int16_t AL_AV2_PC_WIENER_FILTERS[4][AL_AV2_NUM_PC_WIENER_FILTERS][AL_AV2_PC_WIENER_COEFFS] =
 {
   {
     { 73, 127, -20, -30, -38, -29, 10, 7, -1, -3, 1, 7, -208 },

@@ -672,7 +672,6 @@ bool DecoderContext::WaitExit(uint32_t uTimeout)
 /******************************************************************************/
 static AL_ERR sBaseResolutionFound(int32_t iBufferNumber, AL_TStreamSettings const* pStreamSettings, AL_TCropInfo const* pCropInfo, void* pUserParam)
 {
-  (void)iBufferNumber;
   auto pCtx = (DecoderContext*)pUserParam;
   return pCtx->SetupBaseDecoderPool(iBufferNumber, pStreamSettings, pCropInfo);
 }
@@ -791,7 +790,14 @@ AL_ERR DecoderContext::SetupBaseDecoderPool(int32_t iBufferNumber, AL_TStreamSet
   this->tDisplayManager.ConfigureMainOutputWriters(*pUserOutputSettings);
 
   if(!AL_Decoder_ConfigureOutputSettings(GetBaseDecoderHandle(), pUserOutputSettings))
-    throw runtime_error("Could not configure the output settings");
+  {
+    std::string errstr;
+    AL_ERR err;
+    err = AL_Decoder_GetLastError(this->GetBaseDecoderHandle());
+    errstr = "Could not configure the output settings";
+    errstr += AL_Codec_ErrorToString(err);
+    throw runtime_error(errstr);
+  }
 
   /* Compute buffer sizing */
   int32_t iBufferSize = ComputeBaseDecoderRecBufferSizing(pStreamSettings, pUserOutputSettings);
@@ -1367,7 +1373,7 @@ void AsyncFileInput::ConfigureStreamInput(string const& sPath, string const& sPa
     if(AL_IS_ITU_CODEC(eCodec))
       m_StreamLoader.reset(new SplitInput(m_pBufPool->GetBufSize(), eCodec, bVclSplit));
 
-    if(AL_IS_JPEG_OR_JPEG_XS_CODEC(eCodec))
+    if(AL_IS_JPEG_CODEC(eCodec))
       m_StreamLoader.reset(new SplitInput(m_pBufPool->GetBufSize(), eCodec, false));
   }
   else

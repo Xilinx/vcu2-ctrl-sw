@@ -13,7 +13,7 @@ typedef struct
   int32_t iMaxAxiBurstSize;
   int32_t iMaxAxiOutstandingWritesReq;
   int32_t iMaxAxiOutstandingReadReq;
-}AL_AxiProps;
+}AL_TAxiProps;
 
 typedef struct
 {
@@ -21,12 +21,12 @@ typedef struct
   uint32_t uAxiStatReadErrorInfo;
   uint32_t uAxiStatWriteStatus;
   uint32_t uAxiStatWriteErrorInfo;
-}AL_AxiStatStatus;
+}AL_TAxiStatStatus;
 
 typedef struct
 {
   uint32_t uAxiStatus;
   uint32_t uAxiOutstandingReads;
   uint32_t uAxiOutstandingWrites;
-  AL_AxiStatStatus tAxiStatStatus;
-}AL_AxiStatus;
+  AL_TAxiStatStatus tAxiStatStatus;
+}AL_TAxiStatus;

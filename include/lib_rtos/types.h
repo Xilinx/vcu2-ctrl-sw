@@ -20,19 +20,11 @@
 #define AL_DEPRECATED(msg) __attribute__((deprecated(msg)))
 #define __AL_ALIGNED__(x) __attribute__((__aligned__(x)))
 
-#ifndef __cplusplus
-#define static_assert _Static_assert
-#endif
-
 #else // _MSC_VER
 
 #define __attribute__(x)
 #define __AL_ALIGNED__(x) __declspec(align(x))
 #define AL_DEPRECATED(msg) __declspec(deprecated(msg))
-
-#ifndef __cplusplus
-#define static_assert(assertion, ...) _STATIC_ASSERT(assertion)
-#endif
 
 #endif
 

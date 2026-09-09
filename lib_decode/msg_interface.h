@@ -173,6 +173,7 @@ struct msg_interface_configure_output_settings_req {
   uint64_t hDec;
   uint64_t pDisplay;
   bool bCustomFormat;
+  bool bDisableFilmGrain;
   AL_TPicFormat tPicFormat;
 };
 DECLARE_FULL_REQUEST(msg_interface_configure_output_settings_req);

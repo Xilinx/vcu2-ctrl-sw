@@ -427,17 +427,6 @@ typedef struct AL_TLookAheadParam
 }AL_TLookAheadParam;
 
 /*****************************************************************************
-   \brief Max burst size
-*****************************************************************************/
-typedef enum AL_EMaxBurstSize
-{
-  AL_BURST_256 = 0,
-  AL_BURST_128 = 1,
-  AL_BURST_64 = 2,
-  AL_BURST_512 = 3,
-}AL_EMaxBurstSize;
-
-/*****************************************************************************
    \brief Source compression type
 *****************************************************************************/
 // [0] : CompMode | [3:1] : SourceFormat

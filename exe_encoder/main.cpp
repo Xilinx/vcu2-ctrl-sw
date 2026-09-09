@@ -269,31 +269,6 @@ void introspect(ConfigFile& cfg)
   throw runtime_error("introspection is not compiled in");
 }
 
-static void SetCodingResolution(ConfigFile& cfg)
-{
-  int32_t iMaxSrcWidth = cfg.MainInput.FileInfo.PictWidth;
-  int32_t iMaxSrcHeight = cfg.MainInput.FileInfo.PictHeight;
-
-  for(auto const& input: cfg.DynamicInputs)
-  {
-    iMaxSrcWidth = max(input.FileInfo.PictWidth, iMaxSrcWidth);
-    iMaxSrcHeight = max(input.FileInfo.PictHeight, iMaxSrcHeight);
-  }
-
-  cfg.Settings.tChParam[0].uSrcWidth = iMaxSrcWidth;
-  cfg.Settings.tChParam[0].uSrcHeight = iMaxSrcHeight;
-
-  cfg.Settings.tChParam[0].uEncWidth = cfg.Settings.tChParam[0].uSrcWidth;
-  cfg.Settings.tChParam[0].uEncHeight = cfg.Settings.tChParam[0].uSrcHeight;
-
-  if(cfg.Settings.tChParam[0].bEnableSrcCrop)
-  {
-    cfg.Settings.tChParam[0].uEncWidth = cfg.Settings.tChParam[0].uSrcCropWidth;
-    cfg.Settings.tChParam[0].uEncHeight = cfg.Settings.tChParam[0].uSrcCropHeight;
-  }
-
-}
-
 static bool g_helpCfg = false;
 static bool g_helpCfgJson = false;
 static bool g_showCfg = false;
@@ -370,8 +345,7 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
                 string { ", CHROMA_4_4_4" } +
                 string { ")" }, "enum");
 
-  int32_t outputBitdepth = -1;
-  opt.addInt("--out-bitdepth", &outputBitdepth, string { "Specifies bitdepth of output stream (8" } +
+  opt.addInt("--out-bitdepth", &cfg.iOutputBitdepth, string { "Specifies bitdepth of output stream (8" } +
              string { ", 10" } +
              string { ", 12" } +
              string { ")" });
@@ -455,7 +429,7 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
 
   opt.startDeprecatedSection();
   opt.addString("--md5", &cfg.RunInfo.sRecMd5Path, "Use --md5-rec instead");
-  opt.addInt("--ip-bitdepth", &outputBitdepth, "Use --out-bitdepth instead");
+  opt.addInt("--ip-bitdepth", &cfg.iOutputBitdepth, "Use --out-bitdepth instead");
 
   opt.addFlag("--diagnostic", &cfg.Settings.bDiagnostic, "Additional checks meant for debugging. Not to be used on real usecases, might slow down encoding.");
 
@@ -486,76 +460,40 @@ void ParseCommandLine(int32_t argc, char** argv, ConfigFile& cfg, CfgParser& cfg
 
   if(g_Verbosity)
     cerr << warning.str();
-
-  SetCodingResolution(cfg);
-
-  if(outputBitdepth != -1)
-    AL_SET_BITDEPTH(&cfg.Settings.tChParam[0].ePicFormat, outputBitdepth);
-
-  cfg.Settings.tChParam[0].uSrcBitDepth = AL_GET_BITDEPTH(cfg.Settings.tChParam[0].ePicFormat);
-
-  if(AL_IS_STILL_PROFILE(cfg.Settings.tChParam[0].eProfile))
-    cfg.RunInfo.iMaxPict = 1;
-
 }
 
-bool checkQPTableFolder(ConfigFile& cfg)
+/*****************************************************************************/
+static void SetHardwareResolutions(ConfigFile& cfg)
 {
-  std::regex qp_file_per_frame_regex("QP(^|)(s|_[0-9]+)\\.hex");
+  int32_t iMaxSrcWidth = cfg.MainInput.FileInfo.PictWidth;
+  int32_t iMaxSrcHeight = cfg.MainInput.FileInfo.PictHeight;
 
-  if(!FolderExists(cfg.MainInput.sQPTablesFolder))
-    return false;
-
-  return FileExists(cfg.MainInput.sQPTablesFolder, qp_file_per_frame_regex);
-}
-
-void ValidateConfig(ConfigFile& cfg)
-{
-  string const invalid_settings("Invalid settings, check the [SETTINGS] section of your configuration file or check your commandline (use -h to get help)");
-
-  if(cfg.MainInput.YUVFileName.empty())
-    throw runtime_error("No YUV input was given, specify it in the [INPUT] section of your configuration file or in your commandline (use -h to get help)");
-
-  if(!cfg.MainInput.sQPTablesFolder.empty() && ((cfg.RunInfo.eGenerateQpMode & AL_GENERATE_QP_TABLE_MASK) != AL_GENERATE_LOAD_QP))
-    throw runtime_error("QPTablesFolder can only be specified with Load QP control mode");
-
-  SetConsoleColor(CC_RED);
-
-  FILE* out = stdout;
-
-  if(!g_Verbosity)
-    out = nullptr;
-
-  auto const MaxLayer = cfg.Settings.NumLayer - 1;
-
-  for(int32_t i = 0; i < cfg.Settings.NumLayer; ++i)
+  for(auto const& input: cfg.DynamicInputs)
   {
-    auto const err = AL_Settings_CheckValidity(&cfg.Settings, &cfg.Settings.tChParam[i], out);
-
-    if(err != 0)
-    {
-      stringstream ss;
-      ss << "Found: " << err << " errors(s). " << invalid_settings;
-      throw runtime_error(ss.str());
-    }
-
-    if((cfg.RunInfo.eGenerateQpMode & AL_GENERATE_QP_TABLE_MASK) == AL_GENERATE_LOAD_QP)
-    {
-      if(!checkQPTableFolder(cfg))
-        throw runtime_error("No QP File found");
-    }
-
-    auto const incoherencies = AL_Settings_CheckCoherency(&cfg.Settings, &cfg.Settings.tChParam[i], cfg.MainInput.FileInfo.FourCC, out);
-
-    if(incoherencies < 0)
-      throw runtime_error("Fatal coherency error in settings (layer[" + to_string(i) + "/" + to_string(MaxLayer) + "])");
-
+    iMaxSrcWidth = max(input.FileInfo.PictWidth, iMaxSrcWidth);
+    iMaxSrcHeight = max(input.FileInfo.PictHeight, iMaxSrcHeight);
   }
 
-  if(cfg.Settings.TwoPass == 1)
-    AL_TwoPassMngr_SetPass1Settings(cfg.Settings);
+  cfg.Settings.tChParam[0].uSrcWidth = iMaxSrcWidth;
+  cfg.Settings.tChParam[0].uSrcHeight = iMaxSrcHeight;
 
-  SetConsoleColor(CC_DEFAULT);
+  cfg.Settings.tChParam[0].uEncWidth = cfg.Settings.tChParam[0].uSrcWidth;
+  cfg.Settings.tChParam[0].uEncHeight = cfg.Settings.tChParam[0].uSrcHeight;
+
+  if(cfg.Settings.tChParam[0].bEnableSrcCrop)
+  {
+    cfg.Settings.tChParam[0].uEncWidth = cfg.Settings.tChParam[0].uSrcCropWidth;
+    cfg.Settings.tChParam[0].uEncHeight = cfg.Settings.tChParam[0].uSrcCropHeight;
+  }
+
+}
+
+static void SetHardwareBitDepths(ConfigFile& cfg)
+{
+  if(cfg.iOutputBitdepth != -1)
+    AL_SET_BITDEPTH(&cfg.Settings.tChParam[0].ePicFormat, cfg.iOutputBitdepth);
+
+  cfg.Settings.tChParam[0].uSrcBitDepth = AL_GET_BITDEPTH(cfg.Settings.tChParam[0].ePicFormat);
 }
 
 void SetMoreDefaults(ConfigFile& cfg)
@@ -599,6 +537,111 @@ void SetMoreDefaults(ConfigFile& cfg)
       if(tRecPicFormat.eStorageMode != AL_FB_RASTER && !tRecPicFormat.bCompressed)
         throw runtime_error("Reconstructed storage format can only be tiled if compressed.");
   }
+}
+
+AL_ESrcMode SrcFormatToSrcMode(AL_ESrcFormat eSrcFormat)
+{
+  switch(eSrcFormat)
+  {
+  case AL_SRC_FORMAT_RASTER:
+    return AL_SRC_RASTER;
+  case AL_SRC_FORMAT_TILE_64x4:
+    return AL_SRC_TILE_64x4;
+  case AL_SRC_FORMAT_TILE_32x4:
+    return AL_SRC_TILE_32x4;
+  default:
+    throw runtime_error("Unsupported source format.");
+  }
+}
+
+void AdjustSettingsAfterParsing(ConfigFile& cfg)
+{
+  SetHardwareResolutions(cfg);
+
+  SetHardwareBitDepths(cfg);
+
+  if(AL_IS_STILL_PROFILE(cfg.Settings.tChParam[0].eProfile))
+    cfg.RunInfo.iMaxPict = 1;
+
+  auto& Settings = cfg.Settings;
+  auto& RecFileName = cfg.RecFileName;
+  auto& RunInfo = cfg.RunInfo;
+
+  AL_Settings_SetDefaultParam(&Settings);
+  SetMoreDefaults(cfg);
+
+  if(!RecFileName.empty() || !RunInfo.sRecMd5Path.empty())
+  {
+
+    Settings.tChParam[0].eEncOptions = (AL_EChEncOption)(Settings.tChParam[0].eEncOptions | AL_OPT_FORCE_REC);
+  }
+
+  Settings.tChParam[0].bUseGMV = !cfg.sGMVFileName.empty();
+
+  AL_ESrcMode eSrcMode = SrcFormatToSrcMode(cfg.eSrcFormat);
+
+  for(uint8_t uLayer = 0; uLayer < cfg.Settings.NumLayer; uLayer++)
+    Settings.tChParam[uLayer].eSrcMode = eSrcMode;
+}
+
+/*****************************************************************************/
+bool CheckQPTableFolder(ConfigFile& cfg)
+{
+  std::regex qp_file_per_frame_regex("QP(^|)(s|_[0-9]+)\\.hex");
+
+  if(!FolderExists(cfg.MainInput.sQPTablesFolder))
+    return false;
+
+  return FileExists(cfg.MainInput.sQPTablesFolder, qp_file_per_frame_regex);
+}
+
+void ValidateConfig(ConfigFile& cfg)
+{
+  string const invalid_settings("Invalid settings, check the [SETTINGS] section of your configuration file or check your commandline (use -h to get help)");
+
+  if(cfg.MainInput.YUVFileName.empty())
+    throw runtime_error("No YUV input was given, specify it in the [INPUT] section of your configuration file or in your commandline (use -h to get help)");
+
+  if(!cfg.MainInput.sQPTablesFolder.empty() && ((cfg.RunInfo.eGenerateQpMode & AL_GENERATE_QP_TABLE_MASK) != AL_GENERATE_LOAD_QP))
+    throw runtime_error("QPTablesFolder can only be specified with Load QP control mode");
+
+  SetConsoleColor(CC_RED);
+
+  FILE* out = stdout;
+
+  if(!g_Verbosity)
+    out = nullptr;
+
+  auto const MaxLayer = cfg.Settings.NumLayer - 1;
+
+  for(int32_t i = 0; i < cfg.Settings.NumLayer; ++i)
+  {
+    auto const err = AL_Settings_CheckValidity(&cfg.Settings, &cfg.Settings.tChParam[i], out);
+
+    if(err != 0)
+    {
+      stringstream ss;
+      ss << "Found: " << err << " errors(s). " << invalid_settings;
+      throw runtime_error(ss.str());
+    }
+
+    if((cfg.RunInfo.eGenerateQpMode & AL_GENERATE_QP_TABLE_MASK) == AL_GENERATE_LOAD_QP)
+    {
+      if(!CheckQPTableFolder(cfg))
+        throw runtime_error("No QP File found");
+    }
+
+    auto const incoherencies = AL_Settings_CheckCoherency(&cfg.Settings, &cfg.Settings.tChParam[i], cfg.MainInput.FileInfo.FourCC, out);
+
+    if(incoherencies < 0)
+      throw runtime_error("Fatal coherency error in settings (layer[" + to_string(i) + "/" + to_string(MaxLayer) + "])");
+
+  }
+
+  if(cfg.Settings.TwoPass == 1)
+    AL_TwoPassMngr_SetPass1Settings(cfg.Settings);
+
+  SetConsoleColor(CC_DEFAULT);
 }
 
 /*****************************************************************************/
@@ -740,21 +783,6 @@ static shared_ptr<AL_TBuffer> GetSrcFrame(AL_64S& iReadCount, AL_64S iPictCount,
     iReadCount++;
   }
   return frame;
-}
-
-AL_ESrcMode SrcFormatToSrcMode(AL_ESrcFormat eSrcFormat)
-{
-  switch(eSrcFormat)
-  {
-  case AL_SRC_FORMAT_RASTER:
-    return AL_SRC_RASTER;
-  case AL_SRC_FORMAT_TILE_64x4:
-    return AL_SRC_TILE_64x4;
-  case AL_SRC_FORMAT_TILE_32x4:
-    return AL_SRC_TILE_32x4;
-  default:
-    throw runtime_error("Unsupported source format.");
-  }
 }
 
 /*****************************************************************************/
@@ -1368,6 +1396,78 @@ void SafeChannelMain(ConfigFile& cfg, CIpDevice* pIpDevice, CIpDeviceParam& para
 
 }
 
+/*****************************************************************************/
+static void AdjustSourceSyncIDs(ConfigFile* pCfgChannels, uint32_t const uNumChannels)
+{
+  std::set<uint8_t> availableSrcSyncChan {
+    0, 1, 2, 3
+  };
+  std::set<uint8_t> availableCoreId {
+    0, 1, 2, 3
+  };
+
+  auto const adjustIdParam = [](uint8_t& uIdParam, std::set<uint8_t>& availableId, const char* errorMsg)
+                             {
+                               auto usedId = availableId.find(uIdParam);
+
+                               if(usedId == availableId.end())
+                               {
+                                 if(!availableId.empty())
+                                 {
+                                   usedId = availableId.begin();
+                                   uIdParam = *usedId;
+                                 }
+                                 else
+                                 {
+                                   throw runtime_error(errorMsg);
+                                 }
+                               }
+
+                               availableId.erase(usedId);
+                             };
+
+  for(uint32_t uChan = 0; uChan < uNumChannels; ++uChan)
+  {
+    if(pCfgChannels[uChan].Settings.tChParam[0].bSrcSync)
+    {
+      adjustIdParam(pCfgChannels[uChan].Settings.tChParam[0].uSrcSyncChanID, availableSrcSyncChan,
+                    "Not enough available source synchro channel for all encoding channel");
+
+    }
+  }
+}
+
+/*****************************************************************************/
+static CIpDeviceParam BuildIPDeviceParams(ConfigFile& cfg)
+{
+  auto& RunInfo = cfg.RunInfo;
+
+  CIpDeviceParam param;
+  param.eSchedulerType = RunInfo.eSchedulerType;
+  param.eDeviceType = RunInfo.eDeviceType;
+
+  param.pCfgFile = &cfg;
+  param.eTrackDmaMode = RunInfo.eTrackDmaMode;
+
+  return param;
+}
+
+static shared_ptr<CIpDevice> BuildIPDevice(CIpDeviceParam param, ConfigFile* pCfgChannels, uint32_t const uNumChannels)
+{
+  (void)pCfgChannels;
+  (void)uNumChannels;
+
+  auto pIPDevice = shared_ptr<CIpDevice>(new CIpDevice);
+
+  if(!pIPDevice)
+    throw runtime_error("Can't create IpDevice");
+
+  pIPDevice->Configure(param);
+
+  return pIPDevice;
+}
+
+/*****************************************************************************/
 struct channel_runtime_error : public runtime_error
 {
   explicit channel_runtime_error() : runtime_error("")
@@ -1445,26 +1545,7 @@ void SafeMain(int32_t argc, char* argv[])
 
     SetDefaults(cfg);
     ParseCommandLine(argvChannels[chan].size(), argvChannels[chan].data(), cfg, cfgParser);
-
-    auto& Settings = cfg.Settings;
-    auto& RecFileName = cfg.RecFileName;
-    auto& RunInfo = cfg.RunInfo;
-
-    AL_Settings_SetDefaultParam(&Settings);
-    SetMoreDefaults(cfg);
-
-    if(!RecFileName.empty() || !RunInfo.sRecMd5Path.empty())
-    {
-
-      Settings.tChParam[0].eEncOptions = (AL_EChEncOption)(Settings.tChParam[0].eEncOptions | AL_OPT_FORCE_REC);
-    }
-
-    Settings.tChParam[0].bUseGMV = !cfg.sGMVFileName.empty();
-
-    AL_ESrcMode eSrcMode = SrcFormatToSrcMode(cfg.eSrcFormat);
-
-    for(uint8_t uLayer = 0; uLayer < cfg.Settings.NumLayer; uLayer++)
-      Settings.tChParam[uLayer].eSrcMode = eSrcMode;
+    AdjustSettingsAfterParsing(cfg);
 
     if(g_helpCfg)
     {
@@ -1489,70 +1570,18 @@ void SafeMain(int32_t argc, char* argv[])
 
   AL_ELibEncoderArch eArch = AL_LIB_ENCODER_ARCH_HOST;
 
-  {
-    std::set<uint8_t> availableSrcSyncChan {
-      0, 1, 2, 3
-    };
-    std::set<uint8_t> availableCoreId {
-      0, 1, 2, 3
-    };
+  AdjustSourceSyncIDs(&cfgChannels[0], numChan);
 
-    auto const adjustIdParam = [](uint8_t& uIdParam, std::set<uint8_t>& availableId, const char* errorMsg)
-                               {
-                                 auto usedId = availableId.find(uIdParam);
+  auto& cfgFirstChan = cfgChannels[0];
 
-                                 if(usedId == availableId.end())
-                                 {
-                                   if(!availableId.empty())
-                                   {
-                                     usedId = availableId.begin();
-                                     uIdParam = *usedId;
-                                   }
-                                   else
-                                   {
-                                     throw runtime_error(errorMsg);
-                                   }
-                                 }
-
-                                 availableId.erase(usedId);
-                               };
-
-    for(int32_t chan = 0; chan < numChan; ++chan)
-    {
-      bool bSrcSync = false;
-      bSrcSync |= cfgChannels[chan].Settings.tChParam[0].bSrcSync;
-
-      if(bSrcSync)
-      {
-        adjustIdParam(cfgChannels[chan].Settings.tChParam[0].uSrcSyncChanID, availableSrcSyncChan,
-                      "Not enough available source synchro channel for all encoding channel");
-
-      }
-    }
-  }
-
-  auto& cfg = cfgChannels[0];
-  auto& RunInfo = cfg.RunInfo;
-
-  if(RunInfo.eDeviceType == AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED)
+  if(cfgFirstChan.RunInfo.eDeviceType == AL_EDeviceType::AL_DEVICE_TYPE_EMBEDDED)
     eArch = AL_LIB_ENCODER_ARCH_RISCV;
 
   if(!AL_IS_SUCCESS_CODE(AL_Lib_Encoder_Init(eArch)))
     throw runtime_error("Can't setup encode library");
 
-  CIpDeviceParam param;
-  param.eSchedulerType = RunInfo.eSchedulerType;
-  param.eDeviceType = RunInfo.eDeviceType;
-
-  param.pCfgFile = &cfg;
-  param.eTrackDmaMode = RunInfo.eTrackDmaMode;
-
-  auto pIpDevice = shared_ptr<CIpDevice>(new CIpDevice);
-
-  if(!pIpDevice)
-    throw runtime_error("Can't create IpDevice");
-
-  pIpDevice->Configure(param);
+  auto param = BuildIPDeviceParams(cfgFirstChan);
+  auto pIpDevice = BuildIPDevice(param, &cfgChannels[0], numChan);
 
   if(numChan > 1)
   {
@@ -1581,7 +1610,7 @@ void SafeMain(int32_t argc, char* argv[])
   }
 
   exception_ptr pError;
-  ChannelMain(cfg, pIpDevice.get(), param, pError, 0);
+  ChannelMain(cfgFirstChan, pIpDevice.get(), param, pError, 0);
 
   if(pError)
     rethrow_exception(pError);

@@ -37,6 +37,20 @@ static AL_TDimension extractDimension(AL_TAvcSps const* pSPS, bool bHasFields)
   };
 }
 
+/******************************************************************************/
+static AL_TDimension getMaxDimension(AL_TAvcSps const* pSPS)
+{
+  /* Further constrain based on the profile?*/
+  int32_t iMaxHeight = AL_DEC_MAX_HEIGHT;
+  int32_t iMaxWidth = AL_DEC_MAX_WIDTH;
+
+  (void)pSPS;
+
+  return (AL_TDimension) {
+           iMaxWidth, iMaxHeight
+  };
+}
+
 /*************************************************************************/
 static int32_t getMaxBitDepthFromSPSPBitDepth(AL_TAvcSps const* pSPS)
 {
@@ -82,8 +96,10 @@ static int32_t getMaxNumberOfSlices(AL_TDecCtx const* pCtx, AL_TAvcSps const* pS
 }
 
 /*****************************************************************************/
-static AL_ERR isSPSCompatibleWithHardware(AL_TAvcSps const* pSPS, bool bHasFields)
+static AL_ERR isSPSCompatibleWithHardware(AL_TAvcSps const* pSPS, bool bHasFields, bool bDisableMinimalResolutionCheck)
 {
+  (void)bDisableMinimalResolutionCheck;
+
   int32_t iSPSMaxBitDepth = getMaxBitDepthFromSPSPBitDepth(pSPS);
   AL_ERR eErr = AL_HWConfig_Dec_CheckBitDepth(iSPSMaxBitDepth);
 
@@ -91,7 +107,11 @@ static AL_ERR isSPSCompatibleWithHardware(AL_TAvcSps const* pSPS, bool bHasField
     return eErr;
 
   AL_TDimension tSPSDim = extractDimension(pSPS, bHasFields);
+
   eErr = AL_HWConfig_Dec_CheckFrameResolution(tSPSDim, AL_CORE_AVC_LOG2_MAX_CU_SIZE, AL_CORE_AVC_LOG2_MAX_CU_SIZE);
+
+  AL_TDimension tMaxDim = getMaxDimension(pSPS);
+  eErr = AL_HWConfig_Dec_CheckMaxFrameResolution(tSPSDim, tMaxDim);
 
   if(!AL_IS_SUCCESS_CODE(eErr))
     return eErr;
@@ -310,7 +330,10 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_TAvcSliceHdr* pSlice)
 
   if(!pCtx->bAreFirstStreamSettingsChecked)
   {
-    AL_ERR const ret = !pCtx->bAreBuffersAllocated ? isSPSCompatibleWithHardware(pSlice->pSPS, pSlice->field_pic_flag) : isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS, pSlice->field_pic_flag);
+    bool bDisableMinimalResolutionCheck = false;
+    AL_ERR const ret = !pCtx->bAreBuffersAllocated ?
+                       isSPSCompatibleWithHardware(pSlice->pSPS, pSlice->field_pic_flag, bDisableMinimalResolutionCheck) :
+                       isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS, pSlice->field_pic_flag);
 
     if(!AL_IS_SUCCESS_CODE(ret))
     {
@@ -442,12 +465,16 @@ static void createConcealSlice(AL_TDecCtx* pCtx, AL_TDecPicParam* pPicParam, AL_
 static void updatePictManager(AL_TPictMngrCtx* pCtx, AL_ENut eNUT, AL_TAvcSliceHdr* pSlice)
 {
   bool bClearRef = AL_AVC_IsIDR(eNUT);
+  AL_TDpb* pDpb = (AL_TDpb*)pCtx->pRefMngr;
 
   if(bClearRef)
+  {
+    if(pSlice->no_output_of_prior_pics_flag)
+      AL_Dpb_ClearOutput(pDpb);
     AL_PictMngr_Flush(pCtx);
+  }
 
   // update picture manager
-  AL_TDpb* pDpb = (AL_TDpb*)pCtx->pRefMngr;
   pDpb->iPrevFrameNum = pSlice->frame_num;
 
   AL_AVC_Dpb_EndParsing(pDpb);
@@ -929,6 +956,17 @@ static AL_EParseResult parseAndApplySPS(AL_TAup* pIAup, AL_TRbspParser* pRP, AL_
         eParseResult = AL_PARSER_LAUNCHED_OK;
       }
       pIAup->avcAup.pSPS[tNewSPS.seq_parameter_set_id] = tNewSPS;
+
+      // reprocess scaling lists on PPSs pointing to this sps
+      for(int pps_id = 0; pps_id < AL_AVC_MAX_PPS; ++pps_id)
+      {
+        AL_TAvcPps* pPPS = &pIAup->avcAup.pPPS[pps_id];
+
+        if(pPPS->seq_parameter_set_id == tNewSPS.seq_parameter_set_id)
+        {
+          AL_AVC_ComputeSclParameters(pPPS);
+        }
+      }
     }
     else
       pIAup->avcAup.pSPS[tNewSPS.seq_parameter_set_id].bConceal = true;

@@ -192,6 +192,5 @@ int32_t AL_DecOutputSettings_CheckValidity(AL_TDecOutputSettings const* pDecOutS
   (void)eCodec;
   (void)pOut;
   int32_t err = 0;
-
   return err;
 }

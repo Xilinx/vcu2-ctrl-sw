@@ -16,6 +16,7 @@ extern "C"
 #include "lib_common/BufCommon.h"
 #include "lib_common/PicFormat.h"
 #include "lib_common/Round.h"
+#include "lib_rtos/assert.h"
 #include "lib_rtos/utils.h"
 #include "lib_common/AvcLevels.h"
 #include "lib_common/HevcLevels.h"
@@ -358,7 +359,7 @@ static TCouple CoupleWithSeparator(const string& str)
     uint32_t second;
   }* pCouple = reinterpret_cast<t_couple*>(&Couple);
 
-  static_assert(sizeof(TCouple) == sizeof(t_couple), "Invalid structure size");
+  Rtos_StaticAssert(sizeof(TCouple) == sizeof(t_couple), "Invalid structure size");
 
   size_t sep = str.find_first_of(Separator);
 
@@ -541,6 +542,7 @@ Config ParseCommandLine(int32_t argc, char* argv[])
   opt.addInt("--ddrwidth,-ddrwidth", &config.tDecSettings.uDDRWidth, "Width of DDR requests (16, 32, 64) (default: 32)");
   opt.addFlag("--nocache,-nocache", &config.tDecSettings.bDisableCache, "Inactivate the cache");
 
+  opt.addFlag("--nofilmg", &config.tUserOutputSettings.bDisableFilmGrain, "Disable AV1 film grain if any");
   opt.addOption("--device", [&](string) {
     config.sDecDevicePath.insert(opt.popWord());
   }, string(string("Path of the driver device(s) file(s) used to talk with the IP. Default(s) are: ") + toStringPathsSet(sDecDefaultDevicePath)));
@@ -565,7 +567,7 @@ Config ParseCommandLine(int32_t argc, char* argv[])
   opt.addFlag("--quiet,-q", &g_Verbosity, "Do not print anything", 0);
   opt.addInt("--verbosity", &g_Verbosity, "Choose the verbosity level (-q is equivalent to --verbosity 0)");
 
-  opt.addInt("--max-burst-size", &config.iDecMaxAxiBurstSize, "Maximum burst length (512 bytes by default)");
+  opt.addInt("--max-burst-size", &config.iDecMaxAxiBurstSize, "Specify the maximum burst length in bytes (64, 128, 256, 512). Default: " + to_string(256) + " bytes.");
 
   opt.startDeprecatedSection();
 

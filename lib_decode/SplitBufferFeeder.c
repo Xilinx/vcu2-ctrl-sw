@@ -200,7 +200,7 @@ static void pushEOS(AL_TFeeder* hFeeder)
   AL_TCircMetaData* pCircMeta = (AL_TCircMetaData*)AL_Buffer_GetMetaData(this->pEOSBuffer, AL_META_TYPE_CIRCULAR);
   Rtos_Assert(pCircMeta != NULL);
 
-  pushBuffer(hFeeder, this->pEOSBuffer, pCircMeta->iAvailSize, true);
+  pushBuffer(hFeeder, this->pEOSBuffer, AL_Buffer_GetSize(this->pEOSBuffer), true);
 }
 
 static void flush(AL_TFeeder* hFeeder)

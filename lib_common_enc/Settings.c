@@ -1671,9 +1671,11 @@ int32_t AL_Settings_CheckCoherency(AL_TEncSettings* pSettings, AL_TEncChanParam*
     ++numIncoherency;
   }
 
-  if(pChParam->tGopParam.bEnableLT && pChParam->tGopParam.uFreqLT <= 0)
+  if(pChParam->tGopParam.bEnableLT)
   {
-    pChParam->tGopParam.uFreqLT = pChParam->tGopParam.uGopLength;
+    if(pChParam->tGopParam.uFreqLT == 0)
+      pChParam->tGopParam.uFreqLT = pChParam->tGopParam.uGopLength;
+
     MSG_WARNING("Adjusting long term frequency value as long term is enabled");
     ++numIncoherency;
   }
@@ -1818,15 +1820,6 @@ int32_t AL_Settings_CheckCoherency(AL_TEncSettings* pSettings, AL_TEncChanParam*
 
   if(pChParam->tRCParam.pMaxPictureSize[AL_SLICE_I] == 0)
     pChParam->tRCParam.pMaxPictureSize[AL_SLICE_I] = pChParam->tRCParam.pMaxPictureSize[AL_SLICE_P];
-
-#if AL_ENABLE_AL_ENC_ZAPPER
-
-  if(pSettings->eZapperMode == AL_CUSTOM_ZAP)
-  {
-    MSG_WARNING("Zapper_V2 mode custom not yet implemented");
-    return -1;
-  }
-#endif
 
   return numIncoherency;
 }

@@ -1358,7 +1358,7 @@ static int32_t get_size_struct_msg_interface_write_req(void)
 	int res = 0;
 
 	res += get_size_int32_t();
-	res += get_size_int32_t();
+	res += get_size_uint32_t();
 
 	return res;
 }
@@ -1366,13 +1366,13 @@ __attribute__ ((unused))
 static void marshall_struct_msg_interface_write_req(struct msg_interface_write_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_int32_t(&in->fd, write_cb, arg);
-	marshall_int32_t(&in->len, write_cb, arg);
+	marshall_uint32_t(&in->len, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_write_req(struct msg_interface_write_req *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_int32_t(&in->fd, read_cb, arg);
-	unmarshall_int32_t(&in->len, read_cb, arg);
+	unmarshall_uint32_t(&in->len, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_write_req_full(void)
@@ -2556,6 +2556,7 @@ static int32_t get_size_struct_msg_interface_configure_output_settings_req(void)
 	res += get_size_uint64_t();
 	res += get_size_uint64_t();
 	res += get_size__Bool();
+	res += get_size__Bool();
 	res += get_size_AL_TPicFormat();
 
 	return res;
@@ -2566,6 +2567,7 @@ static void marshall_struct_msg_interface_configure_output_settings_req(struct m
 	marshall_uint64_t(&in->hDec, write_cb, arg);
 	marshall_uint64_t(&in->pDisplay, write_cb, arg);
 	marshall__Bool(&in->bCustomFormat, write_cb, arg);
+	marshall__Bool(&in->bDisableFilmGrain, write_cb, arg);
 	marshall_AL_TPicFormat(&in->tPicFormat, write_cb, arg);
 }
 __attribute__ ((unused))
@@ -2574,6 +2576,7 @@ static void unmarshall_struct_msg_interface_configure_output_settings_req(struct
 	unmarshall_uint64_t(&in->hDec, read_cb, arg);
 	unmarshall_uint64_t(&in->pDisplay, read_cb, arg);
 	unmarshall__Bool(&in->bCustomFormat, read_cb, arg);
+	unmarshall__Bool(&in->bDisableFilmGrain, read_cb, arg);
 	unmarshall_AL_TPicFormat(&in->tPicFormat, read_cb, arg);
 }
 __attribute__ ((unused))

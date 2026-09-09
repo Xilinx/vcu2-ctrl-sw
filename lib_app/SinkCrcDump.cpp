@@ -39,7 +39,7 @@ public:
   {
     auto* pMeta = reinterpret_cast<AL_TDisplayInfoMetaData*>(AL_Buffer_GetMetaData(pBuf, AL_META_TYPE_DISPLAY_INFO));
 
-    if(pMeta && pMeta->eOutputID == AL_OUTPUT_MAIN)
+    if(pMeta)
     {
       if(m_CrcFile)
       {

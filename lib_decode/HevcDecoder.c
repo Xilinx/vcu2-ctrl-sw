@@ -185,9 +185,25 @@ static AL_ERR resolutionFound(AL_TDecCtx* pCtx, AL_TStreamSettings const* pCurre
   return pCtx->tDecCB.resolutionFoundCB.func(iMaxBuf, pCurrentStreamSettings, pCropInfo, pCtx->tDecCB.resolutionFoundCB.userParam);
 }
 
-/*****************************************************************************/
-static AL_ERR isSPSCompatibleWithHardware(AL_THevcSps const* pSPS)
+/******************************************************************************/
+static AL_TDimension getMaxDimension(AL_THevcSps const* pSPS)
 {
+  /* Constrain further based on the profile?*/
+  int32_t iMaxHeight = AL_DEC_MAX_HEIGHT;
+  int32_t iMaxWidth = AL_DEC_MAX_WIDTH;
+
+  (void)pSPS;
+
+  return (AL_TDimension) {
+           iMaxWidth, iMaxHeight
+  };
+}
+
+/*****************************************************************************/
+static AL_ERR isSPSCompatibleWithHardware(AL_THevcSps const* pSPS, bool bDisableMinimalResolutionCheck)
+{
+  (void)bDisableMinimalResolutionCheck;
+
   int32_t iSPSMaxBitDepth = getMaxBitDepthFromSPSPBitDepth(pSPS);
   AL_ERR eErr = AL_HWConfig_Dec_CheckBitDepth(iSPSMaxBitDepth);
 
@@ -195,7 +211,11 @@ static AL_ERR isSPSCompatibleWithHardware(AL_THevcSps const* pSPS)
     return eErr;
 
   AL_TDimension tSPSDim = { pSPS->pic_width_in_luma_samples, pSPS->pic_height_in_luma_samples };
+
   eErr = AL_HWConfig_Dec_CheckFrameResolution(tSPSDim, pSPS->Log2CtbSize, pSPS->Log2MinCbSize);
+
+  AL_TDimension tMaxDim = getMaxDimension(pSPS);
+  eErr = AL_HWConfig_Dec_CheckMaxFrameResolution(tSPSDim, tMaxDim);
 
   if(!AL_IS_SUCCESS_CODE(eErr))
     return eErr;
@@ -424,7 +444,10 @@ static bool initSlice(AL_TDecCtx* pCtx, AL_THevcSliceHdr* pSlice)
 
   if(!pCtx->bAreFirstStreamSettingsChecked)
   {
-    AL_ERR ret = !pCtx->bAreBuffersAllocated ? isSPSCompatibleWithHardware(pSlice->pSPS) : isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS);
+    bool bDisableMinimalResolutionCheck = false;
+    AL_ERR ret = !pCtx->bAreBuffersAllocated ?
+                 isSPSCompatibleWithHardware(pSlice->pSPS, bDisableMinimalResolutionCheck) :
+                 isSPSCompatibleWithInitialStreamSettings(pCtx, pSlice->pSPS);
 
     if(!AL_IS_SUCCESS_CODE(ret))
     {

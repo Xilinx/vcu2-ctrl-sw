@@ -770,6 +770,12 @@ static void marshall_enum_AL_ERR(enum AL_ERR *in, void (*write_cb)(int, void *, 
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ERR(enum AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
+static int32_t get_size_enum_AL_ESceneChangeType(void);
+__attribute__ ((unused))
+static void marshall_enum_AL_ESceneChangeType(enum AL_ESceneChangeType *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ESceneChangeType(enum AL_ESceneChangeType *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
 static int32_t get_size_enum_AL_EPicStruct(void);
 __attribute__ ((unused))
 static void marshall_enum_AL_EPicStruct(enum AL_EPicStruct *in, void (*write_cb)(int, void *, void *), void *arg);
@@ -1039,6 +1045,12 @@ __attribute__ ((unused))
 static void marshall_TFourCC(TFourCC *in, void (*write_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static void unmarshall_TFourCC(TFourCC *in, void (*read_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static int32_t get_size_AL_ESceneChangeType(void);
+__attribute__ ((unused))
+static void marshall_AL_ESceneChangeType(AL_ESceneChangeType *in, void (*write_cb)(int, void *, void *), void *arg);
+__attribute__ ((unused))
+static void unmarshall_AL_ESceneChangeType(AL_ESceneChangeType *in, void (*read_cb)(int, void *, void *), void *arg);
 __attribute__ ((unused))
 static int32_t get_size_AL_EPicStruct(void);
 __attribute__ ((unused))
@@ -1466,7 +1478,7 @@ static int32_t get_size_struct_msg_interface_write_req(void)
 	int res = 0;
 
 	res += get_size_int32_t();
-	res += get_size_int32_t();
+	res += get_size_uint32_t();
 
 	return res;
 }
@@ -1474,13 +1486,13 @@ __attribute__ ((unused))
 static void marshall_struct_msg_interface_write_req(struct msg_interface_write_req *in, void (*write_cb)(int, void *, void *), void *arg)
 {
 	marshall_int32_t(&in->fd, write_cb, arg);
-	marshall_int32_t(&in->len, write_cb, arg);
+	marshall_uint32_t(&in->len, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_write_req(struct msg_interface_write_req *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	unmarshall_int32_t(&in->fd, read_cb, arg);
-	unmarshall_int32_t(&in->len, read_cb, arg);
+	unmarshall_uint32_t(&in->len, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_write_req_full(void)
@@ -2658,6 +2670,12 @@ static int32_t get_size_struct_msg_interface_process_req(void)
 	res += get_size_uint64_t();
 	res += get_size_uint64_t();
 	res += get_size_int32_t();
+	res += get_size_int32_t();
+	res += 5 * get_size_int8_t();
+	res += get_size_AL_ESceneChangeType();
+	res += get_size_int32_t();
+	res += get_size_int32_t();
+	res += get_size_int32_t();
 
 	return res;
 }
@@ -2682,6 +2700,16 @@ static void marshall_struct_msg_interface_process_req(struct msg_interface_proce
 	marshall_uint64_t(&in->pAddr, write_cb, arg);
 	marshall_uint64_t(&in->uSize, write_cb, arg);
 	marshall_int32_t(&in->iLayerID, write_cb, arg);
+	marshall_int32_t(&in->iPictureSize, write_cb, arg);
+	{
+		int8_t *iPercentIntra__ptr__ = (int8_t *)((uintptr_t)in->iPercentIntra);
+		for (int32_t i = 0; i < 5; i++)
+			marshall_int8_t(&iPercentIntra__ptr__[i], write_cb, arg);
+	}
+	marshall_AL_ESceneChangeType(&in->eSceneChange, write_cb, arg);
+	marshall_int32_t(&in->iIPRatio, write_cb, arg);
+	marshall_int32_t(&in->iComplexity, write_cb, arg);
+	marshall_int32_t(&in->iTargetLevel, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_process_req(struct msg_interface_process_req *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -2704,6 +2732,16 @@ static void unmarshall_struct_msg_interface_process_req(struct msg_interface_pro
 	unmarshall_uint64_t(&in->pAddr, read_cb, arg);
 	unmarshall_uint64_t(&in->uSize, read_cb, arg);
 	unmarshall_int32_t(&in->iLayerID, read_cb, arg);
+	unmarshall_int32_t(&in->iPictureSize, read_cb, arg);
+	{
+		int8_t *iPercentIntra__ptr__ = (int8_t *)((uintptr_t)in->iPercentIntra);
+		for (int32_t i = 0; i < 5; i++)
+			unmarshall_int8_t(&iPercentIntra__ptr__[i], read_cb, arg);
+	}
+	unmarshall_AL_ESceneChangeType(&in->eSceneChange, read_cb, arg);
+	unmarshall_int32_t(&in->iIPRatio, read_cb, arg);
+	unmarshall_int32_t(&in->iComplexity, read_cb, arg);
+	unmarshall_int32_t(&in->iTargetLevel, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_process_req_full(void)
@@ -4053,6 +4091,12 @@ static int32_t get_size_struct_msg_interface_evt_end_encoding(void)
 	res += get_size_uint64_t();
 	res += get_size_AL_ESliceType();
 	res += get_size__Bool();
+	res += get_size_int32_t();
+	res += 5 * get_size_int8_t();
+	res += get_size_AL_ESceneChangeType();
+	res += get_size_int32_t();
+	res += get_size_int32_t();
+	res += get_size_int32_t();
 
 	return res;
 }
@@ -4075,6 +4119,16 @@ static void marshall_struct_msg_interface_evt_end_encoding(struct msg_interface_
 	marshall_uint64_t(&in->uSectionBufferOffset, write_cb, arg);
 	marshall_AL_ESliceType(&in->eType, write_cb, arg);
 	marshall__Bool(&in->bSkipped, write_cb, arg);
+	marshall_int32_t(&in->iPictureSize, write_cb, arg);
+	{
+		int8_t *iPercentIntra__ptr__ = (int8_t *)((uintptr_t)in->iPercentIntra);
+		for (int32_t i = 0; i < 5; i++)
+			marshall_int8_t(&iPercentIntra__ptr__[i], write_cb, arg);
+	}
+	marshall_AL_ESceneChangeType(&in->eSceneChange, write_cb, arg);
+	marshall_int32_t(&in->iIPRatio, write_cb, arg);
+	marshall_int32_t(&in->iComplexity, write_cb, arg);
+	marshall_int32_t(&in->iTargetLevel, write_cb, arg);
 }
 __attribute__ ((unused))
 static void unmarshall_struct_msg_interface_evt_end_encoding(struct msg_interface_evt_end_encoding *in, void (*read_cb)(int, void *, void *), void *arg)
@@ -4095,6 +4149,16 @@ static void unmarshall_struct_msg_interface_evt_end_encoding(struct msg_interfac
 	unmarshall_uint64_t(&in->uSectionBufferOffset, read_cb, arg);
 	unmarshall_AL_ESliceType(&in->eType, read_cb, arg);
 	unmarshall__Bool(&in->bSkipped, read_cb, arg);
+	unmarshall_int32_t(&in->iPictureSize, read_cb, arg);
+	{
+		int8_t *iPercentIntra__ptr__ = (int8_t *)((uintptr_t)in->iPercentIntra);
+		for (int32_t i = 0; i < 5; i++)
+			unmarshall_int8_t(&iPercentIntra__ptr__[i], read_cb, arg);
+	}
+	unmarshall_AL_ESceneChangeType(&in->eSceneChange, read_cb, arg);
+	unmarshall_int32_t(&in->iIPRatio, read_cb, arg);
+	unmarshall_int32_t(&in->iComplexity, read_cb, arg);
+	unmarshall_int32_t(&in->iTargetLevel, read_cb, arg);
 }
 __attribute__ ((unused))
 static int32_t get_size_struct_msg_interface_evt_end_encoding_full(void)
@@ -4672,6 +4736,21 @@ static void marshall_enum_AL_ERR(enum AL_ERR *in, void (*write_cb)(int, void *, 
 }
 __attribute__ ((unused))
 static void unmarshall_enum_AL_ERR(enum AL_ERR *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_enum_AL_ESceneChangeType(void)
+{
+	return sizeof(enum AL_ESceneChangeType);
+}
+__attribute__ ((unused))
+static void marshall_enum_AL_ESceneChangeType(enum AL_ESceneChangeType *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_enum_AL_ESceneChangeType(enum AL_ESceneChangeType *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }
@@ -5347,6 +5426,21 @@ static void marshall_TFourCC(TFourCC *in, void (*write_cb)(int, void *, void *),
 }
 __attribute__ ((unused))
 static void unmarshall_TFourCC(TFourCC *in, void (*read_cb)(int, void *, void *), void *arg)
+{
+	read_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static int32_t get_size_AL_ESceneChangeType(void)
+{
+	return sizeof(AL_ESceneChangeType);
+}
+__attribute__ ((unused))
+static void marshall_AL_ESceneChangeType(AL_ESceneChangeType *in, void (*write_cb)(int, void *, void *), void *arg)
+{
+	write_cb(sizeof(*in), in, arg);
+}
+__attribute__ ((unused))
+static void unmarshall_AL_ESceneChangeType(AL_ESceneChangeType *in, void (*read_cb)(int, void *, void *), void *arg)
 {
 	read_cb(sizeof(*in), in, arg);
 }

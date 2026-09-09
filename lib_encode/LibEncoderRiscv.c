@@ -16,6 +16,7 @@
 #include "RiscvProxyAllocator.h"
 #include "lib_common/BufferStreamMeta.h"
 #include "lib_common/BufferPictureMeta.h"
+#include "lib_common/BufferLookAheadMeta.h"
 #include "lib_common_enc/RateCtrlMeta.h"
 #include "lib_encode/msg_interface_generated.h"
 #include "lib_encode/ITU_Section.h"
@@ -222,6 +223,28 @@ static void copyPictureType(struct msg_interface_evt_end_encoding* event)
   pMeta->bSkipped = event->bSkipped;
 }
 
+static void copyLookAheadMeta(struct msg_interface_evt_end_encoding* event)
+{
+  AL_TBuffer* pSrc = (AL_TBuffer*)(intptr_t)event->pSrc;
+
+  if(pSrc == NULL)
+    return;
+
+  AL_TLookAheadMetaData* pMeta = (AL_TLookAheadMetaData*)AL_Buffer_GetMetaData(pSrc, AL_META_TYPE_LOOKAHEAD);
+
+  if(pMeta == NULL)
+    return;
+
+  pMeta->iPictureSize = event->iPictureSize;
+  pMeta->eSceneChange = event->eSceneChange;
+  pMeta->iIPRatio = event->iIPRatio;
+  pMeta->iComplexity = event->iComplexity;
+  pMeta->iTargetLevel = event->iTargetLevel;
+
+  for(int32_t i = 0; i < 5; i++)
+    pMeta->iPercentIntra[i] = event->iPercentIntra[i];
+}
+
 static void handleEvtEndEncodingCommon(struct msg_interface_evt_end_encoding* event)
 {
   AL_TBuffer* pStream = (AL_TBuffer*)(intptr_t)event->pStream;
@@ -231,6 +254,7 @@ static void handleEvtEndEncodingCommon(struct msg_interface_evt_end_encoding* ev
 
   copyStreamSections(event);
   copyPictureType(event);
+  copyLookAheadMeta(event);
 }
 
 static void handleEvtEndEncodingHostCb(struct msg_interface_evt_end_encoding* event)
@@ -660,9 +684,9 @@ static bool AL_Encoder_PutStreamBuffer_Riscv(AL_HEncoder hEnc, AL_TBuffer* pStre
 
 static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame, AL_TBuffer* pQpTable, int32_t iLayerID)
 {
-  AL_TPixMapMetaData* pMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pFrame, AL_META_TYPE_PIXMAP);
+  AL_TPixMapMetaData* pPixMapMeta = (AL_TPixMapMetaData*)AL_Buffer_GetMetaData(pFrame, AL_META_TYPE_PIXMAP);
 
-  if(pMeta == NULL)
+  if(pPixMapMeta == NULL)
     return false;
 
   struct msg_interface_process_req_full req;
@@ -670,8 +694,8 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
   AL_HEncoderWrapper* pWrapper = hEnc;
   req.request.hEnc = pWrapper->hEnc;
   req.request.pFrame = (intptr_t)pFrame;
-  req.request.tDim = pMeta->tDim;
-  req.request.tFourCC = pMeta->tFourCC;
+  req.request.tDim = pPixMapMeta->tDim;
+  req.request.tFourCC = pPixMapMeta->tFourCC;
   req.request.pQpTable = (intptr_t)pQpTable;
   req.request.pAddr = 0;
   req.request.uSize = 0;
@@ -684,7 +708,21 @@ static bool AL_Encoder_Process_Frame_Layer(AL_HEncoder hEnc, AL_TBuffer* pFrame,
   }
 
   for(int32_t i = 0; i < AL_PLANE_MAX_ENUM; i++)
-    req.request.tPlanes[i] = pMeta->tPlanes[i];
+    req.request.tPlanes[i] = pPixMapMeta->tPlanes[i];
+
+  AL_TLookAheadMetaData* pLookAheadMeta = (AL_TLookAheadMetaData*)AL_Buffer_GetMetaData(pFrame, AL_META_TYPE_LOOKAHEAD);
+
+  if(pLookAheadMeta != NULL)
+  {
+    req.request.iPictureSize = pLookAheadMeta->iPictureSize;
+    req.request.eSceneChange = pLookAheadMeta->eSceneChange;
+    req.request.iIPRatio = pLookAheadMeta->iIPRatio;
+    req.request.iComplexity = pLookAheadMeta->iComplexity;
+    req.request.iTargetLevel = pLookAheadMeta->iTargetLevel;
+
+    for(int32_t i = 0; i < 5; i++)
+      req.request.iPercentIntra[i] = pLookAheadMeta->iPercentIntra[i];
+  }
 
   AL_Buffer_Ref(pFrame);
 

@@ -79,13 +79,16 @@ typedef struct
   AL_TPps pps;
   AL_TAud aud;
 
-  AL_TSrcBufferChecker srcBufferChecker;
+  AL_TSrcBufferChecker tSrcBufferChecker;
+  AL_TDimension tMaxEncodedDim;
+
   AL_TEncRequestInfo currentRequestInfo;
   TBufferEP tBufEP1;
 
   int32_t iCurStreamSent;
   int32_t iCurStreamRecv;
   AL_TBuffer* StreamSent[AL_MAX_STREAM_BUFFER];
+  bool bEndOfStreamReceived;
 
   AL_TMemDesc tMDChParam;
 
@@ -140,7 +143,6 @@ typedef struct AL_TEncCtx
 
   AL_THeadersCtx tHeadersCtx[MAX_ENC_NUM_LAYER];
   AL_TVps vps;
-  bool bEndOfStreamReceived[MAX_ENC_NUM_LAYER];
 
   int32_t initialCpbRemovalDelay;
   int32_t cpbRemovalDelay;

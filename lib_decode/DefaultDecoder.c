@@ -97,6 +97,15 @@ static bool isHEVC(AL_ECodec eCodec)
   return eCodec == AL_CODEC_HEVC;
 }
 
+static bool IsEarlyCallback(AL_TDecChanParam* pChanParam)
+{
+  (void)pChanParam;
+  bool bIsEarlyCallback = false;
+  bIsEarlyCallback = pChanParam->bCallDecodeCallbackAtStart;
+
+  return bIsEarlyCallback;
+}
+
 /*****************************************************************************/
 static int32_t GetCircularBufferSize(AL_ECodec eCodec, int32_t iStack, AL_TStreamSettings const* pStreamSettings)
 {
@@ -213,7 +222,7 @@ static void AL_sDecoder_CallDecode(AL_TDecCtx* pCtx, AL_TIndex tFrameID)
     }
   }
 
-  if(!pCtx->pChanParam->bCallDecodeCallbackAtStart)
+  if(!IsEarlyCallback(pCtx->pChanParam))
     pCtx->tDecCB.endDecodingCB.func(pDecodedFrame, pCtx->tDecCB.endDecodingCB.userParam);
 
   if(pHandlesMeta)
@@ -314,7 +323,7 @@ static bool AL_sDecoder_TryDisplayOneFrame(AL_TDecCtx* pCtx, int32_t iFrameID)
 
   BuildCurrentHRD(pCtx, pFrameToDisplay, bStartsNewCVS);
 
-  if(bEarlyDisplay || !pCtx->pChanParam->bCallDecodeCallbackAtStart)
+  if(bEarlyDisplay || !IsEarlyCallback(pCtx->pChanParam))
     pCtx->tDecCB.displayCB.func(pFrameToDisplay, &tInfo, pCtx->tDecCB.displayCB.userParam);
   AL_PictMngr_SignalCallbackDisplayIsDone(&pCtx->PictMngr);
 
@@ -378,6 +387,7 @@ void AL_Default_Decoder_EndDecoding(void* pUserParam, AL_TDecPicStatus const* pS
   }
 
   AL_PictMngr_EndDecoding(&pCtx->PictMngr, tFrameID);
+
   int32_t iOffset = pCtx->iNumFrmBlk2 % AL_DEC_SW_MAX_STACK_SIZE;
   AL_PictMngr_UnlockRefID(&pCtx->PictMngr, pCtx->uNumRef[iOffset], pCtx->tFrameIDRefList[iOffset], pCtx->tMvIDRefList[iOffset]);
   Rtos_GetMutex(pCtx->DecMutex);
@@ -669,7 +679,7 @@ static bool SearchNextDecodingUnit(AL_TDecCtx* pCtx, AL_TBuffer* pStream, int32_
 /*****************************************************************************/
 static void CheckNALParserResult(AL_TDecCtx* pCtx, AL_EParseResult eParseResult)
 {
-  if(eParseResult == AL_PARSE_OK)
+  if((eParseResult == AL_PARSE_OK) || (eParseResult == AL_PARSER_OBU_OP_POINT_DISCARD))
     return;
 
   AL_Default_Decoder_SetError(pCtx, eParseResult == AL_PARSE_UNSUPPORTED ? AL_WARN_UNSUPPORTED_NAL : AL_WARN_CONCEAL_DETECT, -1, true);
@@ -1244,7 +1254,7 @@ static UNIT_ERROR DecodeOneUnit(AL_TDecCtx* pCtx, AL_TCircBuffer* pStream, AL_TN
     {
 
       AL_TStartCode tCurrentStartCode = CurrentNal.tStartCode;
-      AL_TStartCode tNextStartCode;
+      AL_TStartCode tNextStartCode = { 0 };
 
       bool bNextStartCodeIsAvailable = (iNal + 1) < AL_SearchDecUnit_GetCurrentNalCount(pSearchCtx);
 
@@ -1785,6 +1795,11 @@ bool AL_Default_Decoder_PreallocateBuffers(AL_TDecoder* pAbsDec)
   if(!CheckStreamSettings(pStreamSettings))
     return false;
 
+  switch(pCtx->pChanParam->eCodec)
+  {
+  default: break;
+  }
+
   int32_t iSPSMaxSlices = AL_RoundUp(pCtx->tCurrentStreamSettings.tDim.iHeight, 16) / 16;
 
   AL_TDecoderPoolSizes tSizes = { 0 };
@@ -2166,13 +2181,16 @@ AL_ERR AL_CreateDefaultDecoder(AL_TDecoder** hDec, AL_IDecScheduler* pScheduler,
 
   if(bUseScdBuffer)
   {
-    uint32_t uScdBufSize = SCD_SIZE;
+    uint32_t uScdBufSize = 0;
+
+    if(AL_IS_ITU_CODEC(pSettings->eCodec) || AL_IS_JPEG_OR_JPEG_XS_CODEC(pSettings->eCodec))
+      uScdBufSize = ITU_JPEG_SCD_SIZE;
 
     // Alloc Start Code Detector buffer
     SAFE_ALLOC(pCtx, &pCtx->BufSCD.tMD, uScdBufSize, "scd");
     AL_CleanupMemory(pCtx->BufSCD.tMD.pVirtualAddr, pCtx->BufSCD.tMD.uSize);
 
-    SAFE_ALLOC(pCtx, &pCtx->SCTable.tMD, pCtx->iStackSize * MAX_NAL_UNIT * sizeof(AL_TNal), "sctable");
+    SAFE_ALLOC(pCtx, &pCtx->SCTable.tMD, MAX_NAL_UNIT * sizeof(AL_TNal), "sctable");
     AL_CleanupMemory(pCtx->SCTable.tMD.pVirtualAddr, pCtx->SCTable.tMD.uSize);
 
     AL_SearchDecUnit_Init(&pCtx->SearchCtx, pSettings->eCodec, pSettings->eDecUnit, (AL_TNal*)pCtx->SCTable.tMD.pVirtualAddr, MAX_NAL_UNIT);

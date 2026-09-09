@@ -17,6 +17,7 @@
 #include "lib_common/PixMapBufferInternal.h"
 #include "lib_common/BufferHandleMeta.h"
 #include "lib_common/BufferAPIInternal.h"
+#include "lib_common/Utils.h"
 
 #include "lib_common_dec/RbspParser.h"
 

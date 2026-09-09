@@ -7,13 +7,15 @@
 #include "lib_common/PicFormat.h"
 #include "lib_common/Allocator.h"
 
-static const int32_t NUMCORE_AUTO = 0;
-static const int32_t MAX_BIT_DEPTH_MINUS_8 = 4;
-static const int32_t MAX_POC_LSB_MINUS_4 = 12;
+static int32_t const NUMCORE_AUTO = 0;
+static int32_t const MAX_BIT_DEPTH_MINUS_8 = 4;
+static int32_t const MAX_POC_LSB_MINUS_4 = 12;
+static int32_t const AL_INVALID_POC = -1;
 
 #ifndef ARRAY_SIZE
 #define ARRAY_SIZE(x) (int32_t)(sizeof(x) / sizeof((x)[0]))
 #endif
+#define IS_NODE_VALID(tNodeID) (AL_IS_VALID_INDEX(tNodeID))
 
 /****************************************************************************/
 int32_t GetBlkNumber(AL_TDimension tDim, uint32_t uBlkWidth, uint32_t uBlkHeight);

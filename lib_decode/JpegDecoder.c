@@ -132,14 +132,18 @@ static void FillAddrs(AL_TDecCtx* pCtx, AL_TJpegBufferAddrs* pAddr)
   pAddr->uAvailSize = pBufStream->iAvailSize;
   pAddr->pStream = pBufStream->tMD.uPhysicalAddr;
   pAddr->uStreamSize = pBufStream->tMD.uSize;
+
+  if(AL_IS_JPEG_CODEC(pCtx->pChanParam->eCodec))
   {
-    int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
-    pAddr->pHuff = pCtx->HuffmanBuffer[iOffset].tMD.uPhysicalAddr;
-    pAddr->pQuantTab = pCtx->QuantBuffer[iOffset].tMD.uPhysicalAddr;
-    pAddr->pMinMaxTab = pCtx->MinMaxBuf[iOffset].tMD.uPhysicalAddr;
-    Rtos_FlushCacheMemory(pCtx->HuffmanBuffer[iOffset].tMD.pVirtualAddr, pCtx->HuffmanBuffer[iOffset].tMD.uSize);
-    Rtos_FlushCacheMemory(pCtx->QuantBuffer[iOffset].tMD.pVirtualAddr, pCtx->QuantBuffer[iOffset].tMD.uSize);
-    Rtos_FlushCacheMemory(pCtx->MinMaxBuf[iOffset].tMD.pVirtualAddr, pCtx->MinMaxBuf[iOffset].tMD.uSize);
+    {
+      int32_t iOffset = pCtx->iNumFrmBlk1 % AL_DEC_SW_MAX_STACK_SIZE;
+      pAddr->pHuff = pCtx->HuffmanBuffer[iOffset].tMD.uPhysicalAddr;
+      pAddr->pQuantTab = pCtx->QuantBuffer[iOffset].tMD.uPhysicalAddr;
+      pAddr->pMinMaxTab = pCtx->MinMaxBuf[iOffset].tMD.uPhysicalAddr;
+      Rtos_FlushCacheMemory(pCtx->HuffmanBuffer[iOffset].tMD.pVirtualAddr, pCtx->HuffmanBuffer[iOffset].tMD.uSize);
+      Rtos_FlushCacheMemory(pCtx->QuantBuffer[iOffset].tMD.pVirtualAddr, pCtx->QuantBuffer[iOffset].tMD.uSize);
+      Rtos_FlushCacheMemory(pCtx->MinMaxBuf[iOffset].tMD.pVirtualAddr, pCtx->MinMaxBuf[iOffset].tMD.uSize);
+    }
   }
   GetRecAddr(pCtx, pAddr);
 }

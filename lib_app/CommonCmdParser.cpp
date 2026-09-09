@@ -49,8 +49,10 @@ std::string GetFrameBufferFormatOptDesc(bool bSecondOutput)
     sFBufFormatOptDesc += ", fbc (compression)";
     sFBufFormatOptDesc += ", fbc64 (64x4 compression)";
   }
-
-  sFBufFormatOptDesc += ", raster-msb (16-bit per sample, with MSB left-aligned)";
+  else
+  {
+    sFBufFormatOptDesc += ", raster-msb (16-bit per sample, with MSB left-aligned)";
+  }
 
   return sFBufFormatOptDesc;
 }

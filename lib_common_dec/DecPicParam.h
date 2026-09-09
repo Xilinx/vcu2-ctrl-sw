@@ -43,8 +43,6 @@
 #define AL_SET_DEC_OPT(pPictParam, Opt, Val) (pPictParam)->uOptionFlags = (((pPictParam)->uOptionFlags & ~(AL_DEC_OPT_ ## Opt)) | (((Val) * (AL_DEC_OPT_ ## Opt)) & (AL_DEC_OPT_ ## Opt)))
 #define AL_GET_DEC_OPT(pPictParam, Opt) ((pPictParam)->uOptionFlags & (AL_DEC_OPT_ ## Opt))
 
-#define MAX_PLANES 3
-
 /****************************************************************************/
 typedef struct AL_TDecBufIDs
 {
@@ -63,6 +61,7 @@ static const AL_TDecBufIDs tEmptyBufIDs =
 typedef struct AL_TDecPictParam
 {
   AL_ECodec eCodec;
+  uint32_t uFrameCounter;
 
   AL_TDecBufIDs tBufIDs;
 
@@ -306,5 +305,5 @@ typedef struct AL_TDecPicStatus
   uint32_t uPixCount;
   AL_TDecPicState tDecPicState;
   uint8_t uHangStageBitField; // encoded with module ID
-  AL_AxiStatus tAxiErrorStatus;
+  AL_TAxiStatus tAxiErrorStatus;
 }AL_TDecPicStatus;

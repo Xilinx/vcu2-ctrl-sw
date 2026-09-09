@@ -30,15 +30,7 @@ static AL_ERR CreateEncCtx(AL_IEncScheduler* pScheduler, AL_TAllocator* pAlloc, 
   if(AL_IS_AVC(pSettings->tChParam[0].eProfile))
     AL_CreateAvcEncoder(&pCtx->encoder);
 
-  AL_ERR errorCode = AL_Common_Encoder_CreateChannel(pCtx, pScheduler, pAlloc, pSettings);
-
-  if(AL_IS_ERROR_CODE(errorCode))
-    return errorCode;
-
-  if(callback.func)
-    pCtx->tLayerCtx[0].tEndEncodingCallback = callback;
-
-  return errorCode;
+  return AL_Common_Encoder_CreateChannel(pCtx, pScheduler, pAlloc, pSettings, callback);
 }
 
 static bool CheckVersion(AL_TIEncSchedulerVersion const* pVersion)

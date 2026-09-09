@@ -9,6 +9,7 @@
 #include "lib_common/BufferPixMapMeta.h"
 #include "lib_common/BufferStreamMeta.h"
 #include "lib_common_enc/RateCtrlStats.h"
+#include "lib_common/BufferLookAheadMeta.h"
 
 #define MAX_STREAM_SECTION_IN_MESSAGE 8
 
@@ -153,6 +154,12 @@ struct msg_interface_process_req {
   uint64_t pAddr;
   uint64_t uSize;
   int32_t iLayerID;
+  int32_t iPictureSize;
+  int8_t iPercentIntra[5];
+  AL_ESceneChangeType eSceneChange;
+  int32_t iIPRatio;
+  int32_t iComplexity;
+  int32_t iTargetLevel;
 };
 DECLARE_FULL_REQUEST(msg_interface_process_req);
 
@@ -284,6 +291,12 @@ struct msg_interface_evt_end_encoding {
   uint64_t uSectionBufferOffset;
   AL_ESliceType eType;
   bool bSkipped;
+  int32_t iPictureSize;
+  int8_t iPercentIntra[5];
+  AL_ESceneChangeType eSceneChange;
+  int32_t iIPRatio;
+  int32_t iComplexity;
+  int32_t iTargetLevel;
 };
 DECLARE_FULL_EVENT(msg_interface_evt_end_encoding);
 

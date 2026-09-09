@@ -7,10 +7,6 @@
 
 #define JPEG_MAX_NUMBER_OF_COMPONENTS 3
 
-#define JPEG_XS_MAX_NUMBER_OF_CAPABILITIES 10
-#define JPEG_XS_MAX_NUMBER_OF_COMPONENTS 8
-#define JPEG_XS_MAX_NUMBER_OF_BANDS 30
-
 typedef struct AL_TDecJpegParseStruct
 {
   int8_t luma_hi;

@@ -32,9 +32,12 @@
 #define AOM_MAX_TILE_ROWS 64
 #define AOM_MAX_TILE_COLS 64
 #define AOM_MAX_SEGMENTS 8
+#define AL_AOM_NUM_PLANES 3
+#define AL_AOM_LF_NUM_LEVEL 4
+#define AL_AOM_LF_NUM_MODE_DELTA_FRAME 2
 
 /*****************************************************************************/
-#define AL_TOrderHint uint32_t
+#define AL_TOrderHint int32_t
 
 /*****************************************************************************/
 typedef enum AL_EAomFrameType

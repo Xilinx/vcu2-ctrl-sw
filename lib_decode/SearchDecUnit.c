@@ -77,21 +77,6 @@ void AL_SearchDecUnit_AddNals(AL_TDecUnitSearchCtx* pCtx, AL_TStartCode const* p
 }
 
 /*****************************************************************************/
-static bool isAud(AL_ECodec eCodec, AL_ENut eNut)
-{
-  switch(eCodec)
-  {
-  case AL_CODEC_AVC:
-    return eNut == AL_AVC_NUT_AUD;
-  case AL_CODEC_HEVC:
-    return eNut == AL_HEVC_NUT_AUD;
-  default:
-    (void)eNut;
-    return false;
-  }
-}
-
-/*****************************************************************************/
 static bool isVcl(AL_ECodec eCodec, AL_ENut eNut)
 {
   switch(eCodec)
@@ -100,6 +85,21 @@ static bool isVcl(AL_ECodec eCodec, AL_ENut eNut)
     return AL_AVC_IsVcl(eNut);
   case AL_CODEC_HEVC:
     return AL_HEVC_IsVcl(eNut);
+  default:
+    (void)eNut;
+    return false;
+  }
+}
+
+/*****************************************************************************/
+static bool isAud(AL_ECodec eCodec, AL_ENut eNut)
+{
+  switch(eCodec)
+  {
+  case AL_CODEC_AVC:
+    return eNut == AL_AVC_NUT_AUD;
+  case AL_CODEC_HEVC:
+    return eNut == AL_HEVC_NUT_AUD;
   default:
     (void)eNut;
     return false;

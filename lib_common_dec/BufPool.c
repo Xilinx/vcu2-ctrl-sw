@@ -76,7 +76,17 @@ AL_TIndex AL_TBufPool_GetFreeBufID(AL_TBufPool* pBufPool)
 }
 
 /*************************************************************************/
-void AL_TBufPool_DecrementBufID(AL_TBufPool* pBufPool, AL_TIndex tID)
+bool AL_TBufPool_GetBufFreeStatus(AL_TBufPool* pBufPool, AL_TIndex tID)
+{
+  Rtos_GetMutex(pBufPool->Mutex);
+  bool bFree = (pBufPool->iAccessCnt[tID] == 0);
+  Rtos_ReleaseMutex(pBufPool->Mutex);
+
+  return bFree;
+}
+
+/*************************************************************************/
+bool AL_TBufPool_DecrementBufID(AL_TBufPool* pBufPool, AL_TIndex tID)
 {
   Rtos_Assert(tID < BUFPOOL_MAX_SIZE);
   Rtos_GetMutex(pBufPool->Mutex);
@@ -96,6 +106,8 @@ void AL_TBufPool_DecrementBufID(AL_TBufPool* pBufPool, AL_TIndex tID)
 
   if(bFree)
     Rtos_ReleaseSemaphore(pBufPool->Semaphore);
+
+  return bFree;
 }
 
 /*************************************************************************/

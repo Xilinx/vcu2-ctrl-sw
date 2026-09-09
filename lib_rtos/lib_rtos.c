@@ -848,7 +848,13 @@ void Rtos_InitCacheCB(void* ctx, Rtos_MemoryFnCB pfnInvalCB, Rtos_MemoryFnCB pfn
 
 void Rtos_InvalidateCacheMemory(void* pMem, size_t zSize)
 {
-  Rtos_Assert((pMem != NULL) && (zSize > 0));
+  if(zSize == 0)
+  {
+    Rtos_Log(AL_LOG_WARNING, "Rtos_InvalidateCacheMemory called with zSize == 0");
+    return;
+  }
+
+  Rtos_Assert(pMem != NULL);
 
   if(pfnInvalMemoryCB != NULL)
     pfnInvalMemoryCB(pCacheCBCtx, pMem, zSize);
@@ -856,7 +862,13 @@ void Rtos_InvalidateCacheMemory(void* pMem, size_t zSize)
 
 void Rtos_FlushCacheMemory(void* pMem, size_t zSize)
 {
-  Rtos_Assert((pMem != NULL) && (zSize > 0));
+  if(zSize == 0)
+  {
+    Rtos_Log(AL_LOG_WARNING, "Rtos_FlushCacheMemory called with zSize == 0");
+    return;
+  }
+
+  Rtos_Assert(pMem != NULL);
 
   if(pfnFlushMemoryCB != NULL)
     pfnFlushMemoryCB(pCacheCBCtx, pMem, zSize);

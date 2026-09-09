@@ -40,6 +40,7 @@ ifneq ($(ENABLE_HEVC),0)
   LIB_COMMON_SRC+=lib_common/HevcUtils.c
 endif
 
+
 HAS_HEVC_MULTI_LAYER=0
 
 

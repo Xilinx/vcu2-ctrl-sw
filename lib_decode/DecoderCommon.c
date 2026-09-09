@@ -70,6 +70,7 @@ static void AL_Decoder_Free(AL_TMemDesc* pMD)
 /*****************************************************************************/
 void AL_Decoder_DeinitBuffers(AL_TDecCtx* pCtx)
 {
+
   for(int32_t i = 0; i < AL_DEC_SW_MAX_STACK_SIZE; i++)
   {
     AL_Decoder_Free(&pCtx->PoolCompData[i].tMD);

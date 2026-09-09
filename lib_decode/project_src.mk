@@ -19,12 +19,13 @@ ifneq ($(ENABLE_RISCV),0)
     lib_decode/msg_interface_generated.c
 endif
 
-ifneq ($(ENABLE_DEC_ITU), 0)
+ifneq ($(ENABLE_DEC_ITU_OR_AOM_400), 0)
   LIB_DECODE_SRC +=\
     lib_decode/SliceDataParsing.c
 endif
 
 
+#For the moment DecSchedulerMcu is not built for D400
 
 ifneq ($(ENABLE_DEC_AVC),0)
   LIB_DECODE_SRC+=lib_decode/AvcDecoder.c
@@ -41,7 +42,7 @@ endif
 
 
 
-ifneq ($(ENABLE_DEC_JPEG),0)
+ifneq ($(ENABLE_DEC_JPEG_OR_JPEG_XS),0)
   LIB_DECODE_SRC+=lib_decode/JpegDecoder.c
 endif
 

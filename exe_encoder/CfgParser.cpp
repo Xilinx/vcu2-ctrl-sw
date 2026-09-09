@@ -30,6 +30,7 @@ extern "C"
 #include "lib_common/SEI.h"
 #include "lib_common/SliceConsts.h"
 #include "lib_common_enc/RateCtrlMeta.h"
+#include "lib_rtos/assert.h"
 #include "lib_rtos/utils.h"
 }
 

@@ -234,6 +234,20 @@ bool simple_byte_alignment(AL_TRbspParser* pRP, uint8_t expected_bit)
 }
 
 /*****************************************************************************/
+bool simple_byte_alignment_nocheck(AL_TRbspParser* pRP)
+{
+  while(!byte_aligned(pRP))
+  {
+    uint8_t alignment_bit = u(pRP, 1);
+
+    if(alignment_bit == UINT8_MAX)
+      return false;
+  }
+
+  return true;
+}
+
+/*****************************************************************************/
 bool byte_alignment(AL_TRbspParser* pRP)
 {
   uint8_t bit_equal_to_one = u(pRP, 1); /* returns UINT8_MAX if we run out of data, so exit*/

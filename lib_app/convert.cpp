@@ -226,10 +226,10 @@ static void NVXX_To_I4XX(AL_TBuffer const* pSrc, AL_TBuffer* pDst, uint8_t uHrzC
 template<typename TSrc, typename TDst>
 static void untileTA_to_NVxx(TDst* pPlaneDst, TSrc const* const pPlaneSrc, AL_TDimension tDim, uint8_t const tileWidth, uint8_t const tileHeight, int32_t const iPitchSrcIn, int32_t const iPitchDstIn, TDst (* CONV_FUNC)(TSrc))
 {
-  uint8_t const heightInTiles = (tDim.iHeight + tileHeight - 1) / tileHeight;
-  uint8_t const widthInTiles = (tDim.iWidth + tileWidth - 1) / tileWidth;
-  uint8_t const heightInTilesLastLines = tDim.iHeight % tileHeight;
-  uint8_t const widthInTilesLastCols = tDim.iWidth % tileWidth;
+  uint16_t const heightInTiles = (tDim.iHeight + tileHeight - 1) / tileHeight;
+  uint16_t const widthInTiles = (tDim.iWidth + tileWidth - 1) / tileWidth;
+  uint16_t const heightInTilesLastLines = tDim.iHeight % tileHeight;
+  uint16_t const widthInTilesLastCols = tDim.iWidth % tileWidth;
   uint32_t const uTileSize = tileWidth * tileHeight;
   int32_t iPitchSrc = iPitchSrcIn / sizeof(TSrc);
   int32_t iPitchDst = iPitchDstIn / sizeof(TDst);
@@ -275,9 +275,9 @@ static void untileTA_to_NVxx(TDst* pPlaneDst, TSrc const* const pPlaneSrc, AL_TD
 template<typename TSrc, typename TDst>
 static void untileTA_to_I4xx(AL_TBuffer const* pSrc, AL_TBuffer* pDst, AL_TDimension tDim, uint8_t uTileWidth, uint8_t uTileHeight, AL_EComponentOrder eComponentOrder, TDst (* CONV_FUNC)(TSrc))
 {
-  uint8_t const heightInTiles = (tDim.iHeight + uTileHeight - 1) / uTileHeight;
-  uint8_t const widthInTiles = (tDim.iWidth + uTileWidth - 1) / uTileWidth;
-  uint8_t const heightInTilesLastLines = tDim.iHeight % uTileHeight;
+  uint16_t const heightInTiles = (tDim.iHeight + uTileHeight - 1) / uTileHeight;
+  uint16_t const widthInTiles = (tDim.iWidth + uTileWidth - 1) / uTileWidth;
+  uint16_t const heightInTilesLastLines = tDim.iHeight % uTileHeight;
   auto iPitchSrc = AL_PixMapBuffer_GetPlanePitch(pSrc, AL_PLANE_YUV) / sizeof(TSrc);
   auto const iPitchDstY = AL_PixMapBuffer_GetPlanePitch(pDst, AL_PLANE_Y) / sizeof(TDst);
   auto const iPitchDstU = AL_PixMapBuffer_GetPlanePitch(pDst, AL_PLANE_U) / sizeof(TDst);

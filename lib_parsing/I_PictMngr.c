@@ -14,6 +14,7 @@
 #include "lib_common_dec/IpDecFourCC.h"
 #include "lib_common_dec/DecPicParam.h"
 #include "lib_common/DisplayInfoMeta.h"
+#include "lib_common/Utils.h"
 #include "lib_decode/lib_decode.h"
 #include "lib_rtos/lib_rtos.h"
 

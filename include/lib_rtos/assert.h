@@ -7,6 +7,18 @@
 /* Assert */
 /****************************************************************************/
 
+#ifndef __cplusplus
+
+#ifdef __GNUC__
+#define Rtos_StaticAssert _Static_assert
+#else
+#define Rtos_StaticAssert(assertion, ...) _STATIC_ASSERT(assertion)
+#endif
+
+#else
+#define Rtos_StaticAssert static_assert
+#endif
+
 #if !defined(NDEBUG)
 
 #define Rtos_Assert(bCondition) \

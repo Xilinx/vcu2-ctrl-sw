@@ -686,6 +686,7 @@ static bool AL_Decoder_SetDecOutputSettings_Riscv(AL_HDecoder hDec, AL_TDecOutpu
   req.request.hDec = pWrapper->hDec;
 
   req.request.bCustomFormat = pDecOutputSettings->bCustomFormat;
+  req.request.bDisableFilmGrain = pDecOutputSettings->bDisableFilmGrain;
 
   req.request.tPicFormat = pDecOutputSettings->tPicFormat;
 
